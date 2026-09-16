@@ -7,8 +7,8 @@
  *   3. no REVENUE rows on OPEN/DRAFT periods (reject/reopen sweep them); PAYMENT rows may sit on the OPEN period
  *   4. per (payment, period, fund): Σ fund PAYMENT rows == Σ be_ledger_entry_detail PAYMENT (both written by applyPayment)
  * Usage: npx ts-node --transpile-only src/scripts/verify-fund-ledger.ts [CommunityCodeOrId=Kralik] [--fix]
- * --fix promotes stale CLOSE_PREP REVENUE rows on CLOSED periods to CLOSE_FINAL (rows approved before
- * approve() learned to promote fund rows) and re-runs the checks. Exit 1 on any remaining difference.
+ * --fix promotes stale CLOSE_PREP REVENUE rows on CLOSED periods to CLOSE_FINAL and sweeps REVENUE rows
+ * left on OPEN/DRAFT periods (both from before approve()/reopen() handled fund rows), then re-runs the checks. Exit 1 on any remaining difference.
  */
 import { PrismaService } from '../modules/user/prisma.service'
 
@@ -28,6 +28,15 @@ async function main() {
       const closedIds = (await prisma.period.findMany({ where: { communityId: cid, status: 'CLOSED' }, select: { id: true } })).map((p) => p.id)
       const res = await prisma.fundLedgerEntry.updateMany({ where: { communityId: cid, periodId: { in: closedIds }, kind: 'REVENUE', refType: 'CLOSE_PREP' }, data: { refType: 'CLOSE_FINAL' } })
       console.log(`--fix: promoted ${res.count} fund REVENUE row(s) CLOSE_PREP → CLOSE_FINAL on CLOSED periods`)
+      // REVENUE rows left on OPEN/DRAFT periods by the pre-fix reopen(): sweep them (the next prepare rewrites them)
+      const openIds = (await prisma.period.findMany({ where: { communityId: cid, status: { in: ['OPEN', 'DRAFT'] } }, select: { id: true } })).map((p) => p.id)
+      const stale = await prisma.fundLedgerEntry.findMany({ where: { communityId: cid, periodId: { in: openIds }, kind: 'REVENUE' }, select: { id: true } })
+      if (stale.length) {
+        const ids = stale.map((r) => r.id)
+        await prisma.fundLedgerEntryDetail.deleteMany({ where: { ledgerEntryId: { in: ids } } })
+        await prisma.fundLedgerEntry.deleteMany({ where: { id: { in: ids } } })
+      }
+      console.log(`--fix: swept ${stale.length} fund REVENUE row(s) from OPEN/DRAFT periods`)
     }
     const problems: string[] = []
     const periods = await prisma.period.findMany({ where: { communityId: cid }, select: { id: true, code: true, status: true } })
