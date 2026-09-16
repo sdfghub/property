@@ -87,6 +87,9 @@ sequenceDiagram
 - `providerMeta.cycleCode` scopes an imported payment to one collection cycle when `prepare`
   re-applies payments (register imports: "Tabel aprilie" → `2026-04`).
 - Statements pick the payment up at the next `prepare`; the avizier shows it as *încasat*.
+- Per fund, both sides are visible in *Fonduri → Registrul fondului*: the P&L view (what was billed
+  into the fund vs what was spent from it, from the fund ledger) and the cashflow view (what actually
+  moved on the accounts, from the cash book) — [architecture.md §3](./architecture.md#3-funds-money-buckets).
 
 ## 4. Penalties
 

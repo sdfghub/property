@@ -260,6 +260,8 @@ community id or code.
 | GET | `/api/communities/:communityId/funds` |
 | GET | `/api/communities/:communityId/funds/:fundId/invoices` |
 | GET | `/api/communities/:communityId/funds/:fundId/ledger` |
+| GET | `/api/communities/:communityId/funds/:fundId/statement` |
+| GET | `/api/communities/:communityId/funds/:fundId/statement/:periodCode/transactions` |
 | POST | `/api/communities/:communityId/funds/import` |
 | POST | `/api/communities/:communityId/funds` |
 | PATCH | `/api/communities/:communityId/funds/:fundId` |

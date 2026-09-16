@@ -52,6 +52,10 @@ before / through those dates, per account (`intake_batch.stats.balanceCheck`, sh
 table). A constant difference across opening and closing = a missing/incorrect opening balance; a
 difference that changes between the two = movements inside the window the book lacks or has twice.
 
+**Fund view.** The *Fonduri* ledger panel's cashflow view marks periods before the first `cash_tx` as
+"no cash book" and its closing balance starts from the opening rows above — so until the openings are
+set, the fund's "Sold de casă" is only the net of post-cutover movements (Kralik: negative).
+
 ## Kralik status (2026-09-12)
 
 - Pre-cutover payables surfaced by the July statement: Aquatim `1015495562` 1831.01, PPC

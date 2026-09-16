@@ -70,6 +70,26 @@ rule codes like `BY_CPI` that aren't Prisma enum members) plus, for penalty sour
 `penaltyPerDayPct` (daily rate; presence marks the fund as penalizable, rate may be 0) and
 `penaltyFundCode` (where accrued penalty posts, default `PENALIZARI`). `FundService`.
 
+**Fund views** (`GET /communities/:id/funds/:fundId/statement`, `FundStatementService`, the *Fonduri*
+tab's ledger panel). Two complementary sources, both starting at the migration cutover:
+
+- **P&L** = `fund_ledger_entry`, lane `ACCRUAL`: `REVENUE` (refType `CLOSE_PREP` → promoted to
+  `CLOSE_FINAL` at approve; the fund's share of the month's charges incl. contributions, written by
+  `PeriodService.postChargesForStage` in `prepare()`) and `EXPENSE` (refType `FUND_SPEND`, an invoice
+  portion linked to the fund, `VendorInvoiceService.upsertFundSpendLedger`). Migrated months have
+  none — their per-fund figures live only in the BE ledger (`be_ledger_entry.fund_id`).
+- **Cashflow** = `cash_tx` per fund (every row carries a fund), bucketed into periods by the calendar
+  day in the period's timezone (`end_date` is 00:00 of the last day). Owner receipts / vendor
+  payments / transfers / fees / opening rows, per account currency.
+- The fund ledger's **CASH lane** (`PAYMENT` rows written by `applyPayment`, `PAYMENT_OUT` by vendor
+  payments) is a partial projection of the cash book — it is **not** a source for anything.
+- Lifecycle: fund rows follow the BE ledger — promoted at `approve`, swept at `reject`/`reopen`
+  (`sweepFundLedger`), PAYMENT rows rewritten per (payment, period). `npm run ts-node
+  src/scripts/verify-fund-ledger.ts <COMM> [--fix]` checks the identities (Σ REVENUE == Σ BE CHARGE
+  headers per fund/period, stage vs period status, PAYMENT rows == BE PAYMENT details).
+- Receivable per fund = `be_statement.due_end` of the last CLOSED month + ledger tail (the pure ledger
+  sum misses the migrated opening arrears).
+
 ## 4. Charges & allocation (splitting a bill)
 
 `AllocationService` (`src/modules/billing/allocation.service.ts`, entry `createExpense()`)
