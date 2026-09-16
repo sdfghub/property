@@ -910,6 +910,7 @@ function CommunityAdminContent({
           <FundsTab
             funds={funds}
             fundError={fundError}
+            communityId={communityId}
             communityCode={communityCode}
             onRefreshFunds={refreshFunds}
             readOnly={readOnly}

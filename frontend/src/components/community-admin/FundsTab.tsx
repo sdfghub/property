@@ -3,41 +3,19 @@ import { useI18n } from '../../i18n/useI18n'
 import { FundDetails } from '../FundDetails'
 import { useAuth } from '../../hooks/useAuth'
 import { FundEditor } from './FundEditor'
+import { FundLedgerPanel } from './FundLedgerPanel'
 
 type Props = {
   funds: any[]
   fundError: string | null
+  /** community id — the statement routes are scope-guarded on it (code works only when id === code) */
+  communityId?: string
   communityCode: string
   onRefreshFunds?: () => void | Promise<void>
   readOnly?: boolean
 }
 
-type FundLedgerDigest = {
-  fund: { id: string; code: string; name?: string; bucket: string }
-  summary: {
-    inflow: number
-    outflow: number
-    net: number
-    lineCount: number
-    firstAt: string | null
-    lastAt: string | null
-    currency: string | null
-  }
-  byKind: Array<{ kind: string; total: number; count: number }>
-  byRefType: Array<{ refType: string; total: number; count: number }>
-  recent: Array<{
-    id: string
-    kind?: string | null
-    refType?: string | null
-    refId?: string | null
-    amount: any
-    currency?: string | null
-    createdAt?: string | null
-    meta?: any
-  }>
-}
-
-export function FundsTab({ funds, fundError, communityCode, onRefreshFunds, readOnly = false }: Props) {
+export function FundsTab({ funds, fundError, communityId, communityCode, onRefreshFunds, readOnly = false }: Props) {
   const { api } = useAuth()
   const { t } = useI18n()
   const [activeCode, setActiveCode] = React.useState<string | null>(() => {
@@ -47,9 +25,7 @@ export function FundsTab({ funds, fundError, communityCode, onRefreshFunds, read
     }
     return funds[0]?.code ?? null
   })
-  const [ledger, setLedger] = React.useState<FundLedgerDigest | null>(null)
-  const [ledgerError, setLedgerError] = React.useState<string | null>(null)
-  const [ledgerLoading, setLedgerLoading] = React.useState(false)
+  const [ledgerReload, setLedgerReload] = React.useState(0)
   const [invoices, setInvoices] = React.useState<any[]>([])
   const [invLoading, setInvLoading] = React.useState(false)
   const [invLoaded, setInvLoaded] = React.useState(false)
@@ -71,7 +47,6 @@ export function FundsTab({ funds, fundError, communityCode, onRefreshFunds, read
   const [importLoading, setImportLoading] = React.useState(false)
   const [importError, setImportError] = React.useState<string | null>(null)
   const [importSuccess, setImportSuccess] = React.useState<string | null>(null)
-  const lastLedgerKeyRef = React.useRef<string | null>(null)
 
   React.useEffect(() => {
     if (!activeCode && funds.length > 0) {
@@ -83,38 +58,6 @@ export function FundsTab({ funds, fundError, communityCode, onRefreshFunds, read
   }, [funds, activeCode])
 
   const activeFund = funds.find((f) => f.code === activeCode)
-
-  React.useEffect(() => {
-    if (!communityCode || !activeFund?.id) {
-      setLedger(null)
-      setLedgerError(null)
-      return
-    }
-    const ledgerKey = `${communityCode}:${activeFund.id}`
-    if (lastLedgerKeyRef.current === ledgerKey) return
-    lastLedgerKeyRef.current = ledgerKey
-    const controller = new AbortController()
-    const load = async () => {
-      setLedgerLoading(true)
-      setLedgerError(null)
-      try {
-        const rows = await api.get<FundLedgerDigest>(
-          `/communities/${communityCode}/funds/${activeFund.id}/ledger`,
-          undefined,
-          controller.signal as any,
-        )
-        if (!controller.signal.aborted) setLedger(rows || null)
-      } catch (err: any) {
-        if (controller.signal.aborted) return
-        setLedger(null)
-        setLedgerError(err?.message || 'Failed to load ledger')
-      } finally {
-        if (!controller.signal.aborted) setLedgerLoading(false)
-      }
-    }
-    load()
-    return () => controller.abort()
-  }, [api, communityCode, activeFund?.id])
 
   const fetchInvoices = React.useCallback(
     async (signal?: AbortSignal) => {
@@ -140,17 +83,8 @@ export function FundsTab({ funds, fundError, communityCode, onRefreshFunds, read
 
   const reloadInvoicesAndLedger = React.useCallback(async () => {
     await fetchInvoices()
-    if (activeFund?.id) {
-      try {
-        const data = await api.get<FundLedgerDigest>(
-          `/communities/${communityCode}/funds/${activeFund.id}/ledger`,
-        )
-        setLedger(data || null)
-      } catch {
-        /* ignore */
-      }
-    }
-  }, [api, communityCode, activeFund?.id])
+    setLedgerReload((k) => k + 1)
+  }, [fetchInvoices])
 
   const handleLink = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -224,7 +158,6 @@ export function FundsTab({ funds, fundError, communityCode, onRefreshFunds, read
     }
   }
 
-  const balance = ledger?.summary?.net ?? 0
 
   const handleImportFunds = async () => {
     if (!communityCode) return
@@ -320,62 +253,7 @@ export function FundsTab({ funds, fundError, communityCode, onRefreshFunds, read
           {activeFund && (
             <div className="stack">
               <FundDetails fund={activeFund} />
-              <div className="card soft">
-                <div className="row" style={{ justifyContent: 'space-between' }}>
-                  <div>
-                    <div className="muted">{t('funds.ledger', 'Ledger')}</div>
-                    <strong>
-                      {t('funds.balance', 'Balance')}: {balance.toFixed(2)}{' '}
-                      {ledger?.summary?.currency || activeFund.currency || 'RON'}
-                    </strong>
-                  </div>
-                  {ledgerLoading && <div className="muted">{t('communities.loading', 'Loading...')}</div>}
-                  {ledgerError && <div className="badge negative">{ledgerError}</div>}
-                </div>
-                {!ledgerLoading && !ledgerError && ledger && (
-                  <div className="stack" style={{ marginTop: 8 }}>
-                    <div className="row" style={{ gap: 12, flexWrap: 'wrap' }}>
-                      <span className="pill-tight">
-                        {t('funds.inflow', 'Inflow')}: {Number(ledger.summary.inflow).toFixed(2)}
-                      </span>
-                      <span className="pill-tight">
-                        {t('funds.outflow', 'Outflow')}: {Number(ledger.summary.outflow).toFixed(2)}
-                      </span>
-                      <span className="pill-tight">
-                        {t('funds.entries', 'Entries')}: {ledger.summary.lineCount}
-                      </span>
-                    </div>
-                    {ledger.byKind?.length > 0 && (
-                      <div>
-                        <div className="muted">{t('funds.byKind', 'By kind')}</div>
-                        <ul className="muted" style={{ marginTop: 4 }}>
-                          {ledger.byKind.map((k) => (
-                            <li key={k.kind}>
-                              {k.kind}: {Number(k.total).toFixed(2)} ({k.count})
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-                    <div>
-                      <div className="muted">{t('funds.recent', 'Recent')}</div>
-                      <ul className="muted" style={{ marginTop: 4 }}>
-                        {ledger.recent.length > 0 ? (
-                          ledger.recent.map((le) => (
-                            <li key={le.id || `${le.createdAt}-${le.refId}`}>
-                              <span style={{ fontWeight: 600 }}>{Number(le.amount || 0).toFixed(2)}</span>{' '}
-                              {le.currency || ledger.summary.currency || activeFund.currency || 'RON'} •{' '}
-                              {le.kind || 'ENTRY'} {le.createdAt ? `• ${new Date(le.createdAt).toLocaleDateString()}` : ''}
-                            </li>
-                          ))
-                        ) : (
-                          <li>{t('funds.noLedger', 'No ledger entries')}</li>
-                        )}
-                      </ul>
-                    </div>
-                  </div>
-                )}
-              </div>
+              <FundLedgerPanel communityId={communityId || communityCode} fund={activeFund} reloadKey={ledgerReload} />
               <div className="card soft">
                 <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
                   <div>
