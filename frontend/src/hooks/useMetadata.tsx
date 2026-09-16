@@ -27,6 +27,11 @@ export type CommunityMetadata = {
   intakeRecordStatuses?: EnumMeta[]
   intakeBlockers?: (EnumMeta & { overridable: boolean })[]
   intakeBankTargets?: EnumMeta[]
+  fundLedgerKinds?: EnumMeta[]
+  cashTxKinds?: EnumMeta[]
+  cashTxDirections?: EnumMeta[]
+  chargeSourceTypes?: EnumMeta[]
+  fundStatementLineKinds?: EnumMeta[]
 }
 
 export const labelOf = (list: EnumMeta[] | undefined, key: string): string =>

@@ -151,31 +151,7 @@ export class CashService {
       },
     })
 
-    // Rows created through the real payment flow (createVendorPayment → upsertCashTxForVendorPayment)
-    // carry refType='VENDOR_PAYMENT', refId=VendorPayment.id — join those to their real invoice for
-    // an authoritative vendor name + invoice number. Older register-import rows have no such link;
-    // for those we fall back to whatever the import captured in `meta` (payer for receipts,
-    // counterparty for payments) — real data transcribed from the actual bank/cash registers, just
-    // not linked to a formal VendorPayment record.
-    const vpIds = rows.filter((r) => r.refType === 'VENDOR_PAYMENT' && r.refId).map((r) => r.refId as string)
-    const vps = vpIds.length
-      ? await (this.prisma as any).vendorPayment.findMany({
-          where: { id: { in: vpIds } },
-          select: { id: true, invoice: { select: { number: true, vendor: { select: { name: true } } } } },
-        })
-      : []
-    const vpById = new Map((vps as any[]).map((v) => [v.id, v]))
-
-    return rows.map((r) => {
-      const meta = (r.meta as any) ?? {}
-      const vp = r.refType === 'VENDOR_PAYMENT' && r.refId ? vpById.get(r.refId) : null
-      const counterpartyName =
-        r.direction === 'IN' ? (meta.payer ?? null) : (vp?.invoice?.vendor?.name ?? meta.counterparty ?? null)
-      // For receipts, the register import recorded the paying unit's apartment code in
-      // `meta.counterparty` (payer's name is a separate field, `meta.payer`).
-      const unit = r.direction === 'IN' ? (meta.counterparty ?? null) : null
-      return { ...r, counterpartyName, unit, invoiceNumber: vp?.invoice?.number ?? null }
-    })
+    return enrichCashTxRows(this.prisma, rows)
   }
 
   /**
@@ -245,4 +221,37 @@ export class CashService {
       },
     })
   }
+}
+
+/**
+ * Label cash rows for display. Rows created through the real payment flows carry
+ * refType VENDOR_PAYMENT / BE_PAYMENT with the payment id — join those to the invoice (vendor name,
+ * number) or the paying billing entity. Older register-import rows have no such link; for those we
+ * fall back to what the import captured in `meta` (payer for receipts, counterparty for payments).
+ * Plain function (no DI) so FundModule can use it without importing BillingModule (which imports FundModule).
+ */
+export async function enrichCashTxRows(prisma: PrismaService, rows: any[]) {
+  const vpIds = rows.filter((r) => r.refType === 'VENDOR_PAYMENT' && r.refId).map((r) => r.refId as string)
+  const payIds = rows.filter((r) => r.refType === 'BE_PAYMENT' && r.refId).map((r) => r.refId as string)
+  const [vps, pays] = await Promise.all([
+    vpIds.length
+      ? (prisma as any).vendorPayment.findMany({ where: { id: { in: vpIds } }, select: { id: true, invoice: { select: { number: true, vendor: { select: { name: true } } } } } })
+      : [],
+    payIds.length
+      ? (prisma as any).payment.findMany({ where: { id: { in: payIds } }, select: { id: true, billing: { select: { name: true } } } })
+      : [],
+  ])
+  const vpById = new Map((vps as any[]).map((v) => [v.id, v]))
+  const payById = new Map((pays as any[]).map((p) => [p.id, p]))
+  return rows.map((r) => {
+    const meta = (r.meta as any) ?? {}
+    const vp = r.refType === 'VENDOR_PAYMENT' && r.refId ? vpById.get(r.refId) : null
+    const pay = r.refType === 'BE_PAYMENT' && r.refId ? payById.get(r.refId) : null
+    const counterpartyName =
+      r.direction === 'IN' ? (pay?.billing?.name ?? meta.payer ?? null) : (vp?.invoice?.vendor?.name ?? meta.counterparty ?? null)
+    // For receipts, the register import recorded the paying unit's apartment code in
+    // `meta.counterparty` (payer's name is a separate field, `meta.payer`).
+    const unit = r.direction === 'IN' ? (meta.counterparty ?? null) : null
+    return { ...r, counterpartyName, unit, invoiceNumber: vp?.invoice?.number ?? null }
+  })
 }

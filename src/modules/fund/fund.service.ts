@@ -1,5 +1,6 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common'
 import { PrismaService } from '../user/prisma.service'
+import { FundStatementService } from './fund-statement.service'
 
 type RoleAssignment = { role: string; scopeType: string; scopeId?: string | null }
 type FundDef = {
@@ -17,7 +18,7 @@ type FundDef = {
 
 @Injectable()
 export class FundService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, private readonly statements: FundStatementService) {}
 
   private ensureCommunityAdmin(roles: RoleAssignment[], community: { id: string; code: string }, rawId: string) {
     const ok = roles.some(
@@ -78,31 +79,42 @@ export class FundService {
     }
   }
 
+  /**
+   * Per-fund headline numbers for lists (dashboard, mobile). `balance` = accrual surplus
+   * (Σ REVENUE − Σ EXPENSE on the fund ledger's ACCRUAL lane: billed into the fund minus spent from
+   * it); `cash` = the fund's signed cash book (cash_tx), null when the community has no cash book yet.
+   * The former implementation summed be_ledger CHARGE + PAYMENT − FUND_SPEND, which double-counted.
+   */
   async listBalances(communityId: string) {
     const funds = await this.prisma.fund.findMany({
       where: { communityId },
-      select: { id: true, code: true, name: true },
+      select: { id: true, code: true, name: true, currency: true },
       orderBy: { code: 'asc' },
     })
     if (!funds.length) return []
-    const fundIds = funds.map((p) => p.id)
-    const sums: Array<{ fund_id: string; total: number }> = await this.prisma.$queryRawUnsafe(
-      `
-      SELECT fund_id, COALESCE(SUM(CASE WHEN kind = 'FUND_SPEND' THEN -amount ELSE amount END),0) AS total
-      FROM be_ledger_entry
-      WHERE community_id = $1 AND fund_id = ANY($2)
-      GROUP BY fund_id
-    `,
-      communityId,
-      fundIds,
-    )
-    const byFund = new Map(sums.map((s) => [s.fund_id, Number(s.total)]))
-    return funds.map((p) => ({
-      id: p.id,
-      code: p.code,
-      name: p.name,
-      balance: byFund.get(p.id) ?? 0,
-    }))
+    const [acc, cash] = await Promise.all([
+      this.prisma.$queryRawUnsafe<Array<{ fund_id: string; kind: string; total: number }>>(
+        `select fund_id, kind, coalesce(sum(amount), 0)::float8 as total from fund_ledger_entry
+          where community_id = $1 and lane = 'ACCRUAL' group by 1, 2`, communityId),
+      this.prisma.$queryRawUnsafe<Array<{ fund_id: string; total: number }>>(
+        `select t.fund_id, coalesce(sum(case when direction = 'IN' then amount else -amount end), 0)::float8 as total
+           from cash_tx t join fund f on f.id = t.fund_id
+          where t.community_id = $1 and t.status = 'POSTED' and t.currency = f.currency group by 1`, communityId),
+    ])
+    const hasBook = cash.length > 0
+    const cashBy = new Map(cash.map((c) => [c.fund_id, Number(c.total)]))
+    const accBy = new Map<string, { accrued: number; spent: number }>()
+    for (const a of acc) {
+      const cur = accBy.get(a.fund_id) ?? { accrued: 0, spent: 0 }
+      if (a.kind === 'REVENUE') cur.accrued += Number(a.total)
+      else if (a.kind === 'EXPENSE') cur.spent += Number(a.total)
+      accBy.set(a.fund_id, cur)
+    }
+    const r2 = (n: number) => Math.round(n * 100) / 100
+    return funds.map((p) => {
+      const a = accBy.get(p.id) ?? { accrued: 0, spent: 0 }
+      return { id: p.id, code: p.code, name: p.name, currency: p.currency, accrued: r2(a.accrued), spent: r2(a.spent), balance: r2(a.accrued - a.spent), cash: hasBook ? r2(cashBy.get(p.id) ?? 0) : null }
+    })
   }
 
   async listInvoices(communityId: string, fundId: string) {
@@ -122,78 +134,40 @@ export class FundService {
     return links
   }
 
+  /**
+   * @deprecated Digest kept for the mobile FundDetailScreen / me-reports; the admin UI uses
+   * FundStatementService.statement(). Shape unchanged, numbers now from the fund ledger's ACCRUAL lane
+   * (inflow = revenue, outflow = expenses) and the cash book (`recent`, `cashPosition`).
+   */
   async ledgerEntries(communityId: string, fundId: string) {
-    const fund = await this.prisma.fund.findFirst({
-      where: { id: fundId, communityId },
-      select: { id: true, code: true, name: true },
+    const st = await this.statements.statement(communityId, fundId)
+    const inflow = st.periods.reduce((s, p) => s + p.pl.revenue, 0)
+    const outflow = st.periods.reduce((s, p) => s + p.pl.expenses, 0)
+    const ledgerPeriods = st.periods.filter((p) => p.hasLedger)
+    const recentRows = await this.prisma.cashTx.findMany({
+      where: { communityId, fundId, status: 'POSTED' },
+      orderBy: { ts: 'desc' },
+      take: 10,
+      select: { id: true, kind: true, direction: true, refType: true, refId: true, amount: true, currency: true, ts: true, memo: true },
     })
-    if (!fund) throw new NotFoundException('Fund not found')
-    const rows = await this.prisma.beLedgerEntry.findMany({
-      where: { communityId, fundId: fund.id },
-      orderBy: { createdAt: 'desc' },
-    })
-
-    const summary = rows.reduce(
-      (acc, r) => {
-        const amt = Number(r.amount || 0)
-        if (r.kind === 'FUND_SPEND') acc.outflow += amt
-        else acc.inflow += amt
-        acc.firstAt = acc.firstAt ? acc.firstAt : r.createdAt
-        acc.lastAt = acc.lastAt ? acc.lastAt : r.createdAt
-        acc.currency = acc.currency || r.currency || null
-        return acc
-      },
-      {
-        inflow: 0,
-        outflow: 0,
-        net: 0,
-        lineCount: rows.length,
-        firstAt: null as Date | null,
-        lastAt: null as Date | null,
-        currency: null as string | null,
-      },
-    )
-    summary.net = summary.inflow - summary.outflow
-
-    const byKind: Array<{ kind: string; total: number; count: number }> = []
-    const kindMap = new Map<string, { total: number; count: number }>()
-    rows.forEach((r) => {
-      const k = r.kind || 'ENTRY'
-      const ref = kindMap.get(k) ?? { total: 0, count: 0 }
-      ref.total += Number(r.amount || 0)
-      ref.count += 1
-      kindMap.set(k, ref)
-    })
-    kindMap.forEach((v, k) => byKind.push({ kind: k, total: v.total, count: v.count }))
-
-    const byRefType: Array<{ refType: string; total: number; count: number }> = []
-    const refMap = new Map<string, { total: number; count: number }>()
-    rows.forEach((r) => {
-      const k = r.refType || 'ENTRY'
-      const ref = refMap.get(k) ?? { total: 0, count: 0 }
-      ref.total += Number(r.amount || 0)
-      ref.count += 1
-      refMap.set(k, ref)
-    })
-    refMap.forEach((v, k) => byRefType.push({ refType: k, total: v.total, count: v.count }))
-
-    const recent = rows.slice(0, 10).map((r) => ({
-      id: r.id,
-      kind: r.kind,
-      refType: r.refType,
-      refId: r.refId,
-      amount: r.amount,
-      currency: r.currency,
-      createdAt: r.createdAt,
-      meta: (r as any).meta ?? null,
-    }))
-
     return {
-      fund: { id: fund.id, code: fund.code, name: fund.name },
-      summary,
-      byKind,
-      byRefType,
-      recent,
+      fund: { id: st.fund.id, code: st.fund.code, name: st.fund.name },
+      summary: {
+        inflow: Math.round(inflow * 100) / 100,
+        outflow: Math.round(outflow * 100) / 100,
+        net: st.totals.plToDate,
+        cashPosition: st.totals.cashPosition,
+        lineCount: ledgerPeriods.length,
+        firstAt: ledgerPeriods[0]?.period.startDate ?? null,
+        lastAt: ledgerPeriods[ledgerPeriods.length - 1]?.period.endDate ?? null,
+        currency: st.fund.currency,
+      },
+      byKind: [
+        { kind: 'REVENUE', total: Math.round(inflow * 100) / 100, count: ledgerPeriods.length },
+        { kind: 'EXPENSE', total: Math.round(outflow * 100) / 100, count: st.periods.filter((p) => p.pl.expenses !== 0).length },
+      ],
+      byRefType: [] as Array<{ refType: string; total: number; count: number }>,
+      recent: recentRows.map((r) => ({ id: r.id, kind: r.kind, direction: r.direction, refType: r.refType, refId: r.refId, amount: r.amount, currency: r.currency, createdAt: r.ts, meta: r.memo ? { memo: r.memo } : null })),
     }
   }
 

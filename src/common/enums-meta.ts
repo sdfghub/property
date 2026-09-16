@@ -197,6 +197,48 @@ export const INTAKE_RECORD_KIND_META: EnumMeta[] = [
   { key: 'OTHER', label: 'Alt document', labelEn: 'Other document' },
 ]
 
+/** fund ledger ACCRUAL lane — the fund P&L view (docs/architecture.md §3 "Fund views") */
+export const FUND_LEDGER_KIND_META: EnumMeta[] = [
+  { key: 'REVENUE', label: 'Venituri (cote repartizate)', labelEn: 'Revenue (allocated charges)', hint: 'Partea fondului din cheltuielile lunii repartizate proprietarilor, plus contribuțiile la fond.', hintEn: "The fund's share of the month's charges allocated to owners, plus fund contributions." },
+  { key: 'EXPENSE', label: 'Cheltuieli (facturi)', labelEn: 'Expenses (invoices)', hint: 'Facturi de furnizor legate de fond.', hintEn: 'Supplier invoices linked to the fund.' },
+]
+
+export const CASH_TX_KIND_META: EnumMeta[] = [
+  { key: 'PAYMENT', label: 'Plată / încasare', labelEn: 'Payment / receipt' },
+  { key: 'TRANSFER', label: 'Transfer', labelEn: 'Transfer' },
+  { key: 'ADJUSTMENT', label: 'Ajustare', labelEn: 'Adjustment' },
+  { key: 'OTHER', label: 'Altele', labelEn: 'Other' },
+]
+
+export const CASH_TX_DIRECTION_META: EnumMeta[] = [
+  { key: 'IN', label: 'Intrare', labelEn: 'In', tone: 'positive' },
+  { key: 'OUT', label: 'Ieșire', labelEn: 'Out', tone: 'negative' },
+]
+
+export const CHARGE_SOURCE_TYPE_META: EnumMeta[] = [
+  { key: 'EXPENSE', label: 'Cheltuială', labelEn: 'Expense' },
+  { key: 'FUND', label: 'Contribuție fond', labelEn: 'Fund contribution' },
+  { key: 'VENDOR_INVOICE', label: 'Factură furnizor', labelEn: 'Vendor invoice' },
+  { key: 'MANUAL', label: 'Manual', labelEn: 'Manual' },
+  { key: 'TEMPLATE', label: 'Șablon', labelEn: 'Template' },
+]
+
+/** lines of GET /funds/:id/statement/:period/transactions */
+export const FUND_STATEMENT_LINE_META: EnumMeta[] = [
+  { key: 'CONTRIBUTION', label: 'Contribuții proprietari', labelEn: 'Owner contributions', tone: 'positive' },
+  { key: 'VENDOR_INVOICE', label: 'Factură repartizată', labelEn: 'Allocated invoice', tone: 'positive' },
+  { key: 'EXPENSE', label: 'Cheltuială repartizată', labelEn: 'Allocated expense', tone: 'positive' },
+  { key: 'PENALTY', label: 'Penalizări', labelEn: 'Penalties', tone: 'positive' },
+  { key: 'RESIDUAL', label: 'Alte sume facturate / diferențe', labelEn: 'Other billed amounts / differences', tone: 'warning', hint: 'Venit din registrul fondului fără o linie de cheltuială corespunzătoare (penalizări, corecții, suprascrieri).', hintEn: 'Fund revenue with no matching charge line (penalties, corrections, overrides).' },
+  { key: 'FUND_SPEND', label: 'Cheltuială din fond', labelEn: 'Fund spend', tone: 'negative' },
+  { key: 'OPENING', label: 'Sold inițial (migrare)', labelEn: 'Opening balance (migration)', tone: 'secondary' },
+  { key: 'OWNER_RECEIPT', label: 'Încasare proprietar', labelEn: 'Owner receipt', tone: 'positive' },
+  { key: 'VENDOR_PAYMENT', label: 'Plată furnizor', labelEn: 'Vendor payment', tone: 'negative' },
+  { key: 'TRANSFER', label: 'Transfer', labelEn: 'Transfer' },
+  { key: 'CASH_ADJUSTMENT', label: 'Ajustare de casă', labelEn: 'Cash adjustment', tone: 'warning' },
+  { key: 'OTHER', label: 'Altele (comisioane etc.)', labelEn: 'Other (fees etc.)', tone: 'negative' },
+]
+
 export const INTAKE_BANK_TARGET_META: EnumMeta[] = [
   { key: 'OWNER_PAYMENT', label: 'Încasare proprietar', labelEn: 'Owner receipt', hint: 'Plată de la un proprietar; se repartizează pe debitele deschise după regula asociației.', hintEn: 'Payment from an owner; spread over open charges by the community rule.' },
   { key: 'VENDOR_SETTLEMENT', label: 'Plată factură', labelEn: 'Vendor settlement', hint: 'Achită una sau mai multe facturi de furnizor.', hintEn: 'Settles one or more vendor invoices.' },
@@ -278,6 +320,11 @@ export const COMMUNITY_METADATA = {
   intakeRecordStatuses: INTAKE_RECORD_STATUS_META,
   intakeBlockers: INTAKE_BLOCKER_META,
   intakeBankTargets: INTAKE_BANK_TARGET_META,
+  fundLedgerKinds: FUND_LEDGER_KIND_META,
+  cashTxKinds: CASH_TX_KIND_META,
+  cashTxDirections: CASH_TX_DIRECTION_META,
+  chargeSourceTypes: CHARGE_SOURCE_TYPE_META,
+  fundStatementLineKinds: FUND_STATEMENT_LINE_META,
 }
 
 /** Helper for the validation Sets that used to hardcode their own code lists. */
