@@ -231,6 +231,7 @@ export const FUND_STATEMENT_LINE_META: EnumMeta[] = [
   { key: 'PENALTY', label: 'Penalizări', labelEn: 'Penalties', tone: 'positive' },
   { key: 'RESIDUAL', label: 'Alte sume facturate / diferențe', labelEn: 'Other billed amounts / differences', tone: 'warning', hint: 'Venit din registrul fondului fără o linie de cheltuială corespunzătoare (penalizări, corecții, suprascrieri).', hintEn: 'Fund revenue with no matching charge line (penalties, corrections, overrides).' },
   { key: 'FUND_SPEND', label: 'Cheltuială din fond', labelEn: 'Fund spend', tone: 'negative' },
+  { key: 'ADJUSTMENT', label: 'Ajustări (suprascrieri / corecții)', labelEn: 'Adjustments (overrides / corrections)', tone: 'warning', hint: 'Suprascrieri manuale ale cotelor (CHG_OVR_*) și corecții declarate (CORRECTION) care schimbă ce datorează proprietarii pe acest fond.', hintEn: 'Manual charge overrides (CHG_OVR_*) and declared corrections (CORRECTION) that change what owners owe on this fund.' },
   { key: 'OPENING', label: 'Sold inițial (migrare)', labelEn: 'Opening balance (migration)', tone: 'secondary' },
   { key: 'OWNER_RECEIPT', label: 'Încasare proprietar', labelEn: 'Owner receipt', tone: 'positive' },
   { key: 'VENDOR_PAYMENT', label: 'Plată furnizor', labelEn: 'Vendor payment', tone: 'negative' },

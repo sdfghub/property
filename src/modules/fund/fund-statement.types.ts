@@ -6,7 +6,8 @@ export type FundStatementPeriod = {
   period: { id: string; code: string; seq: number; status: string; startDate: string; endDate: string }
   /** the period has fund REVENUE rows (was prepared by the app) — P&L is meaningful */
   hasLedger: boolean
-  pl: { revenue: number; expenses: number; result: number; cumulative: number }
+  /** revenue = principal + penalties, adjustments = overrides + corrections, result = revenue + adjustments − expenses */
+  pl: { revenue: number; adjustments: number; expenses: number; result: number; cumulative: number }
   cash: {
     /** the community's cash book covers this period (first cash_tx ≤ period end) */
     hasBook: boolean
@@ -41,7 +42,7 @@ export type FundStatement = {
 }
 
 export type FundStatementLineKind =
-  | 'CONTRIBUTION' | 'VENDOR_INVOICE' | 'EXPENSE' | 'PENALTY' | 'FUND_SPEND' | 'RESIDUAL'
+  | 'CONTRIBUTION' | 'VENDOR_INVOICE' | 'EXPENSE' | 'PENALTY' | 'FUND_SPEND' | 'ADJUSTMENT' | 'RESIDUAL'
   | 'OPENING' | 'OWNER_RECEIPT' | 'VENDOR_PAYMENT' | 'TRANSFER' | 'CASH_ADJUSTMENT' | 'OTHER'
 
 export type FundStatementLine = {

@@ -224,6 +224,9 @@ export class PeriodService {
       await this.applyChargeOverrides(tx, communityId, period.id)
       // derive admin-created corrections (reshuffle/transfer/write-off/manual) into ledger legs
       await this.applyCorrections(tx, communityId, period.id)
+      // fund ledger mirror of what the steps above changed per fund: penalties → REVENUE, overrides +
+      // corrections → ADJUSTMENT (postChargesForStage only covers the principal charges)
+      await this.mirrorFundAccruals(tx, communityId, period.id, 'PREP')
 
       // statements reflect staged charges, applied payments, and posted penalties
       await this.computeStatements(tx, communityId, period.id)
@@ -281,12 +284,22 @@ export class PeriodService {
         where: { communityId, periodId: period.id, refType: 'CLOSE_PREP', refId: period.id },
         data: { refType: 'CLOSE_FINAL' },
       })
+      await tx.fundLedgerEntry.updateMany({
+        where: { communityId, periodId: period.id, refType: 'PENALTY_CLOSE_PREP', refId: period.id },
+        data: { refType: 'PENALTY_CLOSE_FINAL' },
+      })
+      await tx.fundLedgerEntry.updateMany({
+        where: { communityId, periodId: period.id, refType: 'ADJ_CLOSE_PREP', refId: period.id },
+        data: { refType: 'ADJ_CLOSE_FINAL' },
+      })
       // freeze the penalty bucket state for this period (provisional → committed)
       await this.penaltyLedger.commitPeriod(tx, communityId, period.id)
 
       // re-derive admin charge overrides against the promoted (final) charges
       await this.applyChargeOverrides(tx, communityId, period.id)
       await this.applyCorrections(tx, communityId, period.id)
+      // and refresh the fund-ledger mirror against the FINAL legs (rows were promoted above)
+      await this.mirrorFundAccruals(tx, communityId, period.id, 'FINAL')
 
       // ensure statements exist/updated (idempotent)
       await this.computeStatements(tx, communityId, period.id)
@@ -691,7 +704,7 @@ export class PeriodService {
         await tx.communityLedgerEntry.deleteMany({ where: { id: { in: communityEntries.map((e) => e.id) } } })
       }
       await tx.communityStatement.deleteMany({ where: { communityId, periodId: period.id } })
-      await this.sweepFundLedger(tx, communityId, period.id, ['CLOSE_PREP'])
+      await this.sweepFundLedger(tx, communityId, period.id, ['CLOSE_PREP', 'PENALTY_CLOSE_PREP', 'ADJ_CLOSE_PREP'])
 
       // back to OPEN
       await tx.period.update({
@@ -791,7 +804,7 @@ export class PeriodService {
       await tx.communityStatement.deleteMany({ where: { communityId, periodId: period.id } })
       // fund ledger: drop this period's REVENUE rows of the stage being undone and its PAYMENT rows
       // (re-created by the next prepare's reapplyForPeriod) — same orphan rationale as the be sweep above
-      await this.sweepFundLedger(tx, communityId, period.id, [refTypeToClean, 'PAYMENT'])
+      await this.sweepFundLedger(tx, communityId, period.id, [refTypeToClean, 'PENALTY_CLOSE_PREP', 'PENALTY_CLOSE_FINAL', 'ADJ_CLOSE_PREP', 'ADJ_CLOSE_FINAL', 'PAYMENT'])
 
       // NOTE: we do NOT delete opening balances in the next period that were explicitly imported.
       // On next approve, roll-forward upsert will overwrite system-produced openings anyway.
@@ -1135,6 +1148,50 @@ export class PeriodService {
         },
       })
     }
+  }
+
+  /**
+   * Fund-ledger mirror of the accrual postings postChargesForStage does not cover, for one period:
+   *  - penalties: Σ be CHARGE with refType PENALTY_CLOSE_<stage>, per target fund → kind REVENUE, refType PENALTY_CLOSE_<stage>
+   *  - overrides + corrections: Σ be ACCRUAL-lane rows with refType CHG_OVR_* / CORRECTION, per fund → kind ADJUSTMENT, refType ADJ_CLOSE_<stage>
+   * Idempotent upsert on (fund, period, refType, refId=periodId, kind); a zero total removes the row.
+   * Opening balances are deliberately not mirrored (arrears carried in, not revenue of the period).
+   */
+  async mirrorFundAccruals(tx: any, communityId: string, periodId: string, stage: 'PREP' | 'FINAL') {
+    const post = async (kind: 'REVENUE' | 'ADJUSTMENT', refType: string, totals: Array<{ fund_id: string; total: number }>, reason: string) => {
+      const seen = new Set<string>()
+      for (const row of totals) {
+        seen.add(row.fund_id)
+        const amt = Math.round(Number(row.total) * 10000) / 10000
+        const key = { communityId, fundId: row.fund_id, periodId, refType, refId: periodId, kind }
+        if (Math.abs(amt) < 0.00005) {
+          const stale = await tx.fundLedgerEntry.findMany({ where: key, select: { id: true } })
+          if (stale.length) { await tx.fundLedgerEntryDetail.deleteMany({ where: { ledgerEntryId: { in: stale.map((x: { id: string }) => x.id) } } }); await tx.fundLedgerEntry.deleteMany({ where: key }) }
+          continue
+        }
+        const ple = await tx.fundLedgerEntry.upsert({
+          where: { communityId_fundId_periodId_refType_refId_kind: key },
+          update: { amount: amt },
+          create: { ...key, lane: 'ACCRUAL', amount: amt, currency: 'RON' },
+        })
+        await tx.fundLedgerEntryDetail.deleteMany({ where: { ledgerEntryId: ple.id } })
+        await ensureFundLedgerEntryDetail(tx, ple, amt, { synthetic: true, reason, fundId: row.fund_id })
+      }
+      // funds that had a row last time but nothing now
+      const orphans = await tx.fundLedgerEntry.findMany({ where: { communityId, periodId, refType, refId: periodId, kind, fundId: { notIn: [...seen] } }, select: { id: true } })
+      if (orphans.length) { const ids = orphans.map((x: { id: string }) => x.id); await tx.fundLedgerEntryDetail.deleteMany({ where: { ledgerEntryId: { in: ids } } }); await tx.fundLedgerEntry.deleteMany({ where: { id: { in: ids } } }) }
+    }
+    const penalties: Array<{ fund_id: string; total: number }> = await tx.$queryRawUnsafe(
+      `select fund_id, sum(amount)::float8 as total from be_ledger_entry
+        where community_id = $1 and period_id = $2 and kind = 'CHARGE' and ref_type = $3 and fund_id is not null group by 1`,
+      communityId, periodId, `PENALTY_CLOSE_${stage}`)
+    await post('REVENUE', `PENALTY_CLOSE_${stage}`, penalties, 'penalty-total')
+    const adjustments: Array<{ fund_id: string; total: number }> = await tx.$queryRawUnsafe(
+      `select fund_id, sum(amount)::float8 as total from be_ledger_entry
+        where community_id = $1 and period_id = $2 and lane = 'ACCRUAL' and fund_id is not null
+          and (ref_type in ('CHG_OVR_REV', 'CHG_OVR_SET', 'CORRECTION')) group by 1`,
+      communityId, periodId)
+    await post('ADJUSTMENT', `ADJ_CLOSE_${stage}`, adjustments, 'overrides-corrections')
   }
 
   /** Delete a period's fund_ledger_entry rows (and details) for the given refTypes — reject/reopen cleanup. */

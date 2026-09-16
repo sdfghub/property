@@ -75,9 +75,14 @@ tab's ledger panel). Two complementary sources, both starting at the migration c
 
 - **P&L** = `fund_ledger_entry`, lane `ACCRUAL`: `REVENUE` (refType `CLOSE_PREP` → promoted to
   `CLOSE_FINAL` at approve; the fund's share of the month's charges incl. contributions, written by
-  `PeriodService.postChargesForStage` in `prepare()`) and `EXPENSE` (refType `FUND_SPEND`, an invoice
-  portion linked to the fund, `VendorInvoiceService.upsertFundSpendLedger`). Migrated months have
-  none — their per-fund figures live only in the BE ledger (`be_ledger_entry.fund_id`).
+  `PeriodService.postChargesForStage` in `prepare()`; penalties as `REVENUE` refType
+  `PENALTY_CLOSE_*` on the penalty fund), `ADJUSTMENT` (refType `ADJ_CLOSE_*`: charge overrides
+  `CHG_OVR_*` + corrections `CORRECTION`, per fund) and `EXPENSE` (refType `FUND_SPEND`, an invoice
+  portion linked to the fund, `VendorInvoiceService.upsertFundSpendLedger`). Penalties and
+  adjustments are mirrored from the BE ledger by `mirrorFundAccruals` at the end of `prepare()` and
+  again at `approve()`; opening balances are deliberately not mirrored. Result = revenue +
+  adjustments − expenses. Migrated months have none — their per-fund figures live only in the BE
+  ledger (`be_ledger_entry.fund_id`).
 - **Cashflow** = `cash_tx` per fund (every row carries a fund), bucketed into periods by the calendar
   day in the period's timezone (`end_date` is 00:00 of the last day). Owner receipts / vendor
   payments / transfers / fees / opening rows, per account currency.

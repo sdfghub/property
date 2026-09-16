@@ -11,7 +11,7 @@ import { money } from '../money/money-utils'
 type StatementPeriod = {
   period: { id: string; code: string; seq: number; status: string; startDate: string; endDate: string }
   hasLedger: boolean
-  pl: { revenue: number; expenses: number; result: number; cumulative: number }
+  pl: { revenue: number; adjustments: number; expenses: number; result: number; cumulative: number }
   cash: { hasBook: boolean; opening: number; inOwners: number; inOther: number; outVendors: number; outOther: number; net: number; closing: number; ownerReceiptsLedger: number }
   otherCurrencies: Array<{ currency: string; cashIn: number; cashOut: number; cashClosing: number }>
 }
@@ -82,8 +82,8 @@ export function FundLedgerPanel({ communityId, fund, reloadKey = 0 }: { communit
   React.useEffect(() => { setOpenCode(null) }, [view])
 
   const rangeTotals = React.useMemo(() => {
-    const z = { revenue: 0, expenses: 0, result: 0, opening: 0, inOwners: 0, inOther: 0, outVendors: 0, outOther: 0, net: 0 }
-    for (const p of visible) { z.revenue += p.pl.revenue; z.expenses += p.pl.expenses; z.result += p.pl.result; z.opening += p.cash.opening; z.inOwners += p.cash.inOwners; z.inOther += p.cash.inOther; z.outVendors += p.cash.outVendors; z.outOther += p.cash.outOther; z.net += p.cash.net }
+    const z = { revenue: 0, adjustments: 0, expenses: 0, result: 0, opening: 0, inOwners: 0, inOther: 0, outVendors: 0, outOther: 0, net: 0 }
+    for (const p of visible) { z.revenue += p.pl.revenue; z.adjustments += p.pl.adjustments; z.expenses += p.pl.expenses; z.result += p.pl.result; z.opening += p.cash.opening; z.inOwners += p.cash.inOwners; z.inOther += p.cash.inOther; z.outVendors += p.cash.outVendors; z.outOther += p.cash.outOther; z.net += p.cash.net }
     return z
   }, [visible])
 
@@ -93,7 +93,7 @@ export function FundLedgerPanel({ communityId, fund, reloadKey = 0 }: { communit
 
   const tot = st.totals
   const cols = view === 'pl'
-    ? [t('fundLedger.col.revenue', 'Revenue'), t('fundLedger.col.expenses', 'Expenses'), t('fundLedger.col.result', 'Result'), t('fundLedger.col.cumulative', 'Cumulative')]
+    ? [t('fundLedger.col.revenue', 'Revenue'), t('fundLedger.col.adjustments', 'Adjustments'), t('fundLedger.col.expenses', 'Expenses'), t('fundLedger.col.result', 'Result'), t('fundLedger.col.cumulative', 'Cumulative')]
     : [t('fundLedger.col.opening', 'Opening'), t('fundLedger.col.inOwners', 'Owner receipts'), t('fundLedger.col.inOther', 'Other in'), t('fundLedger.col.outVendors', 'Vendor payments'), t('fundLedger.col.outOther', 'Other out'), t('fundLedger.col.net', 'Net'), t('fundLedger.col.closing', 'Closing')]
 
   return (
@@ -117,7 +117,7 @@ export function FundLedgerPanel({ communityId, fund, reloadKey = 0 }: { communit
 
       {/* KPIs */}
       <div className="cmd-metrics" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 8 }}>
-        <Kpi label={t('fundLedger.kpi.plToDate', 'P&L to date')} value={fmt(tot.plToDate)} tone={signedTone(tot.plToDate)} hint={t('fundLedger.kpi.plToDateHint', 'Revenue − expenses since the ledger starts')} />
+        <Kpi label={t('fundLedger.kpi.plToDate', 'P&L to date')} value={fmt(tot.plToDate)} tone={signedTone(tot.plToDate)} hint={t('fundLedger.kpi.plToDateHint', 'Revenue + adjustments − expenses since the ledger starts')} />
         <Kpi label={t('fundLedger.kpi.receivable', 'Receivable from owners')} value={fmt(tot.receivable)} tone={tot.receivable > 0.005 ? 'warning' : ''} hint={t('fundLedger.kpi.receivableHint', 'Charged − paid, including migrated arrears')} />
         <Kpi label={t('fundLedger.kpi.cashPosition', 'Cash position')} value={fmt(tot.cashPosition)} tone={signedTone(tot.cashPosition)} hint={st.cashBookStart ? t('fundLedger.kpi.cashHint', { code: st.cashBookStart }) : t('fundLedger.noCashBookYet', 'No cash book yet')} sub={tot.otherCurrencies.map((o) => `${money(o.cashPosition, o.currency)}`).join(' · ') || null} />
         <Kpi label={t('fundLedger.kpi.payables', 'Unpaid invoices on this fund')} value={fmt(tot.unpaidPayables)} tone={tot.unpaidPayables > 0.005 ? 'warning' : ''} />
@@ -160,7 +160,7 @@ export function FundLedgerPanel({ communityId, fund, reloadKey = 0 }: { communit
                       {p.otherCurrencies.length > 0 && <span className="badge secondary" style={{ fontSize: 10, marginLeft: 6 }}>{p.otherCurrencies.map((o) => `${o.currency} ${money(o.cashIn - o.cashOut, o.currency)}`).join(' ')}</span>}
                     </td>
                     {view === 'pl' ? (
-                      <>{cell(p.pl.revenue)}{cell(p.pl.expenses)}{cell(p.pl.result, true)}{cell(p.pl.cumulative, true, true)}</>
+                      <>{cell(p.pl.revenue)}{cell(p.pl.adjustments)}{cell(p.pl.expenses)}{cell(p.pl.result, true)}{cell(p.pl.cumulative, true, true)}</>
                     ) : (
                       <>{cell(p.cash.opening)}{cell(p.cash.inOwners)}{cell(p.cash.inOther)}{cell(p.cash.outVendors)}{cell(p.cash.outOther)}{cell(p.cash.net, true)}{cell(p.cash.closing, true, true)}</>
                     )}
@@ -182,7 +182,7 @@ export function FundLedgerPanel({ communityId, fund, reloadKey = 0 }: { communit
             <tr style={{ fontWeight: 600 }}>
               <td className="muted">{t('fundLedger.rangeTotal', 'Total shown')}</td>
               {view === 'pl'
-                ? <>{[rangeTotals.revenue, rangeTotals.expenses, rangeTotals.result].map((n, i) => <td key={i} style={{ textAlign: 'right' }}>{fmt(n)}</td>)}<td /></>
+                ? <>{[rangeTotals.revenue, rangeTotals.adjustments, rangeTotals.expenses, rangeTotals.result].map((n, i) => <td key={i} style={{ textAlign: 'right' }}>{fmt(n)}</td>)}<td /></>
                 : <>{[rangeTotals.opening, rangeTotals.inOwners, rangeTotals.inOther, rangeTotals.outVendors, rangeTotals.outOther, rangeTotals.net].map((n, i) => <td key={i} style={{ textAlign: 'right' }}>{fmt(n)}</td>)}<td /></>}
             </tr>
           </tfoot>

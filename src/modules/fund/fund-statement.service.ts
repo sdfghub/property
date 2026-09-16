@@ -75,10 +75,11 @@ export class FundStatementService {
           where fi.fund_id = $2 and vi.community_id = $1`, communityId, fundId),
     ])
 
-    const accrualBy = new Map<string, { revenue: number; expenses: number }>()
+    const accrualBy = new Map<string, { revenue: number; adjustments: number; expenses: number }>()
     for (const a of accrual) {
-      const cur = accrualBy.get(a.period_id) ?? { revenue: 0, expenses: 0 }
+      const cur = accrualBy.get(a.period_id) ?? { revenue: 0, adjustments: 0, expenses: 0 }
       if (a.kind === 'REVENUE') cur.revenue += Number(a.total)
+      else if (a.kind === 'ADJUSTMENT') cur.adjustments += Number(a.total)
       else if (a.kind === 'EXPENSE') cur.expenses += Number(a.total)
       accrualBy.set(a.period_id, cur)
     }
@@ -111,10 +112,10 @@ export class FundStatementService {
     let cashBookStart: string | null = null
     const rows: FundStatementPeriod[] = periods.map((p) => {
       const acc = accrualBy.get(p.id)
-      const hasLedger = !!acc && acc.revenue !== 0
+      const hasLedger = !!acc && (acc.revenue !== 0 || acc.adjustments !== 0)
       if (hasLedger && !ledgerStart) ledgerStart = p.code
-      const revenue = r2(acc?.revenue ?? 0), expenses = r2(acc?.expenses ?? 0)
-      const result = r2(revenue - expenses)
+      const revenue = r2(acc?.revenue ?? 0), adjustments = r2(acc?.adjustments ?? 0), expenses = r2(acc?.expenses ?? 0)
+      const result = r2(revenue + adjustments - expenses)
       cumulative = r2(cumulative + result)
       const c = cashBy.get(p.id) ?? { opening: 0, inOwners: 0, inOther: 0, outVendors: 0, outOther: 0 }
       const net = r2(c.opening + c.inOwners + c.inOther - c.outVendors - c.outOther)
@@ -130,7 +131,7 @@ export class FundStatementService {
       return {
         period: { id: p.id, code: p.code, seq: p.seq, status: p.status, startDate: iso(p.startDate)!, endDate: iso(p.endDate)! },
         hasLedger,
-        pl: { revenue, expenses, result, cumulative },
+        pl: { revenue, adjustments, expenses, result, cumulative },
         cash: { hasBook, opening: r2(c.opening), inOwners: r2(c.inOwners), inOther: r2(c.inOther), outVendors: r2(c.outVendors), outOther: r2(c.outOther), net, closing, ownerReceiptsLedger: r2(ledgerPayBy.get(p.id) ?? 0) },
         otherCurrencies: others,
       }
@@ -210,10 +211,19 @@ export class FundStatementService {
         const amount = Number(c.amount)
         chargeSum += amount
         const isPenalty = String(c.source_key ?? '').startsWith('penalty:')
-        const kind: FundStatementLine['lineKind'] = c.source_type === 'FUND' ? 'CONTRIBUTION' : isPenalty ? 'PENALTY' : c.source_type === 'VENDOR_INVOICE' ? 'VENDOR_INVOICE' : 'EXPENSE'
+        const kind: FundStatementLine['lineKind'] = isPenalty ? 'PENALTY' : c.source_type === 'FUND' ? 'CONTRIBUTION' : c.source_type === 'VENDOR_INVOICE' ? 'VENDOR_INVOICE' : 'EXPENSE'
         const etCode = c.snap?.expenseType ?? c.source_id
-        const label = kind === 'CONTRIBUTION' ? fund.name : kind === 'VENDOR_INVOICE' ? (c.inv_number ?? c.vendor_name ?? '—') : (etName.get(etCode) ?? etCode ?? c.source_key ?? '?')
+        const label = kind === 'CONTRIBUTION' ? fund.name : kind === 'PENALTY' ? String(c.source_key).replace(/^penalty:/, '') : kind === 'VENDOR_INVOICE' ? (c.inv_number ?? c.vendor_name ?? '—') : (etName.get(etCode) ?? etCode ?? c.source_key ?? '?')
         lines.push({ id: c.id, lineKind: kind, label, sublabel: kind === 'VENDOR_INVOICE' ? (c.vendor_name ?? null) : (c.source_key ?? null), amount: r2(amount), currency: c.currency ?? currency, signed: r2(amount), date: null, refType: c.source_type, refId: c.source_id })
+      }
+      const adj: any[] = await this.prisma.$queryRawUnsafe(
+        `select ref_type, count(*)::int as n, sum(amount)::float8 as total from be_ledger_entry
+          where community_id = $1 and fund_id = $2 and period_id = $3 and lane = 'ACCRUAL' and ref_type in ('CHG_OVR_REV', 'CHG_OVR_SET', 'CORRECTION')
+          group by 1 order by 1`, communityId, fundId, period.id)
+      for (const a of adj) {
+        const amount = Number(a.total)
+        if (Math.abs(amount) < 0.005) continue
+        lines.push({ id: `adj:${period.id}:${a.ref_type}`, lineKind: 'ADJUSTMENT', label: a.ref_type, sublabel: null, amount: Math.abs(r2(amount)), currency, signed: r2(amount), date: null, refType: a.ref_type, refId: null, count: Number(a.n) })
       }
       const residual = r2(revenue - chargeSum)
       if (Math.abs(residual) > 0.005) lines.push({ id: `residual:${period.id}`, lineKind: 'RESIDUAL', label: 'RESIDUAL', sublabel: null, amount: Math.abs(residual), currency, signed: residual, date: null, refType: null, refId: null })
