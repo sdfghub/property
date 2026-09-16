@@ -609,8 +609,9 @@ export class PaymentService {
       if (!fundId) continue
       fundTotals.set(fundId, (fundTotals.get(fundId) ?? 0) + Number(app.amount))
     }
+    // scoped to THIS period: a payment applied in two periods (cycle gate) keeps its other period's row
     const existing = await (client as any).fundLedgerEntry.findMany({
-      where: { communityId: entry.communityId, refType: 'PAYMENT', refId: paymentId },
+      where: { communityId: entry.communityId, periodId: entry.periodId, refType: 'PAYMENT', refId: paymentId },
       select: { id: true },
     })
     if (existing.length) {

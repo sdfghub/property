@@ -276,6 +276,11 @@ export class PeriodService {
         where: { communityId, periodId: period.id, refType: 'CLOSE_PREP', refId: period.id },
         data: { refType: 'CLOSE_FINAL' },
       })
+      // the per-fund REVENUE rows follow the same promotion — the fund P&L view reads them by CLOSE_*
+      await tx.fundLedgerEntry.updateMany({
+        where: { communityId, periodId: period.id, refType: 'CLOSE_PREP', refId: period.id },
+        data: { refType: 'CLOSE_FINAL' },
+      })
       // freeze the penalty bucket state for this period (provisional → committed)
       await this.penaltyLedger.commitPeriod(tx, communityId, period.id)
 
@@ -686,6 +691,7 @@ export class PeriodService {
         await tx.communityLedgerEntry.deleteMany({ where: { id: { in: communityEntries.map((e) => e.id) } } })
       }
       await tx.communityStatement.deleteMany({ where: { communityId, periodId: period.id } })
+      await this.sweepFundLedger(tx, communityId, period.id, ['CLOSE_PREP'])
 
       // back to OPEN
       await tx.period.update({
@@ -783,6 +789,9 @@ export class PeriodService {
         await tx.communityLedgerEntry.deleteMany({ where: { id: { in: communityEntries.map((e) => e.id) } } })
       }
       await tx.communityStatement.deleteMany({ where: { communityId, periodId: period.id } })
+      // fund ledger: drop this period's REVENUE rows of the stage being undone and its PAYMENT rows
+      // (re-created by the next prepare's reapplyForPeriod) — same orphan rationale as the be sweep above
+      await this.sweepFundLedger(tx, communityId, period.id, [refTypeToClean, 'PAYMENT'])
 
       // NOTE: we do NOT delete opening balances in the next period that were explicitly imported.
       // On next approve, roll-forward upsert will overwrite system-produced openings anyway.
@@ -1126,6 +1135,15 @@ export class PeriodService {
         },
       })
     }
+  }
+
+  /** Delete a period's fund_ledger_entry rows (and details) for the given refTypes — reject/reopen cleanup. */
+  private async sweepFundLedger(tx: any, communityId: string, periodId: string, refTypes: string[]) {
+    const rows = await tx.fundLedgerEntry.findMany({ where: { communityId, periodId, refType: { in: refTypes } }, select: { id: true } })
+    if (!rows.length) return
+    const ids = rows.map((r: { id: string }) => r.id)
+    await tx.fundLedgerEntryDetail.deleteMany({ where: { ledgerEntryId: { in: ids } } })
+    await tx.fundLedgerEntry.deleteMany({ where: { id: { in: ids } } })
   }
 
   private async postChargesForStage(
