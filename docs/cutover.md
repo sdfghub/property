@@ -65,9 +65,19 @@ src/scripts/apply-cutover.ts Kralik --apply`; dry run without `--apply`; re-runn
   PANA LA 13.07.2026") — their *Sold inițial* is the fund cash balance on 11.06.2026, the day our cash
   book starts; the penalties register (01.11.2021 → 27.07.2026) gives PENALIZARI; the bank/casă totals
   on 11.06 are derived from the 13.07 register anchor (bank 237,369.27 / casă 1,464.55) minus our
-  11.06–12.07 movements, and confirmed by the 01.07 Libra statement (267,704.78). EXPENSES = bank +
-  casă − Σ named funds = **−63,060.08** (the maintenance fund runs overdrawn on rehabilitation money —
-  a real finding, not an artefact).
+  11.06–12.07 movements, and confirmed by the 01.07 Libra statement (267,704.78).
+- **EXPENSES is the remainder** — the administrator keeps no register for the maintenance fund. His
+  fund registers are RON books that already contain the EUR receipts at his fixed **5.175 RON/EUR**,
+  so the remainder must be taken against **all** cash, EUR included:
+  bank RON 161,389.38 + casă 0.05 + EUR 9,960.28 × 5.175 = 212,933.88 − Σ named funds 224,449.46 =
+  **−11,515.58 RON-equivalent**. The maintenance fund runs ~11.5k overdrawn on rehabilitation money —
+  a real finding, not an artefact (an earlier reading of −63,060 ignored the EUR balance).
+- Posted split (the app keeps currencies apart and never converts): EXPENSES −63,060.08 on the RON
+  bank account **plus** 9,960.28 EUR on the EUR account (≈ +51,544 at 5.175) — net ≈ −11,516; the RON
+  openings of REABILITARE_1/2/3 include the RON-equivalent of EUR money that physically sits on the
+  EUR account. Σ funds = Σ accounts holds per currency. **To clean this up**: obtain the composition of
+  the 9,960.28 EUR by fund (his EUR receipts before 11.06), move the EUR opening to those funds and
+  reduce their RON openings by the RON-equivalent — two lines in `cutover.json`, re-run the script.
 - The same script removed a **duplicated register import**: the April/May import (`CASH_REGISTER`)
   had also booked 01–12.07, which the June import (`CASH_REGISTER_2026_06`) books again — 31 rows,
   net −31,143.69. Owner payments were not duplicated (only cash rows).

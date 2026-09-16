@@ -1,18 +1,69 @@
 {
-  "_note": "Migration cutover for Kralik (docs/cutover.md). Cash openings = the administrator's fund registers 'Sold inițial' on 11.06.2026 (Registre - 2026-5: DE LA 11.06.2026 PANA LA 13.07.2026), bank/cash totals derived from the 13.07.2026 register anchor (bank 237,369.27 / casă 1,464.55) minus our 11.06–12.07 movements after removing the duplicated register import (see duplicateWindows). EXPENSES = bank+cash − Σ named funds. Applied by src/scripts/apply-cutover.ts.",
+  "_note": "Migration cutover for Kralik (docs/cutover.md). Cash openings = the administrator's fund registers 'Sold inițial' on 11.06.2026 (Registre - 2026-5: DE LA 11.06.2026 PANA LA 13.07.2026), bank/cash totals derived from the 13.07.2026 register anchor (bank 237,369.27 / casă 1,464.55) minus our 11.06–12.07 movements after removing the duplicated register import (see duplicateWindows). EXPENSES = bank+cash − Σ named funds (RON only; the EUR opening on EXPENSES offsets it — true maintenance-fund position ≈ −11,515.58 RON-eq at the administrator's 5.175). Applied by src/scripts/apply-cutover.ts.",
   "date": "2026-06-10",
   "duplicateWindows": [
-    { "refType": "CASH_REGISTER", "from": "2026-07-01", "to": "2026-07-12", "reason": "the April/May register import also booked 01–12.07; the June import (CASH_REGISTER_2026_06) is the source for that window" }
+    {
+      "refType": "CASH_REGISTER",
+      "from": "2026-07-01",
+      "to": "2026-07-12",
+      "reason": "the April/May register import also booked 01–12.07; the June import (CASH_REGISTER_2026_06) is the source for that window"
+    }
   ],
   "cashOpenings": [
-    { "account": "BANK_LIBRA_RON", "fund": "REABILITARE_2", "amount": 166543.01, "source": "Registru Fond Pod si Fatada, sold inițial 11.06.2026" },
-    { "account": "BANK_LIBRA_RON", "fund": "REABILITARE_1", "amount": 19615.73, "source": "Registru Fond Proiect+Reabilitare, sold inițial 11.06.2026" },
-    { "account": "BANK_LIBRA_RON", "fund": "REABILITARE_3", "amount": 28338.81, "source": "Registru Fond Reabilitare 3, sold inițial 11.06.2026" },
-    { "account": "BANK_LIBRA_RON", "fund": "RULMENT", "amount": 6920.16, "source": "Registru Fond Rulment, sold inițial 11.06.2026" },
-    { "account": "BANK_LIBRA_RON", "fund": "REPARATII", "amount": 1088.60, "source": "Registru Fond de Reparatii, sold inițial 11.06.2026" },
-    { "account": "BANK_LIBRA_RON", "fund": "PENALIZARI", "amount": 1943.15, "source": "Registru Fond Penalizari (unchanged since 18.02.2026)" },
-    { "account": "BANK_LIBRA_RON", "fund": "EXPENSES", "amount": -63060.08, "source": "bank 161,389.38 on 11.06 − Σ named funds 224,449.46" },
-    { "account": "CASH_RON", "fund": "EXPENSES", "amount": 0.05, "source": "casă 1,464.55 on 13.07 − our 11.06–12.07 cash movements 1,464.50" },
-    { "account": "BANK_LIBRA_EUR", "fund": "EXPENSES", "amount": 9960.28, "date": "2026-07-13", "source": "Libra EUR statement 13.07.2026 SOLD INITIAL (our EUR rows start 14.07)" }
+    {
+      "account": "BANK_LIBRA_RON",
+      "fund": "REABILITARE_2",
+      "amount": 166543.01,
+      "source": "Registru Fond Pod si Fatada, sold inițial 11.06.2026"
+    },
+    {
+      "account": "BANK_LIBRA_RON",
+      "fund": "REABILITARE_1",
+      "amount": 19615.73,
+      "source": "Registru Fond Proiect+Reabilitare, sold inițial 11.06.2026"
+    },
+    {
+      "account": "BANK_LIBRA_RON",
+      "fund": "REABILITARE_3",
+      "amount": 28338.81,
+      "source": "Registru Fond Reabilitare 3, sold inițial 11.06.2026"
+    },
+    {
+      "account": "BANK_LIBRA_RON",
+      "fund": "RULMENT",
+      "amount": 6920.16,
+      "source": "Registru Fond Rulment, sold inițial 11.06.2026"
+    },
+    {
+      "account": "BANK_LIBRA_RON",
+      "fund": "REPARATII",
+      "amount": 1088.6,
+      "source": "Registru Fond de Reparatii, sold inițial 11.06.2026"
+    },
+    {
+      "account": "BANK_LIBRA_RON",
+      "fund": "PENALIZARI",
+      "amount": 1943.15,
+      "source": "Registru Fond Penalizari (unchanged since 18.02.2026)"
+    },
+    {
+      "account": "BANK_LIBRA_RON",
+      "fund": "EXPENSES",
+      "amount": -63060.08,
+      "source": "remainder against RON cash only: bank 161,389.38 on 11.06 − Σ named funds 224,449.46 (which include EUR receipts at 5.175). Counting the EUR account (9,960.28 × 5.175 = 51,544.45) the maintenance fund's true position is −11,515.58 RON-eq; see docs/cutover.md — the EUR opening below offsets this line"
+    },
+    {
+      "account": "CASH_RON",
+      "fund": "EXPENSES",
+      "amount": 0.05,
+      "source": "casă 1,464.55 on 13.07 − our 11.06–12.07 cash movements 1,464.50"
+    },
+    {
+      "account": "BANK_LIBRA_EUR",
+      "fund": "EXPENSES",
+      "amount": 9960.28,
+      "date": "2026-07-13",
+      "source": "Libra EUR statement 13.07.2026 SOLD INITIAL (our EUR rows start 14.07). Parked on EXPENSES pending the per-fund composition of the EUR balance (rehabilitation money); together with the RON EXPENSES line it nets to ≈ −11,516 RON-eq"
+    }
   ]
 }
