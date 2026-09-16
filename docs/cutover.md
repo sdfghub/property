@@ -56,14 +56,30 @@ difference that changes between the two = movements inside the window the book l
 "no cash book" and its closing balance starts from the opening rows above — so until the openings are
 set, the fund's "Sold de casă" is only the net of post-cutover movements (Kralik: negative).
 
-## Kralik status (2026-09-12)
+## Kralik status (2026-09-16)
 
-- Pre-cutover payables surfaced by the July statement: Aquatim `1015495562` 1831.01, PPC
-  `26EI…0643` 68.88 (likely a typo of unpaid `26EI09370543` 72.83 — settle that one instead), and the
-  three contractor payments with no invoice (PROFI VENT, SM LARISUK, ADAMS CONSTRUCT → REABILITARE_3).
-- Seeded-but-paid rows to close with *Plătită înainte de migrare*: `RUSAVIT-2026-05`, `SCHMIDT-2026-05`,
-  `LIBRA-2026-05` and the numberless Libra 12.00.
-- Cash openings still to set: BANK_LIBRA_RON ≈ 161,389.38 on 2026-05-31 *if* the June register import
-  is complete (statement 01.07 opening 267,704.78 − June movements in the app 106,315.40), BANK_LIBRA_EUR
-  9,960.31, CASH_RON from the register's *sold casă*. The July–August window still shows a 30,807.68
-  discrepancy between the register import and the statement — reconcile that before trusting the opening.
+Openings **posted** (`data/Kralik/cutover.json`, applied with `npx ts-node --transpile-only
+src/scripts/apply-cutover.ts Kralik --apply`; dry run without `--apply`; re-runnable):
+
+- Source: the administrator's fund registers for the May cycle (*Registre - 2026-5*, "DE LA 11.06.2026
+  PANA LA 13.07.2026") — their *Sold inițial* is the fund cash balance on 11.06.2026, the day our cash
+  book starts; the penalties register (01.11.2021 → 27.07.2026) gives PENALIZARI; the bank/casă totals
+  on 11.06 are derived from the 13.07 register anchor (bank 237,369.27 / casă 1,464.55) minus our
+  11.06–12.07 movements, and confirmed by the 01.07 Libra statement (267,704.78). EXPENSES = bank +
+  casă − Σ named funds = **−63,060.08** (the maintenance fund runs overdrawn on rehabilitation money —
+  a real finding, not an artefact).
+- The same script removed a **duplicated register import**: the April/May import (`CASH_REGISTER`)
+  had also booked 01–12.07, which the June import (`CASH_REGISTER_2026_06`) books again — 31 rows,
+  net −31,143.69. Owner payments were not duplicated (only cash rows).
+- After both: bank on 13.07 = 237,369.27, casă = 1,464.55, and every fund's cash equals the
+  administrator's register closing on 13.07; bank on 19.08 = 125,765.10 (statement 125,765.09).
+- Open item: the **June-cycle window (13.07 → 10.08)** — totals tie (bank +101,243.57 both sides) but
+  per-fund attribution differs (REABILITARE_2 −24,050.21, REABILITARE_3 −15,972.09, REABILITARE_1
+  +5,292.24, EXPENSES ≈ +35k, casă +550) against the 10.08 anchors of the July-cycle registers
+  (*july.zip*). Needs the June-cycle fund registers (13.07 → 10.08) for a line-level fix, or TRANSFER
+  reclassifications dated 09.08.
+- Still to close with *Plătită înainte de migrare*: `RUSAVIT-2026-05`, `SCHMIDT-2026-05`,
+  `LIBRA-2026-05` and the numberless Libra 12.00. Pre-cutover payables (Aquatim `1015495562`, the three
+  contractors) go through the intake's *openingInvoice* path.
+- Independent check not yet run: *Situație fonduri luna mai* (per-owner Plătit / Stabilit / Rest de
+  plată per fund) vs our per-owner receivables per fund at the May close.
