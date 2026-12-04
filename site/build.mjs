@@ -29,7 +29,8 @@ for (const file of readdirSync(join(root, 'pages')).filter((f) => f.endsWith('.h
   vars.content = fill(source.slice(header[0].length), vars)
   const out = join(dist, page.path, 'index.html')
   mkdirSync(dirname(out), { recursive: true })
-  writeFileSync(out, fill(layout, vars))
+  // "standalone": true pages (landing pages) carry their own <html> shell instead of the layout.
+  writeFileSync(out, page.standalone ? vars.content : fill(layout, vars))
   if (!page.noindex) indexed.push(page.path)
 }
 

@@ -1,0 +1,1342 @@
+<!-- {"title":"VICUSIA | Înscrie-te pe lista de așteptare","description":"Construim VICUSIA, cea mai simplă platformă de administrare a proprietăților. Setup în 5 minute, fără training. Înscrie-te pe lista de așteptare.","path":"/lista-de-asteptare/","standalone":true} -->
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{title}}</title>
+  <meta name="description" content="{{description}}">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="{{ORIGIN}}{{path}}">
+  <link rel="alternate" hreflang="ro" href="{{ORIGIN}}{{path}}">
+  <link rel="alternate" hreflang="en" href="{{ORIGIN}}{{path}}?lang=en">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ro_RO">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:site_name" content="VICUSIA">
+  <meta property="og:title" content="{{title}}">
+  <meta property="og:description" content="{{description}}">
+  <meta property="og:url" content="{{ORIGIN}}{{path}}">
+  <meta property="og:image" content="{{ORIGIN}}/brand/vicusia-logo-white.png">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" type="image/png" href="/brand/favicon-64.png">
+  <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
+  <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <style>
+    @font-face { font-family: "Inter"; font-style: normal; font-display: swap; font-weight: 100 900; src: url(/fonts/inter-latin-wght-normal.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+    @font-face { font-family: "Inter"; font-style: normal; font-display: swap; font-weight: 100 900; src: url(/fonts/inter-latin-ext-wght-normal.woff2) format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+    :root {
+      --ink: #111111; --muted: #4f5a62; --faint: #7a858c;
+      --bg: #ffffff; --panel: #f5f7f8; --line: rgba(17, 17, 17, .1);
+      --petrol: #0e4d6b;
+      /* VICUSIA lights: status only, always next to a label */
+      --good: #22a06b; --warn: #f5b400; --serious: #f28c28; --bad: #e53935;
+      --error: #e53935;
+      --font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      color-scheme: light;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 400 17px/1.5 var(--font); -webkit-font-smoothing: antialiased; font-feature-settings: "cv11"; }
+    h1, h2, h3, p { margin: 0; }
+    h1, h2, h3 { letter-spacing: -0.025em; text-wrap: balance; }
+    p { text-wrap: pretty; }
+    a { color: var(--petrol); }
+    img { display: block; }
+    button { font: inherit; color: inherit; }
+    :focus-visible { outline: 3px solid var(--petrol); outline-offset: 2px; border-radius: 8px; }
+    .wrap { width: min(1120px, 100% - 32px); margin-inline: auto; }
+    .tnum { font-variant-numeric: tabular-nums; }
+
+    /* Top bar */
+    .bar { position: sticky; top: 0; z-index: 10; background: rgba(255, 255, 255, .84); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); border-bottom: 1px solid var(--line); }
+    .bar-in { display: flex; align-items: center; gap: 16px; height: 60px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; margin-right: auto; }
+    .brand img.sym { width: 30px; height: auto; }
+    .brand img.word { height: 14px; width: auto; }
+    .bar a.login { color: var(--ink); font-size: 15px; font-weight: 500; text-decoration: none; opacity: .75; }
+    .bar a.login:hover { opacity: 1; }
+    .lang { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--panel); }
+    .lang button { min-width: 38px; height: 30px; padding: 0 10px; border: 0; border-radius: 999px; background: transparent; font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer; }
+    .lang button[aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(17, 17, 17, .12); }
+
+    /* Buttons and fields */
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 26px; border: 0; border-radius: 999px; background: var(--petrol); color: #fff; font: 600 17px/1 var(--font); cursor: pointer; white-space: nowrap; text-decoration: none; transition: opacity .2s ease, transform .1s ease; }
+    .btn:hover { opacity: .88; }
+    .btn:active { transform: scale(.98); }
+    .btn[disabled] { opacity: .6; cursor: progress; }
+    .btn-sm { min-height: 38px; padding: 0 18px; font-size: 15px; }
+    input, select { width: 100%; min-height: 52px; padding: 0 16px; border: 1px solid rgba(17, 17, 17, .16); border-radius: 14px; background: #fff; color: var(--ink); font: 400 17px/1.3 var(--font); }
+    select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='10' viewBox='0 0 12 10'%3E%3Cpath d='M1.4 1.4L6 8.6l4.6-7.2' fill='none' stroke='%234f5a62' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 16px center; padding-right: 40px; }
+    input:focus, select:focus { outline: none; border-color: var(--petrol); box-shadow: 0 0 0 4px rgba(14, 77, 107, .14); }
+    [aria-invalid="true"] { border-color: var(--error); }
+    label { display: block; font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+    .opt { color: var(--faint); font-weight: 400; }
+
+    /* Hero */
+    .hero { padding: clamp(48px, 9vw, 112px) 0 clamp(72px, 8vw, 112px); }
+    .hero-in { display: grid; grid-template-columns: 1.05fr .95fr; gap: clamp(32px, 6vw, 72px); align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: var(--muted); }
+    .pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--good); }
+    .hero h1 { margin-top: 24px; font-size: clamp(2.3rem, 5.2vw, 3.7rem); line-height: 1.03; font-weight: 700; letter-spacing: -0.035em; }
+    .hero h1 em { font-style: normal; color: var(--petrol); }
+    .hero .motto { margin-top: 18px; font-size: clamp(1.25rem, 2.2vw, 1.55rem); font-weight: 700; letter-spacing: -0.02em; color: var(--ink); }
+    .hero .lead { margin-top: 12px; max-width: 34em; font-size: clamp(1.1rem, 1.9vw, 1.3rem); line-height: 1.45; color: var(--muted); }
+    .hero .lead + .lead { margin-top: 8px; font-size: clamp(1rem, 1.6vw, 1.12rem); }
+    .stats { display: grid; grid-template-columns: repeat(4, auto); justify-content: start; gap: 16px 40px; margin: 40px 0 0; padding: 0; list-style: none; }
+    .stats li { display: flex; flex-direction: column; }
+    .stats b { font-size: 26px; font-weight: 700; letter-spacing: -0.03em; color: var(--ink); line-height: 1.1; }
+    .stats span { font-size: 14px; color: var(--muted); }
+
+    .join { margin-top: 48px; max-width: 540px; }
+    .more { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .more .full { grid-column: 1 / -1; }
+    .submit-row { display: flex; align-items: center; gap: 16px; margin-top: 20px; color: var(--faint); font-size: 15px; }
+    .consent { display: flex; gap: 10px; align-items: flex-start; margin-top: 16px; font-size: 15px; font-weight: 400; color: var(--muted); }
+    .consent input { width: 20px; height: 20px; min-height: 0; margin: 1px 0 0; flex: none; accent-color: var(--petrol); }
+    .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+    .status { min-height: 24px; margin-top: 12px; font-size: 15px; color: var(--muted); }
+    .status.err { color: var(--error); }
+    .done { display: none; margin-top: 32px; max-width: 540px; padding: 24px; border-radius: 18px; background: var(--panel); }
+    .done h2 { font-size: 22px; font-weight: 700; }
+    .done p { margin-top: 6px; color: var(--muted); }
+    .joined .join { display: none; }
+    .joined .done { display: block; }
+
+    /* Phone with rotating screens (real data of the Kralik community) */
+    .phone-wrap { position: relative; margin: 0; justify-self: center; }
+    .phone { width: 330px; padding: 11px; border-radius: 56px; background: #111; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .14), 0 2px 4px rgba(17, 17, 17, .08), 0 40px 80px -28px rgba(17, 17, 17, .35); }
+    .screen { position: relative; height: 750px; border-radius: 45px; overflow: hidden; background: #fff; display: flex; flex-direction: column; }
+    .sbar { display: flex; justify-content: space-between; align-items: center; height: 50px; padding: 4px 30px 0 36px; font-size: 15px; font-weight: 600; flex: none; }
+    .sbar .island { width: 104px; height: 30px; border-radius: 20px; background: #111; }
+    .sbar .sig { display: flex; gap: 5px; align-items: center; fill: currentColor; }
+    .views { position: relative; flex: 1; }
+    .view { position: absolute; inset: 0; padding: 2px 14px 12px; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 8px; opacity: 0; transform: translateX(14px); transition: opacity .45s ease, transform .45s ease; pointer-events: none; }
+    .view.on { opacity: 1; transform: none; pointer-events: auto; }
+    .app-top { display: flex; justify-content: space-between; align-items: center; padding: 0 2px; }
+    .app-brand { display: inline-flex; align-items: center; }
+    .app-brand img.wm { width: auto; height: 11px; }
+    .app-head { padding: 0 2px; margin-top: 2px; }
+    /* Association + period: one header above all screens and detail pages, never scrolls away. */
+    .app-fix { flex: none; position: relative; z-index: 4; padding: 2px 16px 8px; background: #fff; display: flex; flex-direction: column; gap: 6px; }
+    .app-fix .app-head { margin-top: 0; padding: 0 2px; }
+    .app-head .title-row { align-items: flex-start; }
+    .app-head .app-title { display: flex; align-items: baseline; gap: 6px; min-width: 0; line-height: 27px; }
+    .ah-name { overflow: hidden; text-overflow: ellipsis; }
+    .assoc-sw { display: inline-flex; align-items: center; gap: 3px; padding: 0; border: 0; background: none; font-size: 11px; font-weight: 500; color: var(--faint); cursor: pointer; letter-spacing: 0; }
+    .ah-r { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex: none; }
+    /* Period pill: black = closed month; an open month is black at its progress as opacity (10% → 10%). */
+    .per-sel { --a: 1; position: relative; display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; border-radius: 999px; background: rgba(17, 17, 17, var(--a)); box-shadow: inset 0 0 0 1px rgba(17, 17, 17, .14); color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .per-sel.lt { color: var(--ink); }
+    .per-pick { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; padding: 0; opacity: 0; cursor: pointer; font-size: 16px; }
+    .amt.na small { display: none; }
+    .per-dates { font-size: 10.5px; color: var(--faint); white-space: nowrap; }
+    .tabs .tab-z { align-self: center; }
+    .tabs .tab-z svg { width: 30px; height: 30px; }
+    .app-sub { font-size: 12.5px; color: var(--faint); font-weight: 600; }
+    .app-title { font-size: 22px; font-weight: 750; letter-spacing: -0.03em; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .period { margin-top: 2px; font-size: 12px; color: var(--faint); }
+    .period b { font-weight: 600; }
+    .switch { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 999px; background: #fff; border: 1px solid rgba(17, 17, 17, .1); font-size: 13px; font-weight: 600; color: var(--ink); flex: none; }
+    .card { padding: 11px 13px; border-radius: 16px; background: #fff; border: 1px solid rgba(17, 17, 17, .07); box-shadow: 0 1px 2px rgba(17, 17, 17, .03); }
+    .lk { font-size: 11.5px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+
+    /* The service ring: Apple-style thick ring, round-capped segments per status (unavailable services hidden). */
+    .ring-card { display: flex; align-items: center; gap: 14px; padding-top: 9px; padding-bottom: 9px; }
+    .ring { position: relative; width: 88px; height: 88px; flex: none; }
+    .ring .arcs { position: absolute; inset: 0; transform: rotate(-90deg); }
+    .ring circle { fill: none; stroke-width: 12; }
+    .ring .track { stroke: rgba(17, 17, 17, .06); }
+    .ring .arc { stroke-linecap: round; }
+    .ring .arc.g { stroke: var(--good); } .ring .arc.y { stroke: var(--warn); } .ring .arc.r { stroke: var(--bad); } .ring .arc.k { stroke: var(--ink); } .ring .arc.o { stroke: var(--serious); } .ring .arc.n { stroke: rgba(17, 17, 17, .15); }
+    .ring .mid { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+    .ring .mid b { font-size: 20px; font-weight: 700; letter-spacing: -0.04em; line-height: 1; color: var(--ink); }
+    .ring .mid span { font-size: 11px; font-weight: 600; color: var(--muted); margin-top: 3px; }
+    .legend { display: grid; gap: 2px; font-size: 12px; color: var(--muted); }
+    .legend span { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+    .legend b { color: var(--ink); font-weight: 700; min-width: 12px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+    .g { background: var(--good); } .y { background: var(--warn); } .r { background: var(--bad); } .k { background: var(--ink); } .o { background: var(--serious); } .n { background: rgba(17, 17, 17, .15); }
+
+    .warn { color: var(--ink) !important; }
+    .sub.warn { color: var(--muted) !important; }
+    .flag { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-weight: 600; }
+    .alert { display: flex; gap: 12px; align-items: center; padding: 9px 13px; border-radius: 16px; background: #fff; border: 1px solid rgba(17, 17, 17, .07); box-shadow: 0 1px 2px rgba(17, 17, 17, .03); }
+    .alert b { display: block; font-size: 14.5px; }
+    .alert span { font-size: 12.5px; color: var(--muted); }
+    .money { padding-top: 2px; padding-bottom: 2px; }
+    .frow { padding: 6px 0; }
+    .frow + .frow { border-top: 1px solid var(--line); }
+    .frow .mrow { padding: 0; }
+    .ml { display: flex; flex-direction: column; gap: 1px; }
+    .ml .sub { display: inline-flex; align-items: center; gap: 5px; margin: 0; }
+    .mrow { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; font-size: 14px; }
+    .mrow + .mrow { border-top: 1px solid var(--line); }
+    .mrow b { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; }
+    .mrow { gap: 8px; }
+    .ml { flex: 1; min-width: 0; }
+    .ml .sub { white-space: nowrap; font-size: 11.5px; gap: 4px; }
+    .money { padding-left: 12px; padding-right: 12px; }
+    .money .mrow b { font-size: 14.5px; }
+    .mr { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; flex: none; }
+    .mr .sub { margin: 0; font-size: 11.5px; }
+    .sub { font-style: normal; font-size: 12px; color: var(--faint); margin-left: 4px; }
+    .act { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 0 2px; font-size: 13.5px; }
+    .act + .act { border-top: 1px solid var(--line); margin-top: 5px; }
+    .act .sub { display: block; margin: 1px 0 0; }
+    .when { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex: none; }
+    .when small { font-size: 11.5px; color: var(--muted); padding-right: 8px; }
+    .chip { flex: none; padding: 2px 9px; border-radius: 999px; background: #fff; border: 1px solid rgba(17, 17, 17, .1); font-size: 12px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+
+    /* Services by domain: iOS inset-grouped list, ratings as five capsules */
+    .doms { border-radius: 16px; background: #fff; overflow: hidden; border: 1px solid rgba(17, 17, 17, .07); box-shadow: 0 1px 2px rgba(17, 17, 17, .03); }
+    .dom + .dom { border-top: 1px solid var(--line); }
+    .dom summary { display: flex; align-items: center; gap: 10px; padding: 8px 12px; list-style: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    .dom summary::-webkit-details-marker { display: none; }
+    .dom summary:active { background: var(--panel); }
+    .droot { display: flex; align-items: center; gap: 10px; padding: 10px 12px; list-style: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    .droot::-webkit-details-marker { display: none; }
+    .grp + .grp, .grp > .gbody { border-top: 1px solid var(--line); }
+    .grp[open] > .droot .chev { transform: rotate(180deg); }
+    .droot .dname { font-size: 16px; font-weight: 700; }
+    .chev-sp { width: 12px; flex: none; }
+    .doms { flex: none; }
+    .issues .dinfo { white-space: normal; line-height: 1.35; }
+    .desc { display: block; margin-top: 4px; font-size: 11px; line-height: 1.35; color: var(--muted); white-space: normal; }
+    .vr { transform: rotate(-90deg); vertical-align: 0; margin: 0 1px; }
+    .dico.is-k { color: var(--ink); } .dico.is-b { color: var(--petrol); }
+    .tk { display: inline; font: inherit; white-space: nowrap; } .tk svg { width: 1em; height: 1em; margin-right: 2px; vertical-align: -0.14em; }
+    .tk.is-r { color: var(--bad); } .tk.is-o { color: var(--serious); }
+    .gbody .droot { padding: 8px 12px; }
+    .gbody .droot .dname { font-size: 14.5px; font-weight: 600; }
+    .tk.is-y { color: #b98500; } .tk.is-b { color: var(--petrol); }
+    .flow { display: block; margin-top: 3px; font-size: 11px; color: var(--faint); }
+    .flow .on { color: var(--ink); font-weight: 600; }
+    .tasks { flex: none; }
+    /* Mood (Starea mea) 1–5 colours the user icon; the community average (Pulsul Comunității) colours the Comunitate tab. */
+    :root { --mood: var(--petrol); --pulse: var(--petrol); }
+    .me svg { color: var(--mood); stroke-width: 1.7; }
+    .tabs [data-go="3"] svg { color: var(--pulse); stroke-width: 1.7; }
+    /* The Comunitate tab breathes slowly in the pulse colour. */
+    .tabs [data-go="3"] svg { transform-origin: 50% 50%; animation: vx-pulse 4s ease-in-out infinite; }
+    @keyframes vx-pulse { 0%, 100% { transform: scale(1); filter: none; } 50% { transform: scale(1.08); filter: drop-shadow(0 0 3px color-mix(in srgb, var(--pulse) 45%, transparent)); } }
+    @media (prefers-reduced-motion: reduce) { .tabs [data-go="3"] svg { animation: none; } }
+    .mood-pick { display: inline-flex; gap: 2px; }
+    .me-row > span:first-child { white-space: nowrap; }
+    .mood-pick button { --c: var(--warn); width: 24px; height: 24px; border-radius: 50%; border: 2px solid transparent; padding: 0; cursor: pointer; font-size: 15px; line-height: 1; background: color-mix(in srgb, var(--c) 16%, #fff); filter: grayscale(.6); opacity: .75; }
+    .mood-pick button.r { --c: var(--bad); } .mood-pick button.o { --c: var(--serious); } .mood-pick button.g { --c: var(--good); } .mood-pick button.b { --c: var(--petrol); }
+    .mood-pick button[aria-pressed="true"] { border-color: var(--c); filter: none; opacity: 1; }
+    .mood-txt { margin: 4px 0 0; font-size: 12px; line-height: 1.35; color: var(--muted); text-align: right; }
+    .lnk { display: block; margin-top: 3px; font-size: 11px; line-height: 1.35; color: var(--faint); white-space: normal; } .lnk b { font-weight: 600; color: var(--muted); }
+    .frq { font-size: 12px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+    .gbody > .dbody + .grp, .gbody > .grp + .dbody { border-top: 1px solid var(--line); }
+    .sub2 > .droot { padding-left: 24px; } .sub2 .srow { padding-left: 36px; }
+    /* Money: section headers. "Lichidități" = the same money seen two ways (accounts vs funds), one at a time. */
+    /* Numerar and Fonduri = the same money, side by side on one row: swipe, or tap the V arrows. */
+    .liq { display: flex; align-items: flex-start; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; transition: height .25s ease; }
+    .liq::-webkit-scrollbar { display: none; }
+    .liq > .doms { flex: 0 0 100%; scroll-snap-align: start; min-width: 0; }
+    .liqw { position: relative; }
+    .liq-nav { position: absolute; z-index: 2; top: 18px; border: 0; background: none; padding: 4px 2px; color: var(--muted); cursor: pointer; display: grid; place-items: center; }
+    .liq-nav.prev { left: -13px; } .liq-nav.next { right: -13px; }
+    .liq-nav.prev svg { transform: rotate(90deg); } .liq-nav.next svg { transform: rotate(-90deg); }
+    .liq-nav:disabled { visibility: hidden; }
+    html:not(.eur) .ic-eur, html.eur .ic-lei { display: none; }
+    /* Home KPIs: each category row has a picker; the ring is redrawn from the chosen indicator. */
+    .kpisel { position: relative; display: inline-flex; align-items: center; gap: 14px; color: var(--faint); }  /* V under the status dot, text under the title */
+    .kpisel select { appearance: none; -webkit-appearance: none; field-sizing: content; border: 0; background: none; padding: 0; margin: 0; font: inherit; font-size: 11px; font-weight: 500; line-height: 1.2; height: auto; color: inherit; cursor: pointer; white-space: nowrap; }
+    .kpisel { white-space: nowrap; line-height: 1.2; flex-direction: row-reverse; justify-content: flex-end; height: 14px; }
+    .kpisel .kv-v { flex: none; }
+    .kpisel select:focus-visible { outline: 2px solid var(--petrol); outline-offset: 2px; border-radius: 4px; }
+    .ring-card.big .legend3.rows .ln .kpi > span:first-child::before { background: #c4cace; }
+    /* Home: Administrare ↔ Avizier. The avizier groups funds by dimension — Operațional (Întreținere +
+       Penalități), Tactic (Rulment, Reparații), Strategic (Reabilitare 1–3). Zoom x1 = totals per dimension,
+       x2 = curente / restanțe, x3 = every service (table scrolls sideways). Apartments are anonymised. */
+    /* User setting: the avizier per owner (billing entity) or per unit. */
+    html:not([data-avby="unit"]) .avz-by[data-by="unit"], html[data-avby="unit"] .avz-by[data-by="owner"] { display: none; }
+    .avz-total > .droot .fname { font-weight: 700; }
+    .avz-tree .droot .mline { padding-left: calc(var(--bh) + 6px); }
+    /* Avizier: an entity opens its own page (all payment details + Încasează). */
+    .avz-ent { width: 100%; border: 0; border-top: 1px solid var(--line); background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+    .avz-ent .chev.nx { transform: rotate(-90deg); }
+    .ent-page { position: absolute; inset: 0; z-index: 6; background: #fff; overflow-y: auto; scrollbar-width: none; padding: 2px 14px 90px; display: flex; flex-direction: column; gap: 10px; }
+    .ent-page[hidden] { display: none; }
+    .ep-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 0 0; }
+    .ep-back { border: 0; background: none; padding: 4px 4px 4px 0; display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 13px; font-weight: 600; color: var(--ink); cursor: pointer; }
+    .ep-back svg { transform: rotate(90deg); }
+    .ep-h { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
+    .ep-h h3 { font-size: 24px; font-weight: 700; letter-spacing: -0.03em; }
+    .ep-h small { display: block; font-size: 11.5px; color: var(--faint); font-weight: 500; margin-top: 2px; }
+    .svh { display: grid; grid-template-columns: 1fr auto; column-gap: 8px; align-items: baseline; }
+    .svh h3 { min-width: 0; } .svh .svh-v { font-size: 24px; font-weight: 700; letter-spacing: -0.03em; text-align: right; white-space: nowrap; }
+    .svh .svh-m { text-align: right; white-space: nowrap; cursor: help; }
+    .ep-due { text-align: right; } .ep-due small { margin: 0 0 2px; } .ep-due b { font-size: 24px; font-weight: 700; letter-spacing: -0.03em; } .ep-due b small { display: inline; font-size: 12px; color: var(--faint); }
+    .ep-calc .srow.fin { padding: 7px 12px; } .ep-calc .srow.fin:first-child { border-top: 0; }
+    .ep-calc .tot .fname, .ep-calc .tot .amt { font-weight: 700; }
+    .ep-pay { position: sticky; bottom: 0; margin-top: auto; padding: 10px 0 4px; background: linear-gradient(rgba(255,255,255,0), #fff 30%); display: flex; flex-direction: column; gap: 8px; }
+    .ep-btn { border: 0; border-radius: 999px; background: var(--petrol); color: #fff; font: inherit; font-size: 15px; font-weight: 600; padding: 12px; cursor: pointer; }
+    .ep-btn.sec { background: #fff; color: var(--ink); border: 1px solid rgba(17, 17, 17, .12); }
+    .ep-form { display: grid; gap: 8px; padding: 12px; border-radius: 16px; border: 1px solid rgba(17, 17, 17, .07); background: #fff; }
+    .ep-form label { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 500; }
+    .ep-form input { width: 120px; text-align: right; font: inherit; font-size: 15px; font-weight: 600; padding: 6px 8px; border-radius: 10px; border: 1px solid rgba(17, 17, 17, .15); }
+    .ep-opt { display: grid !important; grid-template-columns: 18px 1fr auto; gap: 8px; align-items: center !important; padding: 6px 0; border-top: 1px solid var(--line); cursor: pointer; }
+    .ep-opt:first-child { border-top: 0; }
+    .ep-opt input[type="radio"] { margin: 0; accent-color: var(--petrol); width: 16px; height: 16px; }
+    .ep-opt > span { display: flex; flex-direction: column; line-height: 1.2; } .ep-opt b { font-size: 14px; } .ep-opt small { font-size: 11px; color: var(--faint); font-weight: 500; }
+    .ep-opt em { font-style: normal; font-size: 14px; font-weight: 600; white-space: nowrap; }
+    .ep-form input.ep-fix { width: 96px; }
+    .ep-og { border-top: 1px solid var(--line); padding-top: 6px; } .ep-og > b { font-size: 11px; color: var(--faint); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+    .ep-og .ep-opt { padding-left: 4px; } .ep-og .ep-opt:first-of-type { border-top: 0; }
+    .ep-opt small:empty { display: none; }
+    .ep-m { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 500; padding-top: 8px; border-top: 1px solid var(--line); }
+    .ep-ok { padding: 12px; border-radius: 16px; background: rgba(34, 160, 107, .1); color: #146c48; font-size: 13px; font-weight: 600; }
+    .ep-ok small { display: block; font-weight: 500; color: var(--faint); margin-top: 2px; }
+    /* Home views (Unitatea mea / Administrare / Avizier / Risc): page dots, switched by tap or a horizontal swipe. */
+    .hv-sw { display: flex; justify-content: center; margin: 0 0 2px; }
+    .hv-sw .seg2 { gap: 2px; padding: 0; border: 0; background: none; }
+    .hv-sw .seg2 button { position: relative; width: 14px; height: 14px; padding: 0; font-size: 0; background: none; border-radius: 7px; transition: width .2s ease; }
+    .hv-sw .seg2 button::before { content: ""; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; border-radius: 3px; transform: translate(-50%, -50%); background: rgba(17, 17, 17, .18); transition: width .2s ease, background .2s ease; }
+    .hv-sw .seg2 button[aria-pressed="true"] { width: 22px; background: none; }
+    .hv-sw .seg2 button[aria-pressed="true"]::before { width: 16px; background: var(--ink); }
+    .view[data-view="0"] { touch-action: pan-y; }
+    .view[data-hv="admin"] .hv-avz, .view[data-hv="admin"] .hv-risk, .view[data-hv="avz"] .hv-admin, .view[data-hv="avz"] .hv-risk, .view[data-hv="risk"] .hv-admin, .view[data-hv="risk"] .hv-avz { display: none; }
+    .tk b { font-weight: inherit; }
+    /* Roles (user menu): [data-roles] lists who sees an element. */
+    html[data-role="admin"] [data-roles]:not([data-roles~="admin"]) { display: none !important; }
+    html[data-role="pres"] [data-roles]:not([data-roles~="pres"]) { display: none !important; }
+    html[data-role="cenz"] [data-roles]:not([data-roles~="cenz"]) { display: none !important; }
+    html[data-role="cex"] [data-roles]:not([data-roles~="cex"]) { display: none !important; }
+    html[data-role="owner"] [data-roles]:not([data-roles~="owner"]) { display: none !important; }
+    html[data-role="tenant"] [data-roles]:not([data-roles~="tenant"]) { display: none !important; }
+    .view[data-hv="mine"] .hv-admin, .view[data-hv="mine"] .hv-avz, .view[data-hv="mine"] .hv-risk, .view:not([data-hv="mine"]) .hv-mine { display: none; }
+    .hv-mine { display: flex; flex-direction: column; gap: 10px; }
+    html[data-role="owner"] .hv-avz .avz-ent, html[data-role="tenant"] .hv-avz .avz-ent { pointer-events: none; cursor: default; }
+    html[data-role="owner"] .hv-avz .rkd, html[data-role="owner"] .hv-avz .avz-ent .chev { display: none; }
+    html[data-role="owner"] .hv-avz .avz-ent .cbar { --c: rgba(17, 17, 17, .3); }
+    .me-row select { font: inherit; font-size: 12.5px; font-weight: 600; color: var(--ink); border: 0; border-radius: 999px; background: var(--panel, #f5f7f8); padding: 4px 10px; field-sizing: content; }
+    .svd { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-left: 7px; vertical-align: 1px; flex: none; }
+    .svd.g { background: #22a06b; } .svd.y { background: #f5b400; } .svd.o { background: #f28c28; } .svd.r { background: #e53935; } .svd.n { background: #c9d0d4; } .svd.k { background: #111; }
+    .svc-link { cursor: pointer; } .svc-link:hover { background: rgba(17, 17, 17, .03); }
+    .svc-sheet .svst { font-size: 11.5px; font-weight: 600; color: var(--muted); }
+    .svc-sheet .svsub > .fname { font-size: 12px !important; font-weight: 700 !important; color: var(--faint); text-transform: uppercase; letter-spacing: .04em; }
+    .svc-sheet .svsub .cbar::before { display: none; }
+    .svc-sheet .svmut { color: var(--faint); font-weight: 500; }
+    .svdesc { font-size: 13px; line-height: 1.4; color: var(--muted); margin: -2px 0 2px; }
+    .svc-sheet .svnote { display: block; padding: 6px 0 2px; font-size: 11px; color: var(--faint); }
+    .svc-sheet .droot .mline, .svc-sheet .srow .mline { white-space: normal; }
+    .rkd { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-left: 7px; vertical-align: 1px; }
+    .rkd.none { background: var(--good); } .rkd.penalty { background: var(--warn); } .rkd.cf { background: var(--serious); } .rkd.court { background: var(--bad); }
+    .ep-worst { margin-top: -4px; font-size: 12px; color: var(--muted); } .ep-worst:empty { display: none; }
+    .ep-due b { white-space: nowrap; }
+    .ep-rk { display: inline-flex; align-items: center; gap: 4px; } .ep-rk i { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+    .ep-rk .none { background: var(--good); } .ep-rk .penalty { background: var(--warn); } .ep-rk .cf { background: var(--serious); } .ep-rk .court { background: var(--bad); }
+    .fin > .ep-rkl { grid-column: 1 / 3; }
+    .avz-card { padding: 0 0 4px; }
+    .avz-h { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px 8px; border-bottom: 1px solid var(--line); }
+    .avz-t { display: flex; flex-direction: column; line-height: 1.2; } .avz-t b { font-size: 16px; } .avz-t small { font-size: 11px; color: var(--faint); font-weight: 500; }
+    .avz-w { overflow-x: auto; scrollbar-width: none; } .avz-w::-webkit-scrollbar { display: none; }
+    .avz { width: 100%; border-collapse: collapse; font-size: 11px; }
+    .avz th, .avz td { padding: 4px 5px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); font-weight: 500; }
+    .avz thead th { font-size: 10px; font-weight: 600; color: var(--faint); vertical-align: bottom; }
+    .avz thead th small { display: block; font-size: 9px; font-weight: 500; }
+    .avz th.ap { text-align: left; padding-left: 12px; font-weight: 600; color: var(--ink); }
+    .avz thead th.ap { color: var(--faint); }
+    .avz td.tt { font-weight: 700; padding-right: 12px; }
+    .avz td.nz, .avz i.nz { color: rgba(17, 17, 17, .25); }
+    .avz tr.sum th, .avz tr.sum td { font-weight: 700; background: rgba(17, 17, 17, .028); }
+    .avz td i { display: block; font-style: normal; line-height: 1.3; } .avz td i.re { color: #e0706d; }
+    .avz-x .avz { width: max-content; }
+    .avz-x th.ap { position: sticky; left: 0; background: #fff; z-index: 1; }
+    .avz-x tr.sum th.ap { background: #f8f8f8; }
+    .avz-x th.dg { text-align: left; color: var(--ink); border-left: 1px solid var(--line); }
+    .avz td.rs, .avz th.rs { color: #e0706d; }
+    [data-z="2"] .z1o, [data-z="3"] .z1o, [data-z="1"] .z2o, [data-z="3"] .z2o { display: none !important; }
+    .tk-tools { display: flex; justify-content: flex-end; padding: 8px 0 4px; }
+    .tk-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+    .seg2 { display: inline-flex; padding: 2px; border-radius: 999px; background: #fff; border: 1px solid rgba(17, 17, 17, .1); }
+    .seg2 button { border: 0; background: none; font: inherit; font-size: 11.5px; font-weight: 600; color: var(--muted); padding: 3px 9px; border-radius: 999px; cursor: pointer; }
+    .seg2 button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+    .todo { display: flex; align-items: center; gap: 9px; margin: 0; font-weight: 500; padding: 7px 0; border-top: 1px solid var(--line); font-size: 13.5px; cursor: pointer; }
+    .todo:first-child { border-top: 0; }
+    .todo span { flex: 1; min-width: 0; }
+    .todo input { width: 16px; height: 16px; margin: 0; accent-color: var(--ink); flex: none; }
+    .todo input:checked + span { color: var(--faint); text-decoration: line-through; }
+    .tasks[data-tv="list"] .tk-cal, .tasks[data-tv="cal"] .tk-list { display: none; }
+    .cal-m { margin: 2px 0 6px; font-size: 13px; font-weight: 600; }
+    .cal-g { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; font-size: 12px; }
+    .cal-g b { font-size: 10.5px; font-weight: 600; color: var(--faint); padding-bottom: 2px; }
+    .cal-g i { position: relative; font-style: normal; line-height: 28px; border-radius: 50%; }
+    .cal-g i.has::after { content: ""; position: absolute; left: 50%; bottom: 2px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--ink); }
+    .cal-g i.td { background: var(--ink); color: #fff; font-weight: 700; }
+    .cal-g i.td::after { background: #fff; }
+    .amt { flex: none; white-space: nowrap; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); }
+    .amt small { font-size: 11px; font-weight: 500; color: var(--faint); letter-spacing: 0; }
+    .amt.a1 { font-size: 20px; } .amt.a2 { font-size: 16px; } .amt.a3 { font-size: 15px; font-weight: 600; }
+    .seg3 { display: flex; flex: none; padding: 2px; border-radius: 999px; background: #fff; border: 1px solid rgba(17, 17, 17, .1); }
+    .seg3 button { flex: 1; border: 0; background: none; font: inherit; font-size: 12px; font-weight: 600; color: var(--muted); padding: 5px 0; border-radius: 999px; cursor: pointer; }
+    .seg3 button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+    .mv[hidden] { display: none; }
+    .srow .sdot.dico { width: 26px; height: 26px; align-self: center; }
+    .mtop { display: flex; gap: 6px; flex: none; }
+    .mtop .seg3:first-child { flex: 1; }
+    .mcol { display: flex; flex-direction: column; align-items: flex-end; flex: none; }
+    .mdelta { display: flex; flex-direction: column; align-items: flex-end; font-size: 11px; font-weight: 600; white-space: nowrap; margin-top: 1px; line-height: 1.35; }
+    .mdelta [data-t] { font-weight: 500; }
+    .mdelta .neg { color: #ee8a87; } .mdelta .pos { color: #a3abb0; }
+    /* Money rows: name + big amount on the first line; "de plată" / "de încasat" each on its own
+       line, label under the name and the figure under the amount. */
+    .fin { display: grid !important; grid-template-columns: 26px minmax(0, 1fr) auto 12px; column-gap: 10px; row-gap: 1px; align-items: center; }
+    .fin > .dico { grid-row: 1; }
+    .fin > .fname { grid-column: 2; min-width: 0; font-size: 14.5px; font-weight: 600; }
+    .srow.fin > .fname { font-weight: 500; font-size: 14px; }
+    .srow.fin { gap: 1px 10px; padding: 8px 0; }
+    .fin > .amt { grid-column: 3; text-align: right; }
+    .fin > .chev, .fin > .chev-sp { grid-column: 4; }
+    .fin > .ml { grid-column: 2; white-space: nowrap; font-size: 11px; font-weight: 500; color: var(--faint); }
+    .fin > .mv2 { grid-column: 3; text-align: right; font-size: 11px; font-weight: 600; }
+    .view:not(.eur) .only-eur, .view.eur .only-lei { display: none !important; }
+    .fin > .mline { grid-column: 2 / 4; font-size: 11px; font-weight: 500; color: var(--faint); white-space: nowrap; }
+    .fin > .mv2.orig { grid-column: 3; color: var(--faint); font-weight: 500; }
+    .fin > .mlx { grid-column: 2; white-space: nowrap; font-size: 11px; font-weight: 500; color: var(--faint); }
+    .fin > .mline.note { white-space: normal; line-height: 1.35; margin-top: 2px; }
+    .fin > .mv2.info { color: var(--faint); font-weight: 500; }
+    .fin > .mv2.neg { color: #ee8a87; } .fin > .mv2.pos { color: #a3abb0; }
+    .gbody .droot.fin > .fname { font-size: 14.5px; }
+    .droot.fin > .fname { font-size: 16px; font-weight: 700; }
+    .gbody .droot.fin > .fname { font-weight: 600; }
+    .dico .cnt { position: absolute; top: -5px; right: -7px; min-width: 15px; height: 15px; padding: 0 4px; box-sizing: border-box; border-radius: 999px; background: var(--ink); color: #fff; font-size: 9.5px; font-weight: 700; font-style: normal; line-height: 15px; text-align: center; box-shadow: 0 0 0 2px #fff; }
+    .title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .me { border: 0; background: none; padding: 0; color: var(--ink); cursor: pointer; display: grid; place-items: center; }
+    .me-pop { position: absolute; z-index: 5; top: 84px; right: 14px; width: 236px; padding: 10px 12px; border-radius: 14px; background: #fff; border: 1px solid rgba(17, 17, 17, .08); box-shadow: 0 1px 2px rgba(17, 17, 17, .04), 0 12px 32px rgba(17, 17, 17, .14); }
+    .me-pop[hidden] { display: none; }
+    .me-row { display: flex; align-items: center; justify-content: space-between; font-size: 13.5px; font-weight: 500; margin-top: 6px; }
+    /* Opened groups: the children sit on a faint grey panel (one step darker per level), so the parent
+       row stays white and reads as the header. */
+    .grp[open] > .gbody, .grp[open] > .dbody, .dom[open] > .dbody { background: rgba(17, 17, 17, .028); }
+    .grp[open] > .droot { font-weight: 700; }
+    /* Zoom (header button, every screen): 1 = names and bars, 2 = + the second lines (de plată / de încasat,
+       statements, Services KPIs), 3 = + curente / restanțe and annual budget. One level for the whole app. */
+    [data-z="1"] .z2, [data-z="1"] .z3, [data-z="2"] .z3 { display: none !important; }
+    .app-act { display: flex; align-items: center; gap: 12px; }
+    .zbtn { position: relative; border: 0; background: none; padding: 0; color: var(--ink); cursor: pointer; display: grid; place-items: center; }
+    .zx { position: absolute; inset: 0; display: grid; place-items: center; font-size: 9.5px; font-weight: 700; letter-spacing: -0.02em; line-height: 1; }  /* same circle as the Bani tab icon, level inside */
+    .fin > .subl { padding-left: 10px; }
+    .fin > .subv { font-weight: 500; opacity: .8; }
+    /* Home: three Apple-Watch-style rings, one monthly goal each — Servicii (outer), Bani, Comunitate (inner).
+       Each ring closes at 100% of its goal; colour = status vs goal: <90% red, 90–99% yellow, ≥99% green. */
+    .rings3 { width: 96px; height: 96px; }
+    .rings3 circle { fill: none; stroke-width: 11; }
+    .rings3 .trk { stroke: #eceef0; }  /* very light grey track; the fill takes its status colour from how close it is to the goal */
+    .rings3 .arc { stroke-linecap: round; }
+    .rings3 circle.seg { fill: none; stroke-width: 11.5; }
+    .rings3 circle.cap { stroke: none !important; }
+    /* Start at 0° (3 o'clock) and run clockwise — where an SVG circle's stroke starts on its own. */
+    .rings3 .arcs { transform: none; }
+    .rings3 .arc.r { stroke: var(--bad); } .rings3 .arc.y { stroke: var(--warn); } .rings3 .arc.g { stroke: var(--good); }
+    .legend3 { display: grid; gap: 4px; margin-top: 8px; }
+    .legend3 > span { display: flex; flex-direction: column; line-height: 1.15; }
+    .legend3 b { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
+    .legend3 span span { font-size: 11px; font-weight: 600; color: var(--muted); }
+    .legend3 .lr b { color: var(--bad); } .legend3 .ly b { color: #d39b00; } .legend3 .lg b { color: var(--good); }
+    .ring-card.big { flex-direction: column; align-items: stretch; gap: 16px; padding: 22px 14px 18px; }
+    .ring-card.big .rings3 { width: 210px; height: 210px; align-self: center; }
+    /* Value multiplier in the centre: green within ±5% of 1, yellow within ±10%, red beyond. */
+    .vmul { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; letter-spacing: -.01em; pointer-events: none; opacity: .85; }
+    .vmul small { font-size: 10px; font-weight: 400; margin-left: 1px; opacity: .7; }
+    .vmul.vm-g { color: var(--good); } .vmul.vm-y { color: #d39b00; } .vmul.vm-r { color: var(--bad); }
+    .ring-card.big .rings3 circle.trk, .ring-card.big .rings3 circle.seg { stroke-width: 11.5; }
+    .ring-card.big .legend3 { grid-template-columns: repeat(3, 1fr); text-align: center; margin: 0; }
+    .ring-card.big .legend3 > span { align-items: center; }
+    .ring-card.big .legend3 b { font-size: 22px; }
+    .ring-card.big .legend3.rows { grid-template-columns: 1fr; text-align: left; gap: 8px; padding: 0 6px; }
+    .ring-card.big .legend3.rows > span { flex-direction: row; align-items: baseline; justify-content: space-between; border-top: 1px solid var(--line); padding-top: 8px; }
+    .ring-card.big .legend3.rows > span:first-child { border-top: 0; padding-top: 0; }
+    .ring-card.big .legend3.rows span span { font-size: 13px; font-weight: 600; }
+    .ring-card.big .legend3.rows .lr > span { color: var(--bad); } .ring-card.big .legend3.rows .ly > span { color: #d39b00; } .ring-card.big .legend3.rows .lg > span { color: var(--good); }
+    .ring-card.big .legend3.rows b { font-size: 22px; color: var(--ink) !important; }
+    .ring-card.big .legend3.rows b small { font-size: 14px; font-weight: 600; color: var(--faint); }
+    .ring-card.big .legend3.rows b small span { font-size: inherit !important; color: inherit !important; }
+    .ring-card.big .legend3.rows b > span { font-size: inherit !important; font-weight: inherit; color: inherit !important; letter-spacing: inherit; }
+    .ring-card.big .legend3.rows > span > span { letter-spacing: 0; }
+    .ring-card.big .legend3.rows .kpi { display: flex; flex-direction: column; line-height: 1.2; }
+    .ring-card.big .legend3.rows .kpi > span:first-child { font-size: 16px; font-weight: 700; }  /* same as the Fonduri title */
+    .ring-card.big .legend3.rows .kpi small { font-size: 11px; font-weight: 500; color: var(--faint); }
+    .ring-card.big .legend3.rows > span { align-items: center; }
+    .ring-card.big .legend3.rows .lr .kpi > span:first-child { color: var(--bad); } .ring-card.big .legend3.rows .ly .kpi > span:first-child { color: #d39b00; } .ring-card.big .legend3.rows .lg .kpi > span:first-child { color: var(--good); }
+    .ring-card.big .legend3.rows b { white-space: nowrap; flex: none; }
+    .ring-card.big .legend3.rows .kpi { min-width: 0; }
+    /* value · "/ goal" in fixed columns so the slashes line up; the change vs last month below. */
+    /* Category name in ink; the status (red / yellow / green vs goal) is the plain 8px dot in front of it. */
+    .ring-card.big .legend3.rows .kpi > span:first-child { color: var(--ink) !important; display: inline-flex; align-items: center; gap: 14px; }  /* dot sits where the Fonduri count is; text lines up with "Fonduri" */
+    .ring-card.big .legend3.rows .kpi > span:first-child::before { content: ""; width: 8px; height: 8px; border-radius: 50%; flex: none; }
+    .ring-card.big .legend3.rows .lr .kpi > span:first-child::before { background: var(--bad); }
+    .ring-card.big .legend3.rows .ly .kpi > span:first-child::before { background: var(--warn); }
+    .ring-card.big .legend3.rows .lg .kpi > span:first-child::before { background: var(--good); }
+    .legend3 .lm b, .ring-card.big .legend3.rows .lm > span, .ring-card.big .legend3.rows .lm .kpi > span:first-child { color: var(--mc); }
+    .ring-card.big .legend3.rows .lm .kpi > span:first-child::before { background: var(--mc); }
+    .legend3 .lm .dl { color: var(--faint) !important; font-weight: 500 !important; }
+    .ring-card.big .legend3.rows .kv .dl span.dlg { color: var(--faint) !important; font-weight: 500 !important; }
+    .ring-card.big .legend3.rows .kv { display: grid; grid-template-columns: 58px 46px; align-items: baseline; flex: none; }
+    .ring-card.big .legend3.rows .kv .v { text-align: right; font-size: 18px; font-weight: 700; color: var(--ink); white-space: nowrap; }
+    .ring-card.big .legend3.rows .kv .gl { padding-left: 4px; font-size: 12px; font-weight: 600; color: var(--faint); white-space: nowrap; }
+    .ring-card.big .legend3.rows .kv .v span, .ring-card.big .legend3.rows .kv .gl span { font-size: inherit !important; color: inherit !important; font-weight: inherit; }
+    .ring-card.big .legend3.rows .kv .dl { grid-column: 1 / 3; text-align: right; font-size: 10.5px; font-weight: 600; white-space: nowrap; }
+    .dl .vx-v { margin-right: 3px; vertical-align: 0; } .dl .vx-v.up { transform: rotate(180deg); }
+    .ring-card.big .legend3.rows .kv .dl span { font-size: inherit !important; color: inherit !important; font-weight: inherit !important; }
+    .dl.up { color: var(--good) !important; } .dl.dn { color: var(--bad) !important; } .dl.eq { color: var(--faint) !important; }
+    .dico { display: grid; place-items: center; width: 26px; height: 26px; flex: none; color: var(--ink); background: none; }
+    .dico.is-g { color: var(--good); } .dico.is-y { color: var(--warn); } .dico.is-o { color: var(--serious); } .dico.is-r { color: var(--bad); } .dico.is-k { color: var(--ink); } .dico.is-n { color: rgba(17, 17, 17, .3); }
+    .dico svg { stroke-width: 1.6; }
+    .dname { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 14.5px; font-weight: 600; line-height: 1.2; }
+    .dname small { font-size: 11.5px; font-weight: 500; color: var(--faint); }
+
+    /* Domain bar: length = cost in the current month (Sep-26 expenses), colour = how well it works, dot opacity = satisfaction. */
+    .dinfo { display: block; margin-top: 2px; color: var(--faint); font-weight: 500; font-size: 11px !important; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    /* Row 1 of a service or domain: a bar behind the name whose length is the cost this month (none when
+       nothing was spent). The state dot sits on the domain icon, or in the icon column for a service. */
+    .cbar { position: relative; display: block; }
+    .cbar::before { content: ""; position: absolute; left: -6px; top: -1px; bottom: -1px; width: calc(var(--x) * 1% + 6px); border-radius: 9px; background: linear-gradient(90deg, color-mix(in srgb, var(--c) 6%, transparent), color-mix(in srgb, var(--c) 34%, transparent)); }
+    .cbar > span { position: relative; }
+    .dico { position: relative; }
+
+    .sdot { display: grid; place-items: center; width: 26px; flex: none; align-self: flex-start; height: 17px; }
+    .cbar.is-b { --c: var(--petrol); }
+    /* Money cards: no icons. The count bubble is the rounded start of the bar (as tall as the bar);
+       a row without a count starts the bar straight away. Bars end in a semicircle. */
+    .nbar .fin { grid-template-columns: minmax(0, 1fr) auto 12px; }
+    .nbar .fin > .fname, .nbar .fin > .mlx, .nbar .fin > .ml { grid-column: 1; }
+    .nbar .fin > .amt, .nbar .fin > .mv2 { grid-column: 2; }
+    .nbar .fin > .chev, .nbar .fin > .chev-sp { grid-column: 3; }
+    .nbar .fin > .mline { grid-column: 1 / 3; }
+    .nbar .fin { --bh: 24px; }
+    .nbar .gbody .fin, .nbar .srow { --bh: 20px; }
+    .nbar .fin > .mlx, .nbar .fin > .ml, .nbar .fin > .mline { padding-left: calc(var(--bh) + 6px); }  /* line 2+ sits under the name, not under the count */
+    .nbar .fin > .subl { padding-left: calc(var(--bh) + 16px); }
+    /* Same bars on the Services screen (summary/srow rows, not .fin grids). */
+    .nbar summary { --bh: 24px; } .nbar .gbody summary, .nbar .srow { --bh: 20px; }
+    .nbar .dname, .nbar .sname { flex: 1; min-width: 0; }
+    .nbar .fpct { align-self: flex-start; margin-top: 2px; }
+    /* The open/close V always sits on the title line, whatever the zoom level. */
+    .nbar summary > .chev { align-self: flex-start; margin-top: calc((var(--bh) - 10px) / 2); }
+    .fin > .chev { grid-row: 1; }  /* % functional, right side like the amounts on Bani */
+    .nbar .srow .fpct { margin-top: 0; }
+    /* x3 ticket titles run on under the value column (one line each), never wider than the card. */
+    .nbar .tlast { color: var(--muted); display: flex; gap: 3px; align-items: baseline; white-space: nowrap; overflow: hidden; margin-right: -68px; }
+    .nbar .tlast > span[data-t] { overflow: hidden; text-overflow: ellipsis; }
+    .nbar .srow .tlast { margin-right: -56px; }
+    .liq > .doms { overflow: hidden; }  /* x3: title of the newest open ticket */
+    .nbar .dname > small, .nbar .sname > small { padding-left: calc(var(--bh) + 6px); }
+    .nbar .cbar { display: flex; align-items: center; gap: 6px; min-height: var(--bh); }
+    .nbar .cbar::before { left: 0; top: 50%; bottom: auto; height: var(--bh); transform: translateY(-50%); width: max(var(--bh), calc(var(--x) * 1%)); border-radius: calc(var(--bh) / 2); }
+    .nbar .cbar > span { padding-left: calc(var(--bh) + 6px); }  /* no count: text starts where it would after a bubble */
+    .nbar .cbar > .cnt + span { padding-left: 0; }
+    .nbar .cbar > .cnt { position: relative; flex: none; width: var(--bh); height: var(--bh); border-radius: 50%; background: var(--ink); color: #fff; font-size: 11px; font-weight: 700; font-style: normal; line-height: var(--bh); text-align: center; letter-spacing: 0; }
+    .nbar .gbody .cbar > .cnt { font-size: 10px; }
+    /* The bubble is see-through (the bar shows under it), no ring: just the number in ink. */
+    .nbar .cbar > .cnt { background: transparent; color: var(--ink); }
+    .cbar.is-g { --c: var(--good); } .cbar.is-y { --c: var(--warn); } .cbar.is-o { --c: var(--serious); } .cbar.is-r { --c: var(--bad); } .cbar.is-k { --c: var(--ink); } .cbar.is-n { --c: rgba(17, 17, 17, .3); }
+    .avg { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; color: var(--ink); }
+    .avg::before { content: ""; width: 8px; height: 8px; border-radius: 50%; }
+    .avg.is-g::before { background: var(--good); } .avg.is-y::before { background: var(--warn); } .avg.is-r::before { background: var(--bad); } .avg.is-o::before { background: var(--serious); } .avg.is-k::before { background: var(--ink); } .avg.is-n::before { background: rgba(17, 17, 17, .15); }
+    .chev { color: var(--faint); flex: none; transition: transform .25s ease; }
+    .dom[open] .chev { transform: rotate(180deg); }
+    .dom::details-content { block-size: 0; overflow: hidden; transition: block-size .3s ease, content-visibility .3s allow-discrete; }
+    .dom[open]::details-content { block-size: auto; }
+    .doms { interpolate-size: allow-keywords; }
+    .dbody { padding: 0 12px 6px 12px; }
+    .srow { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 22px 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
+    .sname { display: flex; flex-direction: column; line-height: 1.2; flex: 1; min-width: 0; }
+    .eta { display: inline-flex; align-items: center; gap: 5px; font-style: normal; font-size: 11.5px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+    .rate { display: inline-flex; align-items: center; gap: 8px; }
+    .pips { display: inline-flex; gap: 3px; }
+    .pips i { width: 9px; height: 9px; border-radius: 50%; background: rgba(17, 17, 17, .1); }
+    .pips i.on { background: var(--muted); }
+    .rate.is-g .pips i.last { background: var(--good); }
+    .rate.is-y .pips i.last { background: var(--warn); }
+    .rate.is-r .pips i.last { background: var(--bad); }
+    .rate.is-o .pips i.last { background: var(--serious); }
+    .rate.is-k .pips i.last { background: var(--ink); }
+    .big { font-size: 30px; font-weight: 750; letter-spacing: -0.03em; margin-top: 2px; }
+    .big small { font-size: 14px; color: var(--muted); font-weight: 600; letter-spacing: 0; }
+    .funds { display: grid; gap: 9px; margin-top: 10px; }
+    .fund { display: grid; grid-template-columns: 112px 1fr 52px; gap: 8px; align-items: center; font-size: 13px; }
+    .fund i { display: block; height: 9px; border-radius: 0 5px 5px 0; background: var(--petrol); }
+    .fund span:last-child { text-align: right; color: var(--muted); }
+    .bar2 { height: 7px; margin-top: 8px; border-radius: 4px; background: rgba(17, 17, 17, .08); overflow: hidden; }
+    .bar2 i { display: block; height: 100%; background: var(--petrol); border-radius: 4px; }
+    .poll { display: flex; justify-content: space-between; font-size: 13px; margin-top: 6px; color: var(--muted); }
+    .ann { font-size: 14px; margin-top: 4px; }
+    .ann b { display: block; font-size: 14.5px; }
+
+    .tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 8px 8px 26px; background: #fff; border-top: 1px solid rgba(17, 17, 17, .07); flex: none; }
+    .tabs button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0; border: 0; background: none; font-size: 10.5px; color: var(--faint); cursor: pointer; }
+    .tabs button[aria-pressed="true"] { color: var(--ink); }
+    .tab-sym { width: 22px; height: 22px; object-fit: contain; opacity: .45; }
+    /* Bottom carousel: summary cards (Bani, Servicii, Programe, Puls), then the VICUSIA action buttons; moves on its own.
+       Every card: title · % with delta vs target · amount. */
+    .hcar { flex: none; background: #fff; padding: 6px 0 2px; }
+    .hc-track { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 0 14px; scroll-padding: 0 14px; }
+    .hc-track::-webkit-scrollbar { display: none; }
+    .hc { flex: 0 0 132px; height: 72px; scroll-snap-align: start; display: grid; grid-template-rows: auto 1fr auto; align-items: center; justify-items: start; padding: 8px 11px; border: 0; border-radius: 14px; background: var(--panel); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+    .hc-t { display: flex; align-items: center; gap: 5px; height: 16px; font-size: 13px; color: var(--muted); white-space: nowrap; }
+    .hc-t svg { width: 14px; height: 14px; flex: none; }
+    .hc-dot { width: 7px; height: 7px; border-radius: 4px; background: rgba(17, 17, 17, .2); flex: none; }
+    .hc-dot.is-g { background: var(--good); } .hc-dot.is-y { background: var(--warn); } .hc-dot.is-o { background: var(--serious); } .hc-dot.is-r { background: var(--bad); } .hc-dot.is-b { background: var(--petrol); }
+    .hc-p { font-size: 17px; font-weight: 700; line-height: 1; white-space: nowrap; }
+    .hc-p i { font-style: normal; font-size: 12px; font-weight: 600; margin-left: 4px; }
+    .hc-p i.pos { color: var(--good); } .hc-p i.neg { color: var(--bad); }
+    .hc-a { font-size: 13px; color: var(--muted); white-space: nowrap; line-height: 1.2; }
+    .hc.hc-act, .hc.hc-act .hc-t, .hc.hc-act .hc-a, .hc.hc-act .hc-p i { color: #fff; }
+    .hc.hc-act .hc-t { font-weight: 700; } .hc.hc-act .hc-a { opacity: .85; } .hc.hc-act .hc-p i { opacity: .85; }
+    .hc-rest { background: var(--bad); } .hc-adv { background: var(--good); } .hc-cur { background: var(--warn); }
+    .hc-cur, .hc.hc-act.hc-cur .hc-t, .hc.hc-act.hc-cur .hc-a, .hc.hc-act.hc-cur .hc-p i { color: var(--ink); } .hc-in { background: var(--muted); } .hc-out { background: var(--ink); }
+    .tabs button[aria-pressed="true"] .tab-sym { opacity: 1; }
+    .dots { position: absolute; left: 50%; bottom: -34px; transform: translateX(-50%); display: flex; gap: 8px; }
+    .dots button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 4px; background: rgba(17, 17, 17, .15); cursor: pointer; transition: width .3s ease, background .3s ease; }
+    .dots button[aria-pressed="true"] { width: 22px; background: var(--petrol); }
+    .demo-note { position: absolute; left: 50%; bottom: -72px; transform: translateX(-50%); white-space: nowrap; padding: 5px 12px; border-radius: 999px; background: #fff; border: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+
+    /* Sections */
+    .section { padding: clamp(80px, 12vw, 160px) 0; }
+    .section.panel { background: var(--panel); }
+    .head { max-width: 720px; }
+    .head.center { margin-inline: auto; text-align: center; }
+    .eyebrow { font-size: 15px; font-weight: 600; color: var(--petrol); margin-bottom: 12px; }
+    .h2 { font-size: clamp(2rem, 4.6vw, 3.2rem); line-height: 1.08; font-weight: 700; letter-spacing: -0.03em; }
+    .lede { margin-top: 16px; font-size: clamp(1.05rem, 1.7vw, 1.2rem); color: var(--muted); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; margin-top: 64px; }
+    .tile { padding: 32px; border-radius: 22px; background: var(--panel); }
+    .panel .tile { background: #fff; }
+    .tile .ico { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--panel); color: var(--petrol); }
+    .tile h3 { margin-top: 18px; font-size: 20px; font-weight: 700; }
+    .tile p { margin-top: 8px; color: var(--muted); }
+    .steps { counter-reset: s; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 64px; }
+    .step { counter-increment: s; padding: 32px; border-radius: 22px; background: #fff; }
+    .step::before { content: counter(s); display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--petrol); color: #fff; font-weight: 700; }
+    .step h3 { margin-top: 18px; font-size: 20px; font-weight: 700; }
+    .step p { margin-top: 8px; color: var(--muted); }
+    .faq { max-width: 760px; margin: 40px auto 0; }
+    .faq details { border-bottom: 1px solid var(--line); }
+    .faq summary { display: flex; justify-content: space-between; gap: 16px; padding: 22px 0; font-size: 19px; font-weight: 600; cursor: pointer; list-style: none; }
+    .faq summary::-webkit-details-marker { display: none; }
+    .faq summary::after { content: "+"; color: var(--petrol); font-size: 24px; line-height: 1; transition: transform .2s ease; }
+    .faq details[open] summary::after { transform: rotate(45deg); }
+    .faq details p { padding: 0 0 22px; color: var(--muted); }
+    .final { text-align: center; }
+    .final .btn { margin-top: 32px; }
+    .foot { padding: 32px 0 48px; border-top: 1px solid var(--line); font-size: 14px; color: var(--faint); }
+    .foot-in { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; }
+    .foot-in .brand { margin-right: auto; }
+    .foot a { color: var(--muted); text-decoration: none; }
+    .foot a:hover { color: var(--ink); }
+
+    @media (max-width: 900px) {
+      .hero-in { grid-template-columns: 1fr; }
+      .steps { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .more { grid-template-columns: 1fr; }
+      .submit-row { flex-direction: column; align-items: stretch; text-align: center; gap: 10px; }
+      .stats { grid-template-columns: repeat(2, auto); }
+      .brand img.word { height: 11px; }
+      .bar a.login { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+      .motto .acc, .hero .lead .acc { color: var(--petrol); font-weight: 700; }
+    .hero .tagline { margin: 14px 0 0; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--petrol); }
+      /* Compact hero: the whole white section (text, form, phone) fits one laptop screen. */
+    .hero { padding: 80px 0 8px; }
+    .pill { font-size: 14px; }
+    .hero h1 { margin-top: 10px; font-size: clamp(2.2rem, 4.6vw, 3.3rem); }
+    .hero .motto { margin-top: 10px; font-size: clamp(1.2rem, 2vw, 1.45rem); }
+    .hero .lead { margin-top: 10px; line-height: 1.4; font-size: clamp(1.05rem, 1.7vw, 1.25rem); }
+    .hero .lead + .lead { margin-top: 6px; font-size: clamp(1rem, 1.5vw, 1.12rem); }
+    .hero .tagline { margin-top: 8px; font-size: 13px; }
+    .join { margin-top: 14px; }
+    .join label { font-size: 14px; margin-bottom: 3px; }
+    .join input, .join select { min-height: 38px; border-radius: 12px; font-size: 15px; }
+    .join .consent input { min-height: 0; }
+    .more { gap: 6px 12px; }
+    .consent { margin-top: 8px; font-size: 13.5px; }
+    .submit-row { margin-top: 10px; }
+    .status { margin-top: 6px; }
+    .me-row select { min-height: 0; width: auto; }
+    @media (min-width: 901px) { .hero .phone-wrap { zoom: .94; } }
+    /* Two phones: the association (admin) and an owner (Ap 6A) — "De plată" + Plătește, the carousel under it. */
+    .phones { display: flex; gap: 18px; align-items: flex-start; justify-content: center; justify-self: center; }
+    @media (min-width: 901px) { .hero-in:has(.phones) { grid-template-columns: minmax(0, 1fr) auto; } }
+    @media (max-width: 900px) { .phones { flex-wrap: wrap; } .phones .own-wrap { margin-top: 40px; } }
+    .own-sub { font-size: 13px; font-weight: 500; color: var(--faint); letter-spacing: 0; line-height: 1.2; }
+    /* Header, same on both phones: association on line 1, the unit under it (admin: Total or one unit; owner: one of their units). */
+    .ah-l { display: flex; flex-direction: column; min-width: 0; }
+    .unit-sel { position: relative; display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer; }
+    .unit-pick { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; padding: 0; opacity: 0; cursor: pointer; font-size: 16px; }
+    .own-body { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 0 16px; }
+    .own-due { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 28px 18px 22px; border-radius: 22px; background: var(--panel); text-align: center; }
+    .own-due > small:first-child { font-size: 15px; color: var(--muted); font-weight: 600; }
+    .own-amt { font-size: 40px; font-weight: 750; letter-spacing: -0.035em; line-height: 1.1; }
+    .own-amt .cur { font-size: 17px; font-weight: 600; color: var(--muted); letter-spacing: 0; }
+    .own-by { font-size: 13px; color: var(--faint); }
+    .own-pay { margin-top: 14px; width: 100%; height: 48px; border: 0; border-radius: 999px; background: var(--petrol); color: #fff; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
+    .own-pay:disabled { background: rgba(17, 17, 17, .15); cursor: default; }
+    .own-msg { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
+    .own-tabs button { cursor: default; }
+    .own-body { justify-content: flex-start; gap: 10px; padding-top: 14px; overflow-y: auto; scrollbar-width: none; }
+    .own-due { padding: 18px 16px 16px; }
+    .own-dot { width: 9px; height: 9px; border-radius: 5px; background: var(--serious); flex: none; }
+    .own-amt { display: inline-flex; align-items: center; gap: 10px; }
+    .own-amt .own-dot { width: 12px; height: 12px; border-radius: 6px; }
+    .own-split { font-size: 13px; color: var(--muted); } .own-split .cur { font-size: 13px; }
+    .own-by { font-weight: 600; }
+    .own-by.late { color: var(--bad); }
+    details.own-tasks > summary { list-style: none; cursor: pointer; margin-bottom: 0; } details.own-tasks > summary::-webkit-details-marker { display: none; }
+    details.own-tasks[open] > summary { margin-bottom: 4px; } details.own-tasks[open] > summary .chev { transform: rotate(180deg); }
+    .tk-hr { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); }
+    .own-tasks:not([open]) { padding-bottom: 10px; }
+    .tk-bin { margin-left: auto; flex: none; display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 15px; background: none; color: var(--bad); cursor: pointer; }
+    .tk-bin:hover { background: rgba(229, 57, 53, .1); }
+    .own-risk { margin: -2px 4px 0; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: #b5601a; }
+    .own-risk .own-dot { width: 7px; height: 7px; }
+    /* My tasks: Reminders-style rows; swipe left reveals Amână / Șterge (a full swipe deletes — the default). */
+    .own-tasks { border-radius: 18px; background: var(--panel); padding: 10px 0 6px; }
+    .tk-h { display: flex; align-items: center; justify-content: space-between; margin: 0 14px 4px; font-size: 15px; font-weight: 700; }
+    .tk-n { font-style: normal; font-size: 13px; font-weight: 700; color: var(--petrol); }
+    .tk-list { list-style: none; margin: 0; padding: 0; }
+    .tk-row { position: relative; overflow: hidden; transition: max-height .25s ease, opacity .25s ease; max-height: 80px; }
+    .tk-row.gone { max-height: 0; opacity: 0; }
+    .tk-acts { position: absolute; inset: 0 0 0 auto; display: flex; }
+    .tk-acts button { width: 72px; border: 0; color: #fff; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .tk-later { background: var(--serious); } .tk-del { background: var(--bad); }
+    .tk-main { position: relative; display: flex; align-items: center; gap: 10px; padding: 8px 14px; background: var(--panel); touch-action: pan-y; transition: transform .2s ease; cursor: grab; }
+    .tk-row + .tk-row .tk-main { border-top: 1px solid rgba(17, 17, 17, .07); }
+    .tk-chk { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 1.6px solid rgba(17, 17, 17, .3); background: none; padding: 0; cursor: pointer; }
+    .tk-row.done .tk-chk { border-color: var(--petrol); background: var(--petrol) radial-gradient(circle, #fff 0 3px, transparent 3.5px); }
+    .tk-row.done .tk-tx { opacity: .45; } .tk-row.done .tk-tx b { text-decoration: line-through; }
+    .tk-tx { display: flex; flex-direction: column; min-width: 0; }
+    .tk-tx b { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tk-tx small { font-size: 12px; color: var(--muted); }
+    .tk-row[data-tk="contest"] .tk-tx small { color: var(--bad); font-weight: 600; }
+    .tk-hint { margin: 4px 14px 0; font-size: 11px; color: var(--faint); }
+    /* Explicații: one line each — arrears, penalties, every risk threshold, then the change vs last month per service / fund. */
+    .ex-n { font-style: normal; font-size: 13px; font-weight: 700; color: var(--petrol); }
+    .ex-list { list-style: none; margin: 0; padding: 0 0 4px; }
+    .ex-row { display: flex; align-items: center; gap: 8px; padding: 6px 14px; font-size: 12.5px; }
+    .ex-row + .ex-row { border-top: 1px solid rgba(17, 17, 17, .07); }
+    .ex-l { flex: 1; min-width: 0; line-height: 1.3; }
+    .ex-l small { font-size: 11.5px; color: var(--muted); }
+    .ex-v { flex: none; font-weight: 700; } .ex-v .cur { font-size: 11px; font-weight: 600; }
+    .ex-v.up { color: var(--bad); } .ex-v.dn { color: var(--good, #1a7f54); }
+    .ex-h { padding: 8px 14px 2px; font-size: 11px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; color: var(--faint); }
+    .ex-dot { flex: none; width: 7px; height: 7px; border-radius: 4px; background: var(--faint); }
+    .ex-dot.is-g { background: var(--good, #2e9d5b); } .ex-dot.is-y { background: #e0b400; } .ex-dot.is-o { background: var(--serious); } .ex-dot.is-r { background: var(--bad); } .ex-dot.is-k { background: #111; }
+    .hc[hidden] { display: none; }
+      .pact { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; } .pact small { font-size: 10.5px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+    /* Programe: three lines on the right, level with the three on the left —
+       progress (title line) · delta, small and coloured (count line) · actual cost (budget line). */
+    .nbar .pact { align-self: flex-start; margin-top: 0; }
+    .nbar :is(.dname, .sname):has(~ .pact) .cbar > span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pact .pl { display: flex; align-items: center; min-height: var(--bh); }
+    .pact .pdif, .pact small { display: block; margin-top: 2px; line-height: 1.35; }
+    .pdif { font-style: normal; font-size: 11px; font-weight: 600; } .pdif.up { color: var(--bad); } .pdif.dn { color: var(--good); }
+    .issues .dinfo.bgv { white-space: nowrap; font-size: 10.5px; letter-spacing: -.01em; } .bgv .cur, .pact .cur { font-size: .9em; }
+
+    /* Activitate: a third phone, below the hero — services treemap (cost × status) over a timeline. */
+    .act-in { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(32px, 6vw, 88px); align-items: center; }
+    .act-pts { margin: 28px 0 0; padding: 0; list-style: none; display: grid; gap: 12px; color: var(--muted); }
+    .act-pts li { padding-left: 22px; position: relative; } .act-pts li::before { content: ""; position: absolute; left: 0; top: .6em; width: 8px; height: 8px; border-radius: 50%; background: var(--petrol); }
+    .act-pts b { color: var(--ink); }
+    .act-wrap { margin-bottom: 72px; } .hero .act-wrap { margin-bottom: 0; }
+    @media (min-width: 901px) { .act-wrap { zoom: .94; } }
+    @media (max-width: 900px) { .act-in { grid-template-columns: 1fr; } }
+    /* Header + treemap stay locked; only the timeline scrolls under them. */
+    .ac-body { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 4px 14px 0; }
+    .ac-tm { flex: none; }
+    .ac-tl { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain; margin: 10px -14px 0 !important; padding: 6px 14px 16px !important; border-top: 1px solid rgba(17, 17, 17, .07); }
+    .ac-tl::-webkit-scrollbar { display: none; }
+    .ac-wm { height: 10px; width: auto; align-self: flex-start; flex: none; }
+    .ac-title { margin-top: 6px; font-size: 30px; font-weight: 750; letter-spacing: -0.035em; line-height: 1.1; }
+    .ac-sub { display: flex; justify-content: space-between; align-items: baseline; margin: 4px 0 10px; font-size: 13px; color: var(--muted); }
+    .ac-sub span + span { font-size: 11.5px; color: var(--faint); }
+    .ac-tm { position: relative; aspect-ratio: 280 / 230; border-radius: 12px; overflow: hidden; }
+    /* Tiles: area proportional to cost, laid out squarified; a 2px white seam between them. */
+    .ac-tile { position: absolute; box-shadow: inset 0 0 0 1px #fff; padding: 5px 6px; display: flex; flex-direction: column; gap: 1px; color: #fff; overflow: hidden; }
+    .ac-tile b { font-size: 10.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -.01em; }
+    .ac-tile small { font-size: 10.5px; opacity: .9; }
+    .ac-tile.sm { padding: 4px 4px 3px; gap: 0; } .ac-tile.sm b { font-size: 9.5px; letter-spacing: -.02em; } .ac-tile.sm small { font-size: 9.5px; white-space: nowrap; letter-spacing: -.02em; }
+    .ac-tile .ac-tx { margin-top: auto; font-size: 11.5px; white-space: normal; line-height: 1.2; }
+    .ac-tile.is-g { background: var(--good); } .ac-tile.is-r { background: var(--bad); } .ac-tile.is-o { background: var(--serious); }
+    .ac-tile.is-y { background: var(--warn); color: var(--ink); }
+    .ac-tl { list-style: none; margin: 14px 0 0; padding: 0; position: relative; }
+    .ac-it, .ac-now { position: relative; display: grid; grid-template-columns: 40px 1fr; padding-bottom: 8px; }
+    .ac-it::before { content: ""; position: absolute; left: 6px; top: 0; bottom: 0; width: 2px; background: #d9dfe3; }
+    .ac-it.is-done::before { background: var(--ink); }
+    .ac-d { grid-column: 1; font-size: 10.5px; font-weight: 700; color: var(--muted); padding-top: 6px; position: relative; z-index: 1; background: #fff; align-self: start; line-height: 1.2; }
+    .ac-it.is-done .ac-d { color: var(--ink); }
+    .ac-dot { position: absolute; left: 1px; top: 28px; box-shadow: 0 0 0 2px #fff; width: 12px; height: 12px; border-radius: 50%; background: #c9d1d6; }
+    /* Dot = the service's status today (same colour as its treemap tile); past actions stay black. */
+    .ac-it.st-g .ac-dot { background: var(--good); } .ac-it.st-y .ac-dot { background: var(--warn); }
+    .ac-it.st-o .ac-dot { background: var(--serious); } .ac-it.st-r .ac-dot { background: var(--bad); } .ac-it.is-done .ac-dot { background: var(--ink); }
+    .ac-card { grid-column: 2; display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 7px; padding: 8px 9px 8px 7px; border-radius: 12px; border: 1.5px solid #d9dfe3; background: #fff; }
+    .ac-it.is-run .ac-card { border-color: var(--petrol); }
+    .ac-it.is-done .ac-card { border-color: var(--ink); }
+    .ac-ic { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+    .ac-ic svg { box-sizing: content-box; padding: 7px; border-radius: 10px; background: var(--panel); color: var(--petrol); }
+    .ac-rt { display: inline-flex; align-items: center; gap: 3px; font-size: 10.5px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+    .ac-rt svg { width: 11px; height: 11px; padding: 0; background: none; color: var(--petrol); }
+    .ac-l { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+    .ac-sv { font-size: 14px; font-weight: 700; }
+    .ac-it.is-todo .ac-sv, .ac-it.is-todo .ac-tk, .ac-it.is-todo .ac-r b { color: var(--muted); }
+    .ac-tk { margin-top: 2px; font-size: 12px; }
+    .ac-mt { margin-top: 3px; font-size: 10px; color: var(--muted); }
+    .ac-vote { align-self: flex-start; margin-top: 5px; padding: 2px 9px; border-radius: 999px; background: rgba(14, 77, 107, .1); color: var(--petrol); font-size: 10px; font-weight: 700; white-space: nowrap; }
+    .ac-r { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.25; text-align: right; }
+    .ac-r b { font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+    .ac-r .ac-pc { margin-top: 2px; font-size: 12px; }
+    .ac-ft { grid-column: 2 / -1; display: flex; justify-content: space-between; align-items: center; margin-top: -2px; }
+    .ac-ft small:last-child { font-size: 10px; color: var(--muted); white-space: nowrap; }
+    .ac-now { align-items: center; padding: 2px 0 12px; }
+    .ac-now .ac-d { padding-top: 0; color: var(--petrol); }
+    .ac-nowdot { position: absolute; left: -2px; top: 16px; width: 18px; height: 18px; border-radius: 50%; background: var(--petrol); box-shadow: 0 0 0 4px rgba(14, 77, 107, .18); }
+    .ac-now b { grid-column: 2; padding-top: 14px; font-size: 13px; font-weight: 700; color: var(--petrol); }
+    .ac-now::before { content: ""; position: absolute; left: 6px; top: 0; height: 16px; width: 2px; background: #d9dfe3; }
+
+    /* Lift detail: opens from the Lift tile or a Lift card, over the timeline; back returns to Activitate. */
+    .ac-body { position: relative; }
+    [data-open-svc] { cursor: pointer; }
+    .ac-tile[data-open-svc]:hover, .ac-it[data-open-svc] .ac-card:hover { filter: brightness(.97); }
+    .ac-det { position: absolute; inset: 0; z-index: 2; overflow-y: auto; scrollbar-width: none; padding: 4px 14px 18px; background: #fff; display: flex; flex-direction: column; gap: 8px; animation: ac-in .3s ease; }
+    .ac-det[hidden] { display: none; } .ac-det::-webkit-scrollbar { display: none; }
+    @keyframes ac-in { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+    .ac-back { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; padding: 4px 0; border: 0; background: none; color: var(--petrol); font-size: 15px; font-weight: 500; cursor: pointer; }
+    .ld-head { display: flex; align-items: center; gap: 12px; margin-top: 2px; }
+    .ld-ic { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: var(--panel); color: var(--petrol); flex: none; }
+    .ld-ic.sm { width: 36px; height: 36px; border-radius: 10px; }
+    .ld-t { font-size: 28px; font-weight: 750; letter-spacing: -0.035em; line-height: 1.1; }
+    .ld-st { display: flex; align-items: center; gap: 6px; margin-top: 2px; font-size: 13px; font-weight: 600; color: var(--bad); }
+    .ld-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--bad); } .ld-dot.ok { background: var(--good); }
+    .ld-q { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-radius: 14px; background: var(--panel); font-size: 14px; font-weight: 600; }
+    .ld-av { display: inline-flex; align-items: center; gap: 8px; } .ld-av b { font-size: 15px; font-weight: 700; }
+    .ld-av > i { width: 74px; height: 6px; border-radius: 3px; background: rgba(17, 17, 17, .1); overflow: hidden; } .ld-av > i > i { display: block; height: 100%; border-radius: 3px; background: var(--petrol); }
+    .ld-stars { display: inline-flex; gap: 2px; } .ld-stars i { color: rgba(17, 17, 17, .18); display: inline-flex; } .ld-stars i.on { color: var(--petrol); }
+    .ld-h { display: flex; justify-content: space-between; align-items: baseline; margin-top: 6px; font-size: 13px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; color: var(--faint); }
+    .ld-n { font-size: 12px; font-weight: 700; text-transform: none; letter-spacing: 0; color: var(--bad); }
+    .ld-box { list-style: none; margin: 0; padding: 2px 12px; border-radius: 14px; background: var(--panel); }
+    .ld-box li { display: flex; align-items: center; gap: 10px; padding: 9px 0; }
+    .ld-box li + li { border-top: 1px solid rgba(17, 17, 17, .07); }
+    .ld-box li > b { margin-left: auto; font-size: 15px; font-weight: 700; white-space: nowrap; }
+    .ld-cl { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+    .ld-cl b { font-size: 14px; font-weight: 600; }
+    .ld-cl small { margin-top: 1px; font-size: 12px; color: var(--muted); }
+    .ld-box li.ld-tot { border-top: 1.5px solid rgba(17, 17, 17, .25); } .ld-tot .ld-cl b { font-weight: 700; } .ld-tot > b { font-size: 17px; }
+    .ld-eq { display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
+  </style>
+</head>
+<body>
+  <header class="bar">
+    <div class="wrap bar-in">
+      <a class="brand" href="/" aria-label="VICUSIA">
+        <img class="word" src="/brand/vicusia-wordmark.png" alt="VICUSIA" width="119" height="14">
+      </a>
+      <a class="login" href="{{LOGIN_URL}}" data-t="login">Intră în cont</a>
+      <div class="lang" role="group" aria-label="Limba / Language">
+        <button type="button" data-lang="ro" aria-pressed="true">RO</button>
+        <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+      <a class="btn btn-sm" href="#inscriere" data-t="cta">Înscrie-te</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" id="inscriere">
+      <div class="wrap hero-in">
+        <div id="zona-inscriere">
+          <span class="pill" data-t="pill">Listă de așteptare deschisă</span>
+          <h1 data-h="h1">Administrarea <em>inteligentă</em> a proprietăților</h1>
+          <p class="motto" data-h="motto"><b class="acc">Simplu.</b> Mai puține vorbe. Mai multe rezultate.</p>
+          <p class="lead" data-h="lead">Construim VICUSIΛ, platforma care face managementul proprietăților și comunităților <b class="acc">simplu</b> pentru toți.</p>
+          <p class="lead" data-h="lead5">Creată de oameni, pentru oameni.<br>Inteligență colectivă, susținută de inteligență artificială.</p>
+          <p class="tagline" lang="en">Better buildings. Better living. Stronger communities.</p>
+
+          <form class="join" id="waitlist" novalidate>
+            <label class="hp" for="website">Website</label>
+            <input class="hp" id="website" name="website" tabindex="-1" autocomplete="off">
+            <div class="more">
+              <div class="full">
+                <label for="email">E-mail</label>
+                <input id="email" name="email" type="email" autocomplete="email" placeholder="nume@exemplu.ro" data-tp="emailPh" required>
+              </div>
+              <div>
+                <label for="role" data-t="role">Rolul tău</label>
+                <select id="role" name="role" required>
+                  <option value="" data-t="choose">Alege</option>
+                  <option value="OWNER" data-t="rOwner">Proprietar</option>
+                  <option value="TENANT" data-t="rTenant">Chiriaș</option>
+                  <option value="HOA_REP" data-t="rHoa">Reprezentant de asociație</option>
+                  <option value="ADMINISTRATOR" data-t="rAdmin">Administrator de imobil</option>
+                  <option value="PROPERTY_MANAGER" data-t="rPm">Property sau facility manager</option>
+                  <option value="REAL_ESTATE" data-t="rRe">Imobiliare</option>
+                  <option value="OTHER" data-t="rOther">Altul</option>
+                </select>
+              </div>
+              <div>
+                <label for="city" data-h="city">Oraș <span class="opt">(opțional)</span></label>
+                <input id="city" name="city" autocomplete="address-level2">
+              </div>
+              <div>
+                <label for="name" data-h="name">Nume <span class="opt">(opțional)</span></label>
+                <input id="name" name="name" autocomplete="name">
+              </div>
+              <div>
+                <label for="units" id="units-label" data-h="units">Nr. apartamente <span class="opt">(opțional)</span></label>
+                <input id="units" name="units" type="number" inputmode="numeric" min="1" step="1">
+              </div>
+            </div>
+            <label class="consent"><input type="checkbox" name="consent" id="consent" required>
+              <span data-h="consent">Sunt de acord să primesc e-mailuri despre lansarea VICUSIA. Mă pot dezabona oricând. Vezi <a href="/confidentialitate/">confidențialitatea</a>.</span></label>
+            <div class="submit-row"><button class="btn" type="submit" data-t="submit">Înscrie-mă pe listă</button><span data-t="free">Gratuit. Fără cont.</span></div>
+            <p class="status" id="status" role="status" aria-live="polite"></p>
+          </form>
+
+          <div class="done" id="done" tabindex="-1">
+            <h2 data-t="doneH">Ești pe listă. Mulțumim!</h2>
+            <p data-t="doneP">Îți scriem când deschidem accesul pentru condominiul sau orașul tău. Până atunci, nu primești altceva de la noi.</p>
+          </div>
+        </div>
+
+        <div class="phones">
+        <figure class="phone-wrap act-wrap" aria-label="Ecranul Activitate din VICUSIA" data-ta="acAria">
+          <div class="phone"><div class="screen">
+            <div class="sbar tnum" aria-hidden="true"><span>9:41</span><i class="island"></i><span class="sig"><svg width="17" height="11" viewBox="0 0 17 11"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="3" height="11" rx="1"/></svg><svg width="24" height="11" viewBox="0 0 24 11"><rect x=".5" y=".5" width="20" height="10" rx="3" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="15" height="7" rx="1.6"/><rect x="21.5" y="3.5" width="1.6" height="4" rx=".8" opacity=".4"/></svg></span></div>
+            <div class="ac-body">
+              <img class="ac-wm" src="/brand/vicusia-wordmark.png" alt="VICUSIA" width="85" height="10">
+              <p class="ac-title" data-t="acTitle">Activitate</p>
+              <p class="ac-sub"><span data-t="acMonth">Decembrie 2026</span><span data-t="acIllus">Date ilustrative</span></p>
+              <div class="ac-tm" role="img" aria-label="Serviciile lunii, după cost și stare" data-ta="acTmAria"><div class="ac-tile is-y" style="left:0.000%;top:0.000%;width:37.760%;height:59.322%" title="Clădire · 1.400 lei"><b data-t="svcBld">Clădire</b><small class="tnum">1.400 lei</small><b class="ac-tx"><span data-t="acTwo">2 probleme</span></b></div><div class="ac-tile is-o" style="left:0.000%;top:59.322%;width:37.760%;height:40.678%" title="Apă · 960 lei"><b data-t="svcWater">Apă</b><small class="tnum">960 lei</small></div><div class="ac-tile is-g" style="left:37.760%;top:0.000%;width:31.304%;height:43.445%" title="Administrare · 850 lei"><b data-t="svcAdm">Administrare</b><small class="tnum">850 lei</small></div><div class="ac-tile is-g" style="left:69.064%;top:0.000%;width:30.936%;height:43.445%" title="Curățenie · 840 lei"><b data-t="svcClean">Curățenie</b><small class="tnum">840 lei</small></div><div data-open-svc="lift" role="button" tabindex="0" class="ac-tile is-r" style="left:37.760%;top:43.445%;width:40.739%;height:31.420%" title="Lift · 800 lei"><b data-t="svcLift">Lift</b><small class="tnum">800 lei</small><b class="ac-tx">5 <span data-t="acInc">incidente</span></b></div><div class="ac-tile is-g" style="left:37.760%;top:74.864%;width:40.739%;height:25.136%" title="Salubritate · 640 lei"><b data-t="svcWaste">Salubritate</b><small class="tnum">640 lei</small></div><div class="ac-tile is-y" style="left:78.499%;top:43.445%;width:21.501%;height:29.766%" title="Iluminat · 400 lei"><b data-t="svcLgt">Iluminat</b><small class="tnum">400 lei</small></div><div class="ac-tile is-g" style="left:78.499%;top:73.211%;width:21.501%;height:26.789%" title="Interfon · 360 lei"><b data-t="svcInt">Interfon</b><small class="tnum">360 lei</small></div></div>
+              <ol class="ac-tl">
+<li class="ac-it st-y is-run"><span class="ac-d tnum">22 dec.</span><i class="ac-dot"></i><div class="ac-card">
+  <span class="ac-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="1.5"/><path d="M9 8h1.5M13.5 8H15M9 12h1.5M13.5 12H15M10.5 20.5v-4h3v4"/></svg></span>
+  <span class="ac-l"><b class="ac-sv" data-t="svcBld">Clădire</b><span class="ac-tk"><span data-t="acT1">Reabilitare curtea interioară</span></span><small class="ac-mt"><span data-t="acM1">Fond Reabilitare · În execuție</span></small></span>
+  <span class="ac-r tnum"><b>1.400 lei</b><b class="ac-pc">45%</b></span><span class="ac-ft"><small class="ac-rt tnum"><svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.8l2.8 6 6.5.7-4.9 4.4 1.4 6.4L12 17l-5.8 3.3 1.4-6.4-4.9-4.4 6.5-.7z"/></svg>3,8</small><small><span data-t="acD89">89 zile</span></small></span></div></li>
+<li class="ac-it st-g is-todo"><span class="ac-d tnum">9 dec.</span><i class="ac-dot"></i><div class="ac-card">
+  <span class="ac-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M9.5 7h5M9.5 10h5"/><circle cx="12" cy="15.5" r="1.6"/></svg></span>
+  <span class="ac-l"><b class="ac-sv" data-t="svcInt">Interfon</b><span class="ac-tk"><span data-t="acT2">Mentenanță periodică</span></span><small class="ac-mt"><span data-t="acM2">Fond Reparații</span></small></span>
+  <span class="ac-r tnum"><b>360 lei</b><b class="ac-pc">0%</b></span><span class="ac-ft"><small class="ac-rt tnum"><svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.8l2.8 6 6.5.7-4.9 4.4 1.4 6.4L12 17l-5.8 3.3 1.4-6.4-4.9-4.4 6.5-.7z"/></svg>4,1</small><small><span data-t="acNs">Neîncepută</span></small></span></div></li>
+<li class="ac-it st-y is-run"><span class="ac-d tnum">6 dec.</span><i class="ac-dot"></i><div class="ac-card">
+  <span class="ac-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 17.5h6M10 20.5h4M12 3.5a5.5 5.5 0 0 0-3.2 10c.7.5 1.2 1.3 1.2 2.2v1.8h4v-1.8c0-.9.5-1.7 1.2-2.2A5.5 5.5 0 0 0 12 3.5z"/></svg></span>
+  <span class="ac-l"><b class="ac-sv" data-t="svcLgt">Iluminat</b><span class="ac-tk"><span data-t="acT3">Reparație iluminat scară</span></span><small class="ac-mt"><span data-t="acM3">Fond Reparații · Oferte în evaluare</span></small><span class="ac-vote">+ <span data-t="acUrg">Urgență</span> · 3 <span data-t="acVotes">voturi</span></span></span>
+  <span class="ac-r tnum"><b>250–420 lei</b><b class="ac-pc">20%</b></span><span class="ac-ft"><small class="ac-rt tnum"><svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.8l2.8 6 6.5.7-4.9 4.4 1.4 6.4L12 17l-5.8 3.3 1.4-6.4-4.9-4.4 6.5-.7z"/></svg>3,6</small><small><span data-t="acD2">2 zile</span></small></span></div></li>
+<li data-open-svc="lift" class="ac-it st-r is-todo"><span class="ac-d tnum">5 dec.</span><i class="ac-dot"></i><div class="ac-card">
+  <span class="ac-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="3.5" width="15" height="17" rx="1.5"/><path d="M12 3.5v17M8 10.5l1.2-1.6 1.2 1.6M13.6 9l1.2 1.6L16 9"/></svg></span>
+  <span class="ac-l"><b class="ac-sv" data-t="svcLift">Lift</b><span class="ac-tk"><span data-t="acT4">Verificare tehnică periodică</span></span><small class="ac-mt"><span data-t="acMaint">Întreținere</span></small></span>
+  <span class="ac-r tnum"><b><span data-t="acUnc">Neconfirmat</span></b><b class="ac-pc">0%</b></span><span class="ac-ft"><small class="ac-rt tnum"><svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.8l2.8 6 6.5.7-4.9 4.4 1.4 6.4L12 17l-5.8 3.3 1.4-6.4-4.9-4.4 6.5-.7z"/></svg>2,9</small><small><span data-t="acNs">Neîncepută</span></small></span></div></li>
+<li class="ac-it st-g is-todo"><span class="ac-d tnum">5 dec.</span><i class="ac-dot"></i><div class="ac-card">
+  <span class="ac-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M10 7V4.5h4V7M6.5 7l1.2 13h8.6l1.2-13"/></svg></span>
+  <span class="ac-l"><b class="ac-sv" data-t="svcWaste">Salubritate</b><span class="ac-tk"><span data-t="acT5">Colectare deșeuri · 06:00</span></span><small class="ac-mt"><span data-t="acM5">Întreținere · Mie. și sâm. · 8/lună</span></small></span>
+  <span class="ac-r tnum"><b>80 lei</b><b class="ac-pc">0%</b></span><span class="ac-ft"><small class="ac-rt tnum"><svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.8l2.8 6 6.5.7-4.9 4.4 1.4 6.4L12 17l-5.8 3.3 1.4-6.4-4.9-4.4 6.5-.7z"/></svg>4,5</small><small><span data-t="acNs">Neîncepută</span></small></span></div></li>
+<li class="ac-it st-o is-run"><span class="ac-d tnum">4 dec.</span><i class="ac-dot"></i><div class="ac-card">
+  <span class="ac-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5s-6 6.6-6 10.7a6 6 0 0 0 12 0C18 10.1 12 3.5 12 3.5z"/></svg></span>
+  <span class="ac-l"><b class="ac-sv" data-t="svcWater">Apă</b><span class="ac-tk"><span data-t="acT6">Reparație conducte</span></span><small class="ac-mt"><span data-t="acM6">Fond Reparații · Constatare</span></small><span class="ac-vote">+ <span data-t="acUrg">Urgență</span> · 8 <span data-t="acVotes">voturi</span></span></span>
+  <span class="ac-r tnum"><b>960 lei</b><b class="ac-pc">20%</b></span><span class="ac-ft"><small class="ac-rt tnum"><svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.8l2.8 6 6.5.7-4.9 4.4 1.4 6.4L12 17l-5.8 3.3 1.4-6.4-4.9-4.4 6.5-.7z"/></svg>3,4</small><small><span data-t="acD2">2 zile</span></small></span></div></li>
+<li class="ac-it st-g is-todo"><span class="ac-d tnum">4 dec.</span><i class="ac-dot"></i><div class="ac-card">
+  <span class="ac-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 3.5l-5 9M7 12.5l6.5 3.6-2 4.4H4.5z"/></svg></span>
+  <span class="ac-l"><b class="ac-sv" data-t="svcClean">Curățenie</b><span class="ac-tk"><span data-t="acT7">Vizita 2 din 4</span></span><small class="ac-mt"><span data-t="acMaint">Întreținere</span></small></span>
+  <span class="ac-r tnum"><b>210 lei</b><b class="ac-pc">0%</b></span><span class="ac-ft"><small class="ac-rt tnum"><svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.8l2.8 6 6.5.7-4.9 4.4 1.4 6.4L12 17l-5.8 3.3 1.4-6.4-4.9-4.4 6.5-.7z"/></svg>4,7</small><small><span data-t="acNs">Neîncepută</span></small></span></div></li>
+<li data-open-svc="lift" class="ac-it st-r is-run"><span class="ac-d tnum">3 dec.</span><i class="ac-dot"></i><div class="ac-card">
+  <span class="ac-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="3.5" width="15" height="17" rx="1.5"/><path d="M12 3.5v17M8 10.5l1.2-1.6 1.2 1.6M13.6 9l1.2 1.6L16 9"/></svg></span>
+  <span class="ac-l"><b class="ac-sv" data-t="svcLift">Lift</b><span class="ac-tk"><span data-t="acT8">Reparație motor</span></span><small class="ac-mt"><span data-t="acM8">Piesă comandată · Montaj 3 dec.</span></small><span class="ac-vote">+ <span data-t="acUrg">Urgență</span> · 12 <span data-t="acVotes">voturi</span></span></span>
+  <span class="ac-r tnum"><b>800 lei</b><b class="ac-pc">60%</b></span><span class="ac-ft"><small class="ac-rt tnum"><svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.8l2.8 6 6.5.7-4.9 4.4 1.4 6.4L12 17l-5.8 3.3 1.4-6.4-4.9-4.4 6.5-.7z"/></svg>2,9</small><small><span data-t="acD5">5 zile</span></small></span></div></li>
+<li class="ac-now"><span class="ac-d tnum">2 dec.</span><i class="ac-nowdot"></i><b data-t="acHere">Ești aici</b></li>
+<li class="ac-it st-g is-done"><span class="ac-d tnum">2 dec.</span><i class="ac-dot"></i><div class="ac-card">
+  <span class="ac-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 3.5l-5 9M7 12.5l6.5 3.6-2 4.4H4.5z"/></svg></span>
+  <span class="ac-l"><b class="ac-sv" data-t="svcClean">Curățenie</b><span class="ac-tk"><span data-t="acT9">Vizita 1 din 4</span></span><small class="ac-mt"><span data-t="acMaint">Întreținere</span></small></span>
+  <span class="ac-r tnum"><b>210 lei</b><b class="ac-pc"></b></span><span class="ac-ft"><small class="ac-rt tnum"><svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.8l2.8 6 6.5.7-4.9 4.4 1.4 6.4L12 17l-5.8 3.3 1.4-6.4-4.9-4.4 6.5-.7z"/></svg>4,7</small><small><span data-t="acD40">40 min.</span></small></span></div></li>
+<li class="ac-it st-g is-done"><span class="ac-d tnum">1 dec.</span><i class="ac-dot"></i><div class="ac-card">
+  <span class="ac-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="3.5" width="13" height="17" rx="1.5"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4.5"/></svg></span>
+  <span class="ac-l"><b class="ac-sv" data-t="svcAdm">Administrare</b><span class="ac-tk"><span data-t="acT10">Întocmire cheltuieli</span></span><small class="ac-mt"><span data-t="acMaint">Întreținere</span></small></span>
+  <span class="ac-r tnum"><b>510 lei</b><b class="ac-pc"></b></span><span class="ac-ft"><small class="ac-rt tnum"><svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.8l2.8 6 6.5.7-4.9 4.4 1.4 6.4L12 17l-5.8 3.3 1.4-6.4-4.9-4.4 6.5-.7z"/></svg>4,3</small><small><span data-t="acD3">3 zile</span></small></span></div></li>
+<li class="ac-it st-g is-done"><span class="ac-d tnum">28 nov.</span><i class="ac-dot"></i><div class="ac-card">
+  <span class="ac-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="3.5" width="13" height="17" rx="1.5"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4.5"/></svg></span>
+  <span class="ac-l"><b class="ac-sv" data-t="svcAdm">Administrare</b><span class="ac-tk"><span data-t="acT11">Închidere lunară</span></span><small class="ac-mt"><span data-t="acMaint">Întreținere</span></small></span>
+  <span class="ac-r tnum"><b>340 lei</b><b class="ac-pc"></b></span><span class="ac-ft"><small class="ac-rt tnum"><svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.8l2.8 6 6.5.7-4.9 4.4 1.4 6.4L12 17l-5.8 3.3 1.4-6.4-4.9-4.4 6.5-.7z"/></svg>4,3</small><small><span data-t="acD2">2 zile</span></small></span></div></li>
+              </ol>
+              <section class="ac-det" aria-label="Lift" hidden>
+                <button type="button" class="ac-back"><svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><path d="M8 1.5L2 8l6 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-t="acTitle">Activitate</span></button>
+                <div class="ld-head">
+                  <span class="ld-ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="3.5" width="15" height="17" rx="1.5"/><path d="M12 3.5v17M8 10.5l1.2-1.6 1.2 1.6M13.6 9l1.2 1.6L16 9"/></svg></span>
+                  <div class="ld-hl"><p class="ld-t" data-t="svcLift">Lift</p><p class="ld-st"><i class="ld-dot"></i><span data-t="ldStatus">Nu funcționează</span></p></div>
+                </div>
+                <div class="ld-q"><span data-t="ldQual">Calitate</span><span class="ld-stars" role="img" aria-label="3 din 5" data-ta="ldQualA"><i class="on"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.8l2.8 6 6.5.7-4.9 4.4 1.4 6.4L12 17l-5.8 3.3 1.4-6.4-4.9-4.4 6.5-.7z"/></svg></i><i class="on"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.8l2.8 6 6.5.7-4.9 4.4 1.4 6.4L12 17l-5.8 3.3 1.4-6.4-4.9-4.4 6.5-.7z"/></svg></i><i class="on"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.8l2.8 6 6.5.7-4.9 4.4 1.4 6.4L12 17l-5.8 3.3 1.4-6.4-4.9-4.4 6.5-.7z"/></svg></i><i class=""><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.8l2.8 6 6.5.7-4.9 4.4 1.4 6.4L12 17l-5.8 3.3 1.4-6.4-4.9-4.4 6.5-.7z"/></svg></i><i class=""><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.8l2.8 6 6.5.7-4.9 4.4 1.4 6.4L12 17l-5.8 3.3 1.4-6.4-4.9-4.4 6.5-.7z"/></svg></i></span></div>
+                <div class="ld-q"><span data-t="ldAvail">Disponibilitate</span><span class="ld-av tnum"><i><i style="width:80%"></i></i><b>80%</b></span></div>
+                <p class="ld-h" data-t="ldCosts">Costuri</p>
+                <ul class="ld-box ld-costs">
+                  <li><span class="ld-cl"><b data-t="ldOp">Cost operațional</b><small class="ld-f " data-t="ldFCur">Curent · întreținere</small></span><b class="tnum">200 lei</b></li>
+                  <li><span class="ld-cl"><b data-t="ldRep">Reparații</b><small class="ld-f " data-t="ldFRep">Fond reparații</small></span><b class="tnum">800 lei</b></li>
+                  <li><span class="ld-cl"><b data-t="ldMnt">Mentenanță</b><small class="ld-f " data-t="ldFRep">Fond reparații</small></span><b class="tnum">400 lei</b></li>
+                  <li><span class="ld-cl"><b data-t="ldInv">Investiții</b><small class="ld-f " data-t="ldFSpec">Fond special</small></span><b class="tnum">0 lei</b></li>
+                  <li class="ld-tot"><span class="ld-cl"><b data-t="ldTot">Total pe lună</b><small data-t="ldTotSub">Decembrie 2026</small></span><b class="tnum">1.400 lei</b></li>
+                </ul>
+                <p class="ld-h" data-t="ldEq">Echipamente</p>
+                <div class="ld-box ld-eq"><span class="ld-ic sm"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="3.5" width="15" height="17" rx="1.5"/><path d="M12 3.5v17M8 10.5l1.2-1.6 1.2 1.6M13.6 9l1.2 1.6L16 9"/></svg></span><span class="ld-cl"><b>Schindler</b><small data-t="ldEqSub">Ascensor</small></span></div>
+                <p class="ld-h"><span data-t="ldInc">Incidente</span><span class="ld-n tnum">5 · <span data-t="ldOpen1">1 deschis</span></span></p>
+                <ul class="ld-box ld-inc">
+                  <li class="is-open"><i class="ld-dot"></i><span class="ld-cl"><b data-t="acT8">Reparație motor</b><small><span data-t="ldInc1">Piesă comandată · Montaj 3 dec.</span></small></span><b class="tnum">60%</b></li>
+                  <li><i class="ld-dot ok"></i><span class="ld-cl"><b data-t="ldClosed">4 închise</b><small data-t="ldClosedSub">în ultimele 12 luni</small></span></li>
+                </ul>
+              </section>
+            </div>
+            <nav class="tabs ac-tabs" aria-hidden="true">
+              <button type="button" tabindex="-1"><img class="tab-sym" src="/brand/vicusia-symbol.png" alt="" width="22" height="21"><span data-t="vHome">Acasă</span></button>
+              <button type="button" tabindex="-1"><svg width="22" height="22" viewBox="2 2 20 20" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg><span data-t="services">Servicii</span></button>
+              <button type="button" tabindex="-1" aria-pressed="true"><svg width="22" height="22" viewBox="2 2 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M7 4v16"/><circle cx="7" cy="8" r="1.8" fill="currentColor"/><circle cx="7" cy="16" r="1.8" fill="currentColor"/><path d="M11 8h9M11 16h6"/></svg><span data-t="acTab">Activitate</span></button>
+              <button type="button" tabindex="-1"><svg width="22" height="22" viewBox="2 2 20 20" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><circle cx="12" cy="10" r="3.2"/><path d="M6.4 18.3c1.3-2.3 3.3-3.5 5.6-3.5s4.3 1.2 5.6 3.5"/></svg><span data-t="acAcct">Cont</span></button>
+            </nav>
+          </div></div>
+          <figcaption class="demo-note" data-t="acNote">Atinge Lift pentru detalii · date ilustrative</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section act-sec" id="activitate">
+      <div class="wrap act-in">
+        <div class="head">
+          <p class="eyebrow" data-t="acE">Servicii și activitate</p>
+          <h2 class="h2" data-t="acH">Ce s-a făcut, ce urmează și cât costă.</h2>
+          <p class="lede" data-t="acP">Sus, fiecare serviciu al blocului cu costul lunii și starea lui. Dedesubt, cronologia: lucrările terminate, cele în curs și cele programate, cu fondul din care se plătesc și nota dată de locatari.</p>
+          <ul class="act-pts">
+            <li data-h="acL1"><b>Un singur fir</b> pentru curățenie, lift, apă, iluminat sau reabilitare.</li>
+            <li data-h="acL2"><b>Progres și termen</b> la fiecare lucrare, nu doar „se rezolvă”.</li>
+            <li data-h="acL3"><b>Urgențe votate</b> de vecini, ca să se vadă ce contează mai întâi.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="section panel">
+      <div class="wrap">
+        <div class="head center">
+          <p class="eyebrow" data-t="whatE">Ce construim</p>
+          <h2 class="h2" data-t="whatH">Tot ce ține de condominiu, într-un singur loc.</h2>
+          <p class="lede" data-t="whatP">Fără tabele trimise pe grupuri și fără întrebări fără răspuns la avizier.</p>
+        </div>
+        <div class="grid">
+          <div class="tile">
+            <div class="ico" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></div>
+            <h3 data-t="t1">Avizier și chitanțe clare</h3>
+            <p data-t="t1p">Vezi ce plătești luna aceasta, pe ce, și cum s-a calculat partea ta.</p>
+          </div>
+          <div class="tile">
+            <div class="ico" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div>
+            <h3 data-t="t2">Fonduri și solduri la zi</h3>
+            <p data-t="t2p">Bani în cont, pe fiecare fond: întreținere, reparații, rulment, reabilitare.</p>
+          </div>
+          <div class="tile">
+            <div class="ico" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8-4.3-4.1 5.9-.8z"/></svg></div>
+            <h3 data-t="t3">Servicii evaluate</h3>
+            <p data-t="t3p">Pentru curățenie, lift sau pază: ce s-a promis, ce se livrează și cât costă.</p>
+          </div>
+          <div class="tile">
+            <div class="ico" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 5h16v11H9l-5 4z"/></svg></div>
+            <h3 data-t="t4">Comunitate</h3>
+            <p data-t="t4p">Anunțuri, sondaje, propuneri și calendarul condominiului, la vedere pentru toți.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap">
+        <div class="head center">
+          <p class="eyebrow" data-t="whoE">Pentru cine</p>
+          <h2 class="h2" data-t="whoH">Pentru cei care locuiesc și pentru cei care administrează.</h2>
+        </div>
+        <div class="grid">
+          <div class="tile"><h3 data-t="w1">Proprietari și chiriași</h3><p data-t="w1p">Înțelegi întreținerea fără să ceri explicații și vezi unde merg banii fondurilor.</p></div>
+          <div class="tile"><h3 data-t="w2">Administratori și manageri</h3><p data-t="w2p">Închiderea lunii, încasări, plăți și furnizori, cu mai puțină muncă manuală.</p></div>
+          <div class="tile"><h3 data-t="w3">Imobiliare</h3><p data-t="w3p">Explorăm cum costurile și starea clădirii pot fi prezentate clar la vânzare sau închiriere.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section panel">
+      <div class="wrap">
+        <div class="head center">
+          <p class="eyebrow" data-t="howE">Lista de așteptare</p>
+          <h2 class="h2" data-t="howH">Cum funcționează.</h2>
+        </div>
+        <div class="steps">
+          <div class="step"><h3 data-t="st1">Te înscrii</h3><p data-t="st1p">Lași adresa de e-mail și rolul tău. Durează sub un minut.</p></div>
+          <div class="step"><h3 data-t="st2">Îți scriem</h3><p data-t="st2p">Când deschidem accesul pentru condominiul sau orașul tău, primești un e-mail.</p></div>
+          <div class="step"><h3 data-t="st3">Testezi primul</h3><p data-t="st3p">Primii înscriși pot fi invitați să încerce aplicația și să ne spună ce lipsește.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap">
+        <div class="head center"><h2 class="h2" data-t="faqH">Întrebări frecvente</h2></div>
+        <div class="faq">
+          <details><summary data-t="q1">Mă obligă înscrierea la ceva?</summary><p data-t="q1a">Nu. Înscrierea este gratuită, nu creează un cont și nu te angajează la nimic. Îți scriem doar despre lansare.</p></details>
+          <details><summary data-t="q2">Cât va costa?</summary><p data-t="q2a">Prețurile nu sunt stabilite încă. Le anunțăm înainte de lansare, mai întâi celor de pe listă.</p></details>
+          <details><summary data-t="q3">Trebuie să fie de acord toată asociația?</summary><p data-t="q3a">Nu pentru înscriere. Te poți înscrie singur. Pentru folosirea aplicației în condominiu, decizia aparține asociației, iar noi te ajutăm cu informațiile necesare.</p></details>
+          <details><summary data-t="q4">Ce faceți cu datele mele?</summary><p data-h="q4a">Folosim adresa de e-mail și răspunsurile doar ca să te anunțăm despre lansare și ca să înțelegem cine are nevoie de VICUSIA. Nu le vindem și nu le dăm altora. Poți cere oricând ștergerea lor. Detalii în <a href="/confidentialitate/">informațiile de confidențialitate</a>.</p></details>
+        </div>
+      </div>
+    </section>
+
+    <section class="section panel final">
+      <div class="wrap">
+        <h2 class="h2" data-t="finH">Fii printre primii.</h2>
+        <p class="lede" data-t="finP">Înscrierea durează sub un minut și nu te obligă la nimic.</p>
+        <a class="btn" href="#inscriere" data-t="finCta">Înscrie-te pe listă</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot-in">
+      <a class="brand" href="/"><img class="word" src="/brand/vicusia-wordmark.png" alt="VICUSIA" width="102" height="12" style="height:12px"></a>
+      <a href="/despre/" data-t="about">Despre</a>
+      <a href="/confidentialitate/" data-t="privacy">Confidențialitate</a>
+      <a href="{{LOGIN_URL}}" data-t="login">Intră în cont</a>
+      <span>© {{YEAR}} VICUSIA</span>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      // ---- Language. Romanian is the markup; English lives here. Elements carry data-t (text),
+      // data-h (markup with links), data-tp (placeholder), data-ta (aria-label).
+      const EN = {
+        title: 'VICUSIA | Join the waiting list',
+        description: 'We are building VICUSIA, the simplest property management platform. 5-minute setup, no training. Join the waiting list.',
+        login: 'Sign in', cta: 'Join', pill: 'Waiting list open',
+        h1: '<em>Smart</em> property management', motto: '<b class="acc">Simple.</b> Fewer words. More results.',
+        lead: 'We are building VICUSIΛ, the platform that makes managing properties and communities <b class="acc">simple</b> for everyone.',
+       lead5: 'Made by people, for people.<br>Collective intelligence, supported by artificial intelligence.',
+        s1: 'setup', s2: 'training required', s3: 'clicks for anything', s4b: 'Active & cool', s4: 'optimized for people like you',
+        emailPh: 'name@example.com', role: 'Your role', choose: 'Choose',
+        rOwner: 'Owner', rTenant: 'Tenant', rHoa: 'Association representative', rAdmin: 'Building administrator',
+        rPm: 'Property or facility manager', rRe: 'Real estate', rOther: 'Other',
+        city: 'City <span class="opt">(optional)</span>', name: 'Name <span class="opt">(optional)</span>',
+        units: 'Number of apartments <span class="opt">(optional)</span>',
+        consent: 'I agree to receive emails about the VICUSIA launch. I can unsubscribe at any time. See the <a href="/confidentialitate/">privacy notice</a>.',
+        submit: 'Join the waiting list', free: 'Free. No account.',
+        doneH: 'You are on the list. Thank you!', doneP: 'We will write when we open access for your condominium or city. Until then, you will not hear anything else from us.',
+        phoneAria: 'VICUSIA screens with the real data of Kralik', tabsAria: 'Screens', demo: 'Real data · Kralik · Nov 22, 2026',
+        vHome: 'Home', services: 'Services', services2: 'Operations', money: 'Money', community: 'Community',
+        mult: '1.1×', value: 'value', ok: 'working', part: 'partly working', no: 'not working', off: 'off', offSeason: 'Off · seasonal',
+        intercomDown: 'Video intercom not working', eta: 'Open incident · 12 apts affected',
+        avail: 'Available', toCollect: 'To collect', collected: '0% of revenue', aptsPaid: '0/27 apts', toPay: 'To pay', invoices: '0% of expenses', bills: '0/24 invoices', period: 'Sep-26 (Nov 19 – Dec 19)', perSel: 'Sep-26', perRange: 'Nov 19 – Dec 19', perAria: 'Change period', assocAria: 'Change association',
+        m1: '548,553 lei', m2: '571,944 lei', m3: '14,763 lei', bigAvail: '548,553 <small>lei</small>', belowPay: '127% liquidity',
+        actions: 'Actions', a1: 'Send Sep-26 to the auditor', today: 'today', a2: 'Sep-26 payment due', a2d: 'Dec 19',
+        sv1: 'Intercom', sv2: 'Security', sv3: 'Green areas', sv4: 'Cleaning', sv5: 'Elevator', sv6: 'Lighting', sv7: 'Hot water',
+        sv8: 'Heating', sv9: 'Waste collection', sv10: 'Pest control', sv11: 'Cold water', sv12: 'Administration',
+        svEta: 'Not working · ETA 15:00', dSafety: 'Safety & access', dUtil: 'Utilities', dClean: 'Cleaning & environment', dAdmin: 'Administration', svcOne: 'service', svcMany: 'services', perYear: 'lei/yr', ks40: 'Access', ks41: 'Evacuation', roleLabel: 'Role', roAdm: 'Administrator', roPres: 'President', roCenz: 'Auditor', roCex: 'Board member', hvMine: 'My unit', votesNone: 'Nothing to vote', tiCenz: '1 today · next Nov 28', tiOwn: '1 today · pay by Dec 19', tiTen: 'Pay by Dec 19', tp1: 'Approve Sep-26 expenses', tp2: 'Call the board: pest control offer', tp3: 'Plan the general assembly for the 2026 budget', tz1: 'Check Sep-26 expenses', tz2: 'Check arrears over 120 days', tz3: 'Auditor report Sep-26', tx1: 'Vote: contract a pest control service', tx2: 'Review proposals: Structure', tx3: 'Board meeting: pest control offer', to1: 'Confirm your contact details', to2: 'Pay Sep-26', dec19: 'Dec 19', hvRisk: 'Risk', rkTitle: 'Exposure', rkPer: 'Arrears by age · Sep-26', rk0: 'No risk', rk1: 'Penalties', rk2: 'Land-registry charge', rk3: 'Court action', rk0h: '0–30 days', rk1h: '31–59 days', rk2h: '60–119 days', rk3h: '≥ 120 days', avByLabel: 'Notice board', avByOwner: 'Owner', avByUnit: 'Unit', hvAria: 'View', hvAdmin: 'Management', hvAvz: 'Notice board', avTitle: 'Notice board', avPer: 'Sep-26 · due Dec 19', avAp: 'Apt.', avTot: 'Total', avDue: 'Total', avOp: 'Op.', avTac: 'Tac.', avStr: 'Str.', avCR: 'cur. / arr.', avRest: 'Arrears', avc1: 'Cold water', avc2: 'Rainwater', avc3: 'Intercom', avc4: 'Intercom eq.', avc5: 'Cleaning', avc6: 'Waste', avc7: 'Administration', avc8: 'Bank', avc9: 'Penalties', avc10: 'Working capital', avc11: 'Repairs', avc12: 'Renovation 1', avc13: 'Renovation 2', avc14: 'Renovation 3', tasksInfo: '1 today · next Nov 25', kpiAria: 'Indicator', kFunc: '% of services working', kAvail: 'Availability [%]', kCost: 'Cost [lei/month]', kCsat: 'Customer satisfaction [#]', kMtbf: 'MTBF [days]', kMttr: 'MTTR [days]', kColl: 'Collection rate', kLiq: 'Liquidity [%]', kVar: 'Budget vs actual [%]', kQual: 'Service quality', kPulse: 'Pulse', kInter: 'Interactions [#]', liqPrev: 'Previous', liqNext: 'Next', liqAria: 'Cash and money', homeAria: 'Money and services', ebAria: 'Expenses and budget', curLabel: 'Currency', dlCostA: 'down 78 points', dlFuncA: 'no change', dlQualA: 'up 0.2', goalsT: 'Monthly goals', goalCost: 'Collection rate', goalFunc: '% of services working', goalQual: 'Service quality', catMoney: 'Money', catFunc: 'Operations', catQual: 'Community', expT: 'Expenses', budT: 'Budget', ffM: 'Maintenance fund', budTD: 'budget', usedPct: 'used', spentTD: 'spent', budYear: '2026 budget', expPer: 'current · Jan – Sep 2026', budPer: 'Jan – Sep 2026', chgTD: 'billed', zoomAria: 'Level of detail', zoomOut: 'Less detail', zoomIn: 'More detail', cashNote: 'Max: 1,000 lei', meAria: 'Profile', settings: 'Settings', langLabel: 'Language', rateFundV: '1 € = 5.39 lei · computed', lastTx: 'Transaction', stmt: 'Statement', stmtD: 'Nov 2', orgEur: '(19,628 €)', orgRon: '(444,230 lei)', orgCash: '(982 lei)', rateSellV: '1 € = 5.2649 lei · Nov 2', rateBuyV: '1 € = 5.42 lei · Nov 22', curAria: 'Currency', mvFunds: 'Funds', mvDue: 'Overdue', mvAvail: 'Available', overT: 'Overdue', curS: 'current', payDueS: 'to pay', overS: 'overdue', accT: 'Cash', accInfo: 'equivalent in', ba1: 'Libra – RON', ba2: 'Libra – EUR', ba3: 'Cash box', bankS: 'Bank', lastMove: 'last movement', ba1dt: 'Nov 18', ba2dt: 'Nov 2', ba3dt: 'Nov 19', rateS: 'rate', cashS: 'Cash', fundsT: 'Money', dimOps: 'Operational', dimTac: 'Tactical', dimStr: 'Strategic', toCollectS: 'to collect', toPayS: 'to pay', ff1: 'Maintenance', ff2: 'Penalties', ff3: 'Working capital', ff4: 'Repairs', ff5: 'Renovation 1', ff6: 'Renovation 2', ff7: 'Renovation 3', processes: 'Processes', processesInfo: '1 late · 2 in progress', announcements: 'Announcements', annInfo: '1 new · Nov 22', an1: 'Intercom: repair scheduled', an1d: 'Nov 22 · Security · Intercom', an2: 'Sep-26 payment list posted', an2d: 'Nov 19 · due Dec 19', an3: 'General assembly resolutions of Sep 8, 2026', an3d: 'Sep 12 · Documents', pcD: 'Monthly settlement', pcDd: 'Sep-26 · 2 late · 1 with the auditor', programs: 'Programmes', pgR: 'Building – Rehabilitation', pgRd: '5 phases · 8 projects', ph0: 'Phase 0', ph1: 'Phase 1', ph20: 'Phase 2.0', ph21: 'Phase 2.1', ph22: 'Phase 2.2', ph3: 'Phase 3', pj1: 'Design', pj8: 'Site setup', pj2: 'Roof', pj3: 'Inner courtyard', pj4: 'Basement – Structure (URGENT)', pj4d: 'From the problem Structure · Major risk', pj5: 'Stairwells 1 & 2', pj6: 'Party walls', pj7: 'Exterior facade', st1: 'Enter the Sep-26 invoices', st1d: 'Administrator · Nov 17 · done', st2: 'Allocate to apartments', st2d: 'Administrator · Nov 18 · done', st3: 'Post the payment list', st3d: 'Administrator · Nov 19 · done', st4: 'Send Sep-26 to the auditor', st4d: 'Administrator · today', st5: 'Auditor check', st5d: 'Auditor · Nov 28', st6: 'Send payment notices', st6d: 'Administrator · Nov 19 · done', st7: 'Record incoming payments', st7d: 'Administrator · daily', st8: 'Notify arrears over 30 days', st8d: 'Administrator · 3 d late', st9: 'Approve payments', st9d: 'President · Nov 25', st10: 'Pay overdue invoices', st10d: 'Administrator · 12 d late', st11: 'Reconcile the bank statement', st11d: 'Administrator · Nov 30', votes: 'Votes', votesInfo: '1 to vote', decisions: 'Board decisions', resolutions: 'Owners resolutions', documents: 'Documents', pc1: 'Monthly expense allocation', pc1d: 'Sep-26 · Prepared · with the auditor', pc2: 'Collections', pc2d: 'Sep-26 · 0% (0/27 apts) · due Dec 19', pc3: 'Payments', pc3d: 'Sep-26 · 0/24 invoices · 10.4K lei overdue', pc4: 'Annual budget', pc4d: '2026 budget · Draft', pc5: 'General Assembly (GA)', bgL: 'Budget', difUp: 'paid ahead of delivery', difDn: 'saving against budget', pgI: 'Building services – Rehabilitation', pgS: 'Building – Specialist works', ps3: 'Ceramics and brick', ps2: 'Metalwork', ps1: 'Joinery', pi5: 'Internet (fibre)', pi4: 'HVAC (AC)', pi3: 'Gas', pi2: 'Intercom', pi1: 'Electrical', vmAria: 'Value multiplier', moodLabel: 'My mood', md1: 'Exasperation', md2: 'Frustration', md3: 'Peace of mind', md4: 'Contentment', md5: 'Delight', pulse: 'Community pulse', hcAria: 'Summary', hcPulse: 'Pulse', hcCollect: 'Collect', hcLiq: 'Liquidity', ownDue: 'To pay', unitAria: 'Unit', exTitle: 'Explanations', exPen: 'Penalties', ownRisk: 'Risk: land-registry charge', tkTitle: 'My tasks', otk1: 'Contest the expenses', otk1d: 'Sep-26 · 3 days left', otk2: 'Pay the minimum', otk2d: 'to avoid a land-registry charge', otk3: 'Vote: 2027 budget', otk3d: 'General assembly · online', tkLater: 'Later', tkDel: 'Delete', tkHint: 'Swipe left for actions', tkDoneA: 'Mark as done', ownPay: 'Pay', ownDemo: 'Demo — nothing is sent.', ownNote: 'Owner · Apt 6A', ownAria: 'VICUSIA for an owner', hcRest: 'Arrears', hcAdv: 'Advances', hcCur: 'Current', hcPay: 'Pay', pulseN: 'answers', pulseMe: 'including you', lkS: 'Service', lkP: 'Process', lkJ: 'Project', pb1: 'Problem list', pb1d: 'Oct – Dec · in progress', pb2: 'Vote on problems to budget', pb2d: 'Jan', pb3: 'Cost estimate', pb3d: 'Feb', pb4: 'Budget drafting', pb4d: 'Mar', pcS: 'Seasonal preparation', pcSd: 'In progress: Winter preparation', f1m: '(1x/month)', f1y: '(1x/year)', f2y: '(2x/year)', f4y: '(4x/year)', pc5d: 'Last: Sep 8, 2026', pc6: 'City hall reports', pc6d: 'No report recorded', pc7: 'Autumn preparation', pc7d: 'Sep – Nov', pc8: 'Winter preparation', pc8d: 'In progress · Snow clearing stopped', pc9: 'Spring preparation', pc9d: 'Mar – May', pc10: 'Summer preparation', pc10d: 'Jun – Aug', vd1: 'Contract a pest control service', vd1d: 'From the pest control problem · To vote', vr1: 'General assembly Sep 8, 2026', vr1d: 'Project · Electrical · Collections', vc1: 'Payment list Sep-26', vc1d: 'Posted Nov 19', vc2: '2026 budget', vc2d: 'Draft', vc3: 'Roof contract no. 95/18.10.2025', vc3d: 'Renovation project', fl1: 'Problem', fl2: 'Proposal', fl3: 'Board decision', fl4: 'Owners resolution', tasks: 'Tasks', tvList: 'List', tvCal: 'Calendar', tk1: 'Send Sep-26 to the auditor', tk2: 'Fix proposals: Structure', tk2d: 'Nov 25', tk3: 'Pest control offer for the board', tk3d: 'Nov 28', tk4: 'Reply: change of owner name', tk4d: 'Nov 30', calMonth: 'November 2026', wd0: 'M', wd1: 'T', wd2: 'W', wd3: 'T', wd4: 'F', wd5: 'S', wd6: 'S', activities: 'Activities', openReq: 'Open requests', chgCount: 'Changes', pr2T: 'Pest control – Unavailable', pr2D: 'In progress', openInc: 'Open incidents', openPrb: 'Open problems', incD: 'Resolved · Nov 27', problems: 'Problems', prT: 'Structure – Major risk', prD: 'New · Jun 12', requests: 'Requests', rq6: 'Change of owner name', rq6d: 'Apartment · Nov 17', rq1: 'Damaged door', rq1d: 'Apartment · Aug 24', rq2: 'Cleaning: damaged', rq2d: 'New · Aug 24', rq3: 'Intercom: partly working', rq3d: 'Resolved · intercom replaced on Oct 6', rq4: 'Stair lighting: partly working', rq4d: 'New · Aug 24', rq5: 'Storage room area clarification', rq5d: 'Apartment · Aug 24', changes: 'Changes', ch1: 'Common area lighting', ch1d: '0/5 <svg class="vx-v vr" width="8" height="7" viewBox="0 0 12 10" aria-hidden="true"><path d="M1.4 1.4L6 8.6l4.6-7.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> 2/5 · vs Oct', ch2: 'Intercom', ch2d: '2/5 <svg class="vx-v vr" width="8" height="7" viewBox="0 0 12 10" aria-hidden="true"><path d="M1.4 1.4L6 8.6l4.6-7.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> 4/5 · vs Oct', incidents: 'Incidents', incT: 'Intercom – Partly working',  sh_g: 'Working', sh_y: 'Partial', sh_o: 'High risk', sh_r: 'Not working', keyLen: 'Length · cost Sep-26', keyCol: 'Colour · how well it works', keySat: 'Dot opacity · satisfaction',
+        f1: 'Maintenance', f2: 'Repairs', f3: 'Working capital', fR1: 'Renovation 1', fR2: 'Renovation 2', fR3: 'Renovation 3', fP: 'Penalties', fR2v: '244,479', fR3v: '230,910', fR1v: '36,833', f1v: '18,725', f3v: '10,003', f2v: '5,635', fPv: '1,968',
+        debtors: '11 in arrears',
+        announcement: 'Incident', annT: 'The intercom does not work for the video handsets', annD: 'Reported Nov 19 · 12 apartments affected',
+        poll: 'Requests', pollT: '6 open', pollVotes: 'Answered in the app, not in chat groups',
+        calendar: 'Calendar', ag: 'General assembly', agd: 'Sep 8',
+        whatE: 'What we are building', whatH: 'Everything about your condominium, in one place.',
+        whatP: 'No spreadsheets passed around in group chats and no unanswered questions on the notice board.',
+        t1: 'Clear statements and receipts', t1p: 'See what you pay this month, for what, and how your share was calculated.',
+        t2: 'Funds and balances, up to date', t2p: 'Money in the bank, per fund: maintenance, repairs, working capital, renovation.',
+        t3: 'Rated services', t3p: 'For cleaning, the elevator or security: what was promised, what is delivered and what it costs.',
+        t4: 'Community', t4p: 'Announcements, polls, proposals and the condominium calendar, visible to everyone.',
+        whoE: 'Who it is for', whoH: 'For the people who live there and the people who manage it.',
+        w1: 'Owners and tenants', w1p: 'Understand your maintenance bill without asking, and see where the fund money goes.',
+        w2: 'Administrators and managers', w2p: 'Month-end close, receipts, payments and suppliers, with less manual work.',
+        w3: 'Real estate', w3p: 'We are exploring how a building’s costs and condition can be shown clearly when selling or renting.',
+        acE: 'Services and activity', acH: 'What was done, what is next and what it costs.',
+        acP: 'At the top, every service of the building with this month’s cost and its status. Below, the timeline: finished work, work in progress and scheduled work, with the fund that pays for it and the residents’ rating.',
+        acL1: '<b>One thread</b> for cleaning, the elevator, water, lighting or renovation.', acL2: '<b>Progress and a deadline</b> for every job, not just “being handled”.',
+        acL3: '<b>Urgencies voted</b> by neighbours, so what matters most shows first.',
+        acAria: 'The VICUSIA Activity screen', acTitle: 'Activity', acMonth: 'December 2026', acIllus: 'Illustrative data', acTmAria: 'This month’s services, by cost and status',
+        acNote: 'Tap Elevator for details · illustrative data', acTab: 'Activity', acAcct: 'Account', acHere: 'You are here',
+        svcBld: 'Building', svcInt: 'Intercom', svcLgt: 'Lighting', svcLift: 'Elevator', svcWaste: 'Waste', svcWater: 'Water', svcClean: 'Cleaning', svcAdm: 'Administration',
+        acTwo: '2 problems', acInc: 'incidents', acOpen: 'open', acUnc: 'Unconfirmed', acUrg: 'Urgent', acVotes: 'votes', acNs: 'Not started', acMaint: 'Maintenance',
+        acD89: '89 days', acD2: '2 days', acD3: '3 days', acD5: '5 days', acD40: '40 min.',
+        acT1: 'Inner courtyard renovation', acT2: 'Periodic maintenance', acT3: 'Stairwell lighting repair', acT4: 'Periodic technical inspection', acT5: 'Waste collection · 06:00',
+        acT6: 'Pipe repair', acT7: 'Visit 2 of 4', acT8: 'Motor repair', acT9: 'Visit 1 of 4', acT10: 'Preparing the expense list', acT11: 'Monthly close',
+        acM1: 'Renovation fund · In progress', acM2: 'Repair fund', acM3: 'Repair fund · Quotes under review', acM5: 'Maintenance · Wed and Sat · 8/month', acM6: 'Repair fund · Inspection', acM8: 'Part ordered · Fitting Dec 3',
+        ldStatus: 'Not working', ldAvail: 'Availability', ldQual: 'Quality', ldQualA: '3 of 5', ldCosts: 'Costs', ldOp: 'Operating cost', ldFCur: 'Current · maintenance',
+        ldRep: 'Repairs', ldFRep: 'Repair fund', ldMnt: 'Maintenance', ldInv: 'Investments', ldTot: 'Total this month', ldTotSub: 'December 2026', ldFSpec: 'Special fund', ldEq: 'Equipment', ldEqSub: 'Elevator',
+        ldInc: 'Incidents', ldOpen1: '1 open', ldInc1: 'Part ordered · Fitting Dec 3', ldClosed: '4 closed', ldClosedSub: 'in the last 12 months',
+        howE: 'Waiting list', howH: 'How it works.',
+        st1: 'You sign up', st1p: 'Leave your email address and your role. It takes less than a minute.',
+        st2: 'We write to you', st2p: 'When we open access for your condominium or city, you get an email.',
+        st3: 'You test it first', st3p: 'Early sign-ups may be invited to try the app and tell us what is missing.',
+        faqH: 'Frequently asked questions',
+        q1: 'Does signing up commit me to anything?', q1a: 'No. Signing up is free, creates no account and commits you to nothing. We only write about the launch.',
+        q2: 'How much will it cost?', q2a: 'Prices are not set yet. We will announce them before launch, to the people on the list first.',
+        q3: 'Does the whole association have to agree?', q3a: 'Not to sign up. You can sign up on your own. Using the app in your condominium is the association’s decision, and we help with the information it needs.',
+        q4: 'What do you do with my data?', q4a: 'We use your email address and answers only to tell you about the launch and to understand who needs VICUSIA. We do not sell them or pass them on. You can ask us to delete them at any time. Details in the <a href="/confidentialitate/">privacy notice</a>.',
+        finH: 'Be among the first.', finP: 'Signing up takes less than a minute and commits you to nothing.', finCta: 'Join the waiting list',
+        about: 'About', privacy: 'Privacy',
+        kd0: "Building",
+        ks0: "Aesthetics",
+        ks1: "Function",
+        ks2: "Structure",
+        kd1: "Water",
+        ks3: "Cold water",
+        ks4: "Hot water",
+        ks5: "Sewerage",
+        ks6: "Rainwater",
+        kd2: "Energy",
+        ks7: "Heat",
+        ks8: "Power",
+        kd3: "Lighting",
+        ks9: "Common areas",
+        ks10: "Street",
+        kd4: "HVAC",
+        ks11: "Heating",
+        ks12: "Cooling",
+        ks13: "Ventilation",
+        kd5: "Comms",
+        ks14: "Internet",
+        kd6: "Mobility",
+        ks15: "Lift",
+        ks16: "Accessibility",
+        kd7: "Security",
+        ks17: "Intercom",
+        ks18: "Access",
+        ks19: "CCTV",
+        ks20: "Quiet",
+        ks21: "Public order",
+        kd8: "Safety",
+        ks22: "Fire safety",
+        ks23: "Lightning",
+        ks24: "Floods",
+        kd9: "Hygiene",
+        ks25: "Cleaning",
+        ks26: "Waste",
+        ks27: "Pest control",
+        ks28: "Green spaces",
+        ks29: "Public space",
+        ks30: "Snow clearing",
+        kd10: "Admin",
+        ks31: "Management",
+        ks32: "Finance",
+        ks33: "Banking",
+        ks34: "Legal",
+        ks35: "Risk",
+        ok: "working",
+        part: "partly working",
+        risk: "high risk",
+        no: "not working",
+        off: "off",
+        na: "unavailable",
+        st_g: "Working",
+        st_y: "Partly working",
+        st_o: "High risk",
+        st_r: "Not working",
+        st_k: "Off",
+        st_n: "Unavailable",
+        byMun: "City hall",
+        // runtime strings
+        unitsMgr: 'Apartments managed ', unitsOwn: 'Number of apartments ',
+        eEMAIL: 'Check your email address.', eROLE: 'Choose your role.', eCONSENT: 'Tick the consent box so we can let you know.',
+        eRATE: 'Too many attempts. Try again in a few minutes.', eSAVE: 'We could not save your sign-up. Please try again.',
+        eNET: 'Could not send. Check your connection and try again.', sending: 'Sending…',
+      }
+      const RO_RUNTIME = {
+        unitsMgr: 'Apartamente administrate ', unitsOwn: 'Nr. apartamente ',
+        eEMAIL: 'Verifică adresa de e-mail.', eROLE: 'Alege rolul tău.', eCONSENT: 'Bifează acordul ca să te putem anunța.',
+        eRATE: 'Prea multe încercări. Încearcă din nou peste câteva minute.', eSAVE: 'Nu am putut salva înscrierea. Încearcă din nou.',
+        eNET: 'Nu am putut trimite. Verifică conexiunea și încearcă din nou.', sending: 'Se trimite…',
+      }
+      const RO = { title: document.title, description: document.querySelector('meta[name=description]').content }
+      const bind = [['t', 'textContent'], ['h', 'innerHTML'], ['tp', 'placeholder'], ['ta', 'aria-label']]
+      bind.forEach(([k, prop]) => document.querySelectorAll(`[data-${k}]`).forEach((el) => {
+        const key = el.dataset[k]
+        if (!(key in RO)) RO[key] = prop === 'aria-label' ? el.getAttribute('aria-label') : el[prop]
+      }))
+      let lang = 'ro'
+      const tr = (key) => (lang === 'en' ? EN : RO_RUNTIME)[key]
+      const setLang = (next) => {
+        lang = next
+        const dict = next === 'en' ? EN : RO
+        bind.forEach(([k, prop]) => document.querySelectorAll(`[data-${k}]`).forEach((el) => {
+          const v = dict[el.dataset[k]]
+          if (v == null) return
+          if (prop === 'aria-label') el.setAttribute('aria-label', v); else el[prop] = v
+        }))
+        document.documentElement.lang = next
+        document.title = dict.title
+        document.querySelector('meta[name=description]').content = dict.description
+        document.querySelectorAll('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === next)))
+        document.querySelectorAll('[data-ro][data-en]').forEach((el) => { el.textContent = el.dataset[next] })
+        syncUnits()
+        try { localStorage.setItem('vx-lang', next) } catch {}
+      }
+
+      // ---- Form
+      const form = document.getElementById('waitlist')
+      const status = document.getElementById('status')
+      const btn = form.querySelector('button[type=submit]')
+      const role = form.elements.role
+      const unitsLabel = document.getElementById('units-label')
+      function syncUnits() {
+        unitsLabel.firstChild.textContent = ['ADMINISTRATOR', 'PROPERTY_MANAGER'].includes(role.value) ? tr('unitsMgr') : tr('unitsOwn')
+      }
+      role.addEventListener('change', syncUnits)
+      const say = (text, err) => { status.textContent = text; status.className = err ? 'status err' : 'status' }
+      const mark = (el, bad) => el.setAttribute('aria-invalid', bad ? 'true' : 'false')
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault()
+        const email = form.elements.email
+        const consent = form.elements.consent
+        const emailOk = email.checkValidity() && email.value.trim() !== ''
+        mark(email, !emailOk); mark(role, !role.value)
+        if (!emailOk) { say(tr('eEMAIL'), true); email.focus(); return }
+        if (!role.value) { say(tr('eROLE'), true); role.focus(); return }
+        if (!consent.checked) { say(tr('eCONSENT'), true); consent.focus(); return }
+        const d = new FormData(form)
+        const body = {
+          email: d.get('email'), role: d.get('role'), name: d.get('name'), city: d.get('city'),
+          units: d.get('units') ? Number(d.get('units')) : null, consent: true, website: d.get('website'),
+          source: [new URLSearchParams(location.search).get('utm_source') || document.referrer.split('/')[2] || '', lang].filter(Boolean).join(' · '),
+        }
+        btn.disabled = true; say(tr('sending'))
+        try {
+          const res = await fetch('/api/waitlist', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+          if (res.ok) {
+            document.getElementById('zona-inscriere').classList.add('joined')
+            document.getElementById('done').focus()
+            return
+          }
+          const err = await res.json().catch(() => ({}))
+          const code = err && (err.code || (err.message && err.message.code))
+          say(tr('e' + code) || tr('eSAVE'), true)
+        } catch {
+          say(tr('eNET'), true)
+        } finally {
+          btn.disabled = false
+        }
+      })
+
+      document.querySelectorAll('[data-lang]').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.lang)))
+      let initial = new URLSearchParams(location.search).get('lang')
+      if (!initial) { try { initial = localStorage.getItem('vx-lang') } catch {} }
+      if (!initial) initial = /^ro\b/i.test(navigator.language || '') ? 'ro' : 'en'
+      setLang(initial === 'en' ? 'en' : 'ro')
+
+      // ---- Activitate phone: the Lift tile / Lift cards open the Lift screen; back (or Esc) returns.
+      {
+        const body = document.querySelector('.act-wrap .ac-body'), det = body && body.querySelector('.ac-det')
+        if (det) {
+          const open = (kb) => { det.hidden = false; det.scrollTop = 0; if (kb === true) det.querySelector('.ac-back').focus({ preventScroll: true }) }
+          const close = () => { det.hidden = true }
+          body.querySelectorAll('[data-open-svc]').forEach((el) => {
+            el.addEventListener('click', () => open(false))
+            el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(true) } })
+          })
+          det.querySelector('.ac-back').addEventListener('click', close)
+          det.addEventListener('keydown', (e) => { if (e.key === 'Escape') close() })
+        }
+      }
+    })()
+  </script>
+</body>
+</html>
