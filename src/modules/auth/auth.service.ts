@@ -17,12 +17,12 @@ function passwordResetEmail(link: string){
   return `<div style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#1f2937">
     <h2 style="margin:0 0 16px;font-size:20px;color:#111827">Resetare parolă</h2>
     <p style="margin:0 0 16px">Am primit o cerere de resetare a parolei pentru contul tău. Apasă butonul de mai jos pentru a seta o parolă nouă:</p>
-    <p style="margin:0 0 20px"><a href="${link}" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;padding:10px 20px;border-radius:8px;font-weight:600">Resetează parola</a></p>
+    <p style="margin:0 0 20px"><a href="${link}" style="display:inline-block;background:#0e4d6b;color:#ffffff;text-decoration:none;padding:10px 20px;border-radius:8px;font-weight:600">Resetează parola</a></p>
     <p style="margin:0 0 8px;font-size:13px;color:#6b7280">Sau copiază acest link în browser:<br/><a href="${link}">${link}</a></p>
     <p style="margin:0 0 8px;font-size:13px;color:#6b7280">Linkul expiră în 1 oră.</p>
     <p style="margin:0;font-size:13px;color:#6b7280">Dacă nu tu ai cerut resetarea, ignoră acest email — parola rămâne neschimbată.</p>
     <hr style="border:none;border-top:1px solid #e5e7eb;margin:24px 0"/>
-    <p style="font-size:12px;color:#9ca3af;margin:0">Administrare cheltuieli asociație · acest email a fost trimis automat.</p>
+    <p style="font-size:12px;color:#9ca3af;margin:0">VICUSIA · acest email a fost trimis automat.</p>
   </div>`
 }
 
@@ -64,7 +64,7 @@ export class AuthService{
       await this.prisma.passwordReset.create({ data:{ userId: user.id, tokenHash: sha256(token), expiresAt } })
       const base = process.env.APP_PUBLIC_URL || 'http://localhost:3000'
       const link = `${base}/reset-password?reset=${token}`
-      await this.mail.send(user.email, 'Resetare parolă — Administrare cheltuieli asociație', passwordResetEmail(link))
+      await this.mail.send(user.email, 'Resetare parolă — VICUSIA', passwordResetEmail(link))
       this.logger.log(`Password reset requested user=${user.id}`)
     } else {
       this.logger.log(`Password reset requested for unknown email=${normalized}`)

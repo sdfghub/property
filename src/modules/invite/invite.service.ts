@@ -17,7 +17,7 @@ export class InviteService{
   }
 
   private button(href: string, label: string): string {
-    return `<a href="${href}" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;padding:10px 20px;border-radius:8px;font-weight:600">${label}</a>`
+    return `<a href="${href}" style="display:inline-block;background:#0e4d6b;color:#ffffff;text-decoration:none;padding:10px 20px;border-radius:8px;font-weight:600">${label}</a>`
   }
 
   private emailShell(title: string, bodyHtml: string): string {
@@ -25,7 +25,7 @@ export class InviteService{
       <h2 style="margin:0 0 16px;font-size:20px;color:#111827">${title}</h2>
       ${bodyHtml}
       <hr style="border:none;border-top:1px solid #e5e7eb;margin:24px 0"/>
-      <p style="font-size:12px;color:#9ca3af;margin:0">Administrare cheltuieli asociație · acest email a fost trimis automat.</p>
+      <p style="font-size:12px;color:#9ca3af;margin:0">VICUSIA · acest email a fost trimis automat.</p>
     </div>`
   }
 
@@ -79,7 +79,7 @@ export class InviteService{
       await this.claimInviteForUser(token, existingUser.id)
       await this.mail.send(
         normalizedEmail,
-        'Acces acordat — Administrare cheltuieli asociație',
+        'Acces acordat — VICUSIA',
         this.emailShell('Acces acordat',
           `<p style="margin:0 0 20px">V-a fost acordat accesul cu rolul <b>${roleLabel}</b>.</p>
            <p style="margin:0 0 8px">${this.button(base, 'Deschide aplicația')}</p>`)
@@ -89,7 +89,7 @@ export class InviteService{
     }
     await this.mail.send(
       normalizedEmail,
-      'Invitație — Administrare cheltuieli asociație',
+      'Invitație — VICUSIA',
       this.emailShell('Ați fost invitat',
         `<p style="margin:0 0 16px">Ați fost invitat în aplicația de administrare a cheltuielilor cu rolul <b>${roleLabel}</b>.</p>
          <p style="margin:0 0 20px">Apăsați butonul de mai jos pentru a vă crea parola și a activa contul:</p>

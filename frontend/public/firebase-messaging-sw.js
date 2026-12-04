@@ -9,7 +9,7 @@ self.addEventListener('push', (event) => {
   const title =
     data.notification?.title ||
     data.data?.title ||
-    'Notification'
+    'VICUSIA'
   const options = {
     body: data.notification?.body || data.data?.body || '',
     data: {
