@@ -16,7 +16,10 @@ import { PollsTab } from './PollsTab'
 import { NotificationsTab } from './NotificationsTab'
 import { CommunicationsTab } from './CommunicationsTab'
 import { InventoryTab } from './InventoryTab'
+import { ServicesTab } from './ServicesTab'
 import { RequestsTab } from './RequestsTab'
+import { IncidentsTab } from './IncidentsTab'
+import { ProblemsTab } from './ProblemsTab'
 import { TodayHome } from './TodayHome'
 import { CloseWizard } from './CloseWizard'
 import { PeriodSettingsPanel } from './PeriodSettingsPanel'
@@ -27,14 +30,26 @@ import { VendorSummaryTable } from '../money/VendorSummaryTable'
 import { AvizierPanel } from './AvizierPanel'
 import { AssociationInfoPanel } from './AssociationInfoPanel'
 import { PenaltyReviewPanel } from './PenaltyReviewPanel'
+import { PenaltyLedgerPanel } from './PenaltyLedgerPanel'
 import { CommitteeDecisionsPanel } from './CommitteeDecisionsPanel'
 import { CorrectionsPanel } from './CorrectionsPanel'
 import { IntakePanel } from './intake/IntakePanel'
 import { GovernancePanel } from './GovernancePanel'
 import { CollectionRatePanel } from './CollectionRatePanel'
+import { CashHistoryPanel } from './CashHistoryPanel'
 import { RiskPanel } from './RiskPanel'
+import { ForecastPanel } from './ForecastPanel'
+import { BudgetPanel } from './BudgetPanel'
 import { PeriodProvider, usePeriod } from '../../contexts/PeriodContext'
 import { PeriodSelectorBar } from './PeriodSelectorBar'
+
+// One leaf group of the sidebar. `section` = big category; `parent` = an extra folding level inside it
+// (Operațiuni → Procese → Închiderea lunii); `flat` groups show their items without a header of their own.
+// `alias` items are shortcuts (Acasă → Buget): the page's own place is where it appears without `alias`.
+type NavGroup = {
+  label: string; section?: string; sectionLabel?: string; parent?: string; flat?: boolean
+  items: Array<{ key: CommunityAdminTabKey; label: string; alias?: boolean }>
+}
 
 export type CommunityAdminTabKey =
   | 'today'
@@ -42,6 +57,7 @@ export type CommunityAdminTabKey =
   | 'association'
   | 'avizier'
   | 'penalties'
+  | 'penaltyLedger'
   | 'debtors'
   | 'vendors'
   | 'cashRegister'
@@ -55,9 +71,20 @@ export type CommunityAdminTabKey =
   | 'polls'
   | 'communications'
   | 'inventory'
+  | 'services'
   | 'requests'
+  | 'incidents'
   | 'notifications'
   | 'decisions'
+  | 'resolutions'
+  | 'clients'
+  | 'roi'
+  | 'problems'
+  | 'proposals'
+  | 'changes'
+  | 'buildingGuide'
+  | 'usefulContacts'
+  | 'compliance'
   | 'corrections'
   | 'intake'
   | 'governance'
@@ -68,7 +95,10 @@ export type CommunityAdminTabKey =
   | 'periodFocus'
   | 'periodSettings'
   | 'collectionRate'
+  | 'cashHistory'
   | 'riskExposure'
+  | 'forecast'
+  | 'budget'
 
 type Props = {
   forceCommunityId?: string
@@ -83,8 +113,8 @@ type Props = {
 // Which tabs each role may see. Oversight roles get a read-focused subset; the admin-centric
 // "today" home is excluded (they land on a role-appropriate page instead).
 const OVERSIGHT_TABS: Record<string, CommunityAdminTabKey[]> = {
-  CENSOR: ['today', 'close', 'association', 'periodSettings', 'avizier', 'penalties', 'funds', 'debtors', 'collectionRate', 'riskExposure', 'vendors', 'cashRegister', 'decisions'],
-  EXECUTIVE_COMITEE_MEMBER: ['today', 'close', 'association', 'periodSettings', 'avizier', 'penalties', 'funds', 'debtors', 'collectionRate', 'riskExposure', 'vendors', 'cashRegister', 'decisions', 'communications', 'polls', 'events', 'inventory', 'requests', 'notifications'],
+  CENSOR: ['today', 'close', 'association', 'periodSettings', 'avizier', 'penalties', 'penaltyLedger', 'funds', 'debtors', 'collectionRate', 'cashHistory', 'riskExposure', 'forecast', 'budget', 'vendors', 'cashRegister', 'clients', 'resolutions', 'decisions', 'roi', 'compliance', 'buildingGuide', 'usefulContacts', 'services', 'incidents', 'problems', 'changes'],
+  EXECUTIVE_COMITEE_MEMBER: ['today', 'close', 'association', 'periodSettings', 'avizier', 'penalties', 'penaltyLedger', 'funds', 'debtors', 'collectionRate', 'cashHistory', 'riskExposure', 'forecast', 'budget', 'vendors', 'cashRegister', 'clients', 'resolutions', 'decisions', 'roi', 'compliance', 'buildingGuide', 'usefulContacts', 'problems', 'changes', 'proposals', 'communications', 'polls', 'events', 'inventory', 'services', 'incidents', 'requests', 'notifications'],
 }
 function tabAllowedFor(key: CommunityAdminTabKey, viewerRole?: string): boolean {
   const allow = viewerRole ? OVERSIGHT_TABS[viewerRole] : undefined
@@ -92,6 +122,18 @@ function tabAllowedFor(key: CommunityAdminTabKey, viewerRole?: string): boolean 
 }
 function defaultTabFor(_viewerRole?: string): CommunityAdminTabKey {
   return 'today' // every role lands on a role-aware Today home
+}
+
+// Pages placed in the menu but not built yet: an empty card saying what they will hold.
+const SOON_TABS: Partial<Record<CommunityAdminTabKey, string>> = {
+  resolutions: 'legal.resolutionsSoon',
+  compliance: 'legal.complianceSoon',
+  roi: 'legal.roiSoon',
+  clients: 'ops.clientsSoon',
+  buildingGuide: 'community.buildingGuideSoon',
+  usefulContacts: 'community.usefulContactsSoon',
+  changes: 'ops.changesSoon',
+  proposals: 'community.proposalsSoon',
 }
 
 // Which per-community feature flag gates each tab (tabs without an entry are always available).
@@ -102,9 +144,11 @@ const FEATURE_BY_TAB: Partial<Record<CommunityAdminTabKey, string>> = {
   polls: 'polls',
   events: 'events',
   inventory: 'inventory',
+  services: 'services',
   requests: 'tickets',
+  incidents: 'tickets',
   notifications: 'notifications',
-  decisions: 'committee',
+  // decisions: always in the menu (Guvernanță); with `committee` off the page says how to turn it on
   intake: 'aiIntake',
 }
 function featureAllowsTab(key: CommunityAdminTabKey, features?: Record<string, boolean> | null): boolean {
@@ -158,6 +202,7 @@ export function CommunityAdminDashboard({
     window.history.pushState({ tab, depth }, '', urlFor(tab, extra))
     setHistDepth(depth)
     setActiveTab(tab)
+    if (isNarrow()) setNavCollapsed(true)
   }, [])
   const goBack = React.useCallback(() => { window.history.back() }, [])
 
@@ -185,7 +230,10 @@ export function CommunityAdminDashboard({
   const [metersConfig, setMetersConfig] = React.useState<any | null>(null)
   const [funds, setFunds] = React.useState<any[]>([])
   const [fundError, setFundError] = React.useState<string | null>(null)
-  const [navCollapsed, setNavCollapsed] = React.useState(false)
+  // Narrow screens start with the sidebar folded (it stacks above the page there) and fold it again
+  // after each pick, so the page is what you see.
+  const isNarrow = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 900px)').matches
+  const [navCollapsed, setNavCollapsed] = React.useState(isNarrow)
   const [dashboardData, setDashboardData] = React.useState<any | null>(null)
   const [dashboardLoading, setDashboardLoading] = React.useState(false)
   const [dashboardError, setDashboardError] = React.useState<string | null>(null)
@@ -202,60 +250,148 @@ export function CommunityAdminDashboard({
   const communityCode = activeCommunity?.code || forceCommunityId || ''
   const communityId = activeCommunity?.id || forceCommunityId || ''
 
-  const navGroupsAll: Array<{ label: string; items: Array<{ key: CommunityAdminTabKey; label: string }> }> = [
+  const navGroupsAll: NavGroup[] = [
     {
-      label: t('nav.home') || 'Acasă',
+      label: t('nav.home') || 'Acasă', section: 'home',
       items: [
         { key: 'today', label: t('tab.today') || 'Today' },
+        // shortcuts to the pages people open most; their home is under Operațiuni / Finanțe
+        { key: 'avizier', label: t('tab.avizier') || 'Avizier', alias: true },
+        { key: 'budget', label: t('nav.budgetShort') || 'Buget', alias: true },
+      ],
+    },
+    {
+      label: t('tab.association') || 'Informații asociație', section: 'ops', flat: true,
+      items: [
         { key: 'association', label: t('tab.association') || 'Informații asociație' },
       ],
     },
     {
-      label: t('nav.monthlyClose') || 'Închiderea lunii',
+      label: t('nav.monthlyClose') || 'Închiderea lunii', section: 'ops', parent: t('nav.processes') || 'Procese',
       items: [
         { key: 'close', label: t('tab.close') || 'Monthly close' },
         { key: 'periodSettings', label: t('tab.periodSettings') || 'Setări perioadă' },
         { key: 'avizier', label: t('tab.avizier') || 'Avizier' },
-        { key: 'meters', label: t('tab.meters') || 'Meters' },
         { key: 'expenses', label: t('tab.expenses') || 'Invoices & expenses' },
+        { key: 'penaltyLedger', label: t('tab.penaltyLedger') || 'Penalty check' },
         { key: 'intake', label: t('tab.intake') || 'AI intake' },
         { key: 'periodFocus', label: t('tab.periodFocus') || 'Period detail' },
       ],
     },
     {
-      label: t('nav.money') || 'Bani',
+      label: t('nav.budgetMgmt') || 'Management buget', section: 'ops', parent: t('nav.processes') || 'Procese', flat: true,
       items: [
-        { key: 'payments', label: t('tab.payments') || 'Payments' },
-        { key: 'debtors', label: t('tab.debtors') || 'Debtors' },
+        { key: 'budget', label: t('nav.budgetMgmt') || 'Management buget', alias: true },
+      ],
+    },
+    {
+      label: t('nav.technical') || 'Tehnic', section: 'ops',
+      items: [
+        { key: 'meters', label: t('tab.meters') || 'Meters' },
+        { key: 'inventory', label: t('tab.inventory') || 'Inventory' },
+      ],
+    },
+    {
+      // Managementul serviciilor (ITSM-style): requests, incidents, problems (root causes), changes
+      label: t('nav.serviceMgmt') || 'Managementul serviciilor', section: 'ops',
+      items: [
+        { key: 'services', label: t('tab.services') || 'Evaluare servicii' },
+        { key: 'requests', label: t('tab.requests') || 'Solicitări' },
+        { key: 'incidents', label: t('tab.incidents') || 'Incidente' },
+        { key: 'problems', label: t('tab.problems') || 'Probleme' },
+        { key: 'changes', label: t('tab.changes') || 'Schimbări' },
+      ],
+    },
+    {
+      label: t('tab.vendors') || 'Furnizori', section: 'ops', flat: true,
+      items: [
         { key: 'vendors', label: t('tab.vendors') || 'Furnizori' },
+      ],
+    },
+    {
+      label: t('tab.clients') || 'Clienți', section: 'ops', flat: true,
+      items: [
+        { key: 'clients', label: t('tab.clients') || 'Clienți' },
+      ],
+    },
+    {
+      // Trezorerie = cash: what came in / went out of the bank and the cash box
+      label: t('nav.treasury') || 'Trezorerie', section: 'finance',
+      items: [
         { key: 'cashRegister', label: t('tab.cashRegister') || 'Registru' },
-        { key: 'funds', label: t('tab.funds') || 'Funds' },
+        { key: 'cashHistory', label: t('tab.cashHistory') || 'Istoric încasări/plăți' },
+        { key: 'payments', label: t('tab.payments') || 'Plăți' },
         { key: 'collectionRate', label: t('tab.collectionRate') || 'Grad de colectare' },
+      ],
+    },
+    {
+      // Contabilitate = venituri / cheltuieli (accrual): receivables, payables, funds, corrections
+      label: t('nav.accounting') || 'Contabilitate', section: 'finance',
+      items: [
+        { key: 'debtors', label: t('tab.debtors') || 'Restanțieri' },
+        { key: 'funds', label: t('tab.funds') || 'Fonduri' },
         { key: 'corrections', label: t('tab.corrections') || 'Corecții' },
+        { key: 'forecast', label: t('tab.forecast') || 'Restanțe și prognoză' },
         { key: 'riskExposure', label: t('tab.riskExposure') || 'Risc de expunere' },
       ],
     },
     {
-      label: t('nav.community') || 'Comunitate',
+      label: t('nav.financial') || 'Financiar', section: 'finance',
       items: [
-        { key: 'decisions', label: t('tab.decisions') || 'Comitet executiv' },
-        { key: 'communications', label: t('tab.communications') || 'Communications' },
-        { key: 'polls', label: t('tab.polls') || 'Polls' },
-        { key: 'events', label: t('tab.events') || 'Events' },
-        { key: 'inventory', label: t('tab.inventory') || 'Inventory' },
-        { key: 'requests', label: t('tab.requests') || 'Solicitări' },
-        { key: 'notifications', label: t('tab.notifications') || 'Notifications' },
+        { key: 'budget', label: t('tab.budget') || 'Buget vs Forecast vs Actual' },
       ],
     },
     {
-      label: t('nav.admin') || 'Administrare',
+      label: t('nav.legal') || 'Juridic / Guvernanță', section: 'legal', flat: true,
+      items: [
+        { key: 'resolutions', label: t('nav.resolutionsAg') || 'Hotărâri (AG)' },
+        { key: 'decisions', label: t('nav.decisionsCex') || 'Decizii (CEX)' },
+      ],
+    },
+    {
+      label: t('tab.compliance') || 'Conformitate', section: 'legal',
+      items: [
+        { key: 'roi', label: t('nav.roi') || 'ROI' },
+        { key: 'compliance', label: t('nav.legalObligations') || 'Obligații legale' },
+      ],
+    },
+    {
+      label: t('nav.community') || 'Comunitate', section: 'community', flat: true,
+      items: [
+        { key: 'communications', label: t('nav.announcements') || 'Anunțuri' },
+        { key: 'events', label: t('nav.calendar') || 'Calendar' },
+        { key: 'polls', label: t('tab.polls') || 'Sondaje' },
+        { key: 'proposals', label: t('tab.proposals') || 'Propuneri' },
+      ],
+    },
+    {
+      label: t('nav.useful') || 'Utile', section: 'community',
+      items: [
+        { key: 'buildingGuide', label: t('tab.buildingGuide') || 'Ghidul clădirii' },
+        { key: 'usefulContacts', label: t('tab.usefulContacts') || 'Contacte utile' },
+      ],
+    },
+    {
+      label: t('nav.settings') || 'Setări', section: 'admin',
       items: [
         { key: 'governance', label: t('tab.governance') || 'Roluri & acces' },
         { key: 'users', label: t('tab.users') || 'Users' },
         { key: 'config', label: t('tab.config') || 'Config' },
+        { key: 'notifications', label: t('tab.notifications') || 'Notifications' },
       ],
     },
   ]
+
+  // Big menu categories: each leaf group above belongs to one; Acasă / Administrare have a single group.
+  const sectionLabels: Record<string, string> = {
+    home: t('nav.home') || 'Acasă',
+    ops: t('nav.operations') || 'Operațiuni',
+    finance: t('nav.finance') || 'Finanțe',
+    legal: t('nav.legal') || 'Juridic / Guvernanță',
+    community: t('nav.community') || 'Comunitate',
+    admin: t('nav.settings') || 'Setări',
+  }
+  for (const g of navGroupsAll) g.sectionLabel = sectionLabels[g.section ?? ''] ?? g.label
 
   // Oversight roles (cenzor / committee) get a read-focused subset of tabs.
   React.useEffect(() => {
@@ -429,26 +565,14 @@ export function CommunityAdminDashboard({
 
   if (!communityId) {
     return (
-      <div className="grid one" style={{ marginTop: 18 }}>
-        <div className="card">
-          <div className="empty">{selectedId ? t('common.loading') || 'Loading…' : t('communities.empty')}</div>
-        </div>
+      <div className="page-solo">
+        <div className="empty">{selectedId ? t('common.loading') || 'Loading…' : t('communities.empty')}</div>
       </div>
     )
   }
 
   return (
-    <div className="grid one" style={{ marginTop: 18 }}>
-      <div className="card">
-        <div className="stack">
-          <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-            <div>
-              <h3>{activeCommunity?.name || forceCommunityId || 'Community'} ({activeCommunity?.code || forceCommunityId || 'N/A'})</h3>
-            </div>
-          </div>
-
           <PeriodProvider communityId={communityId}>
-            <PeriodSelectorBar />
             <CommunityAdminContent
               communityId={communityId}
               communityCode={communityCode}
@@ -483,9 +607,6 @@ export function CommunityAdminDashboard({
               setMessage={setMessage}
             />
           </PeriodProvider>
-        </div>
-      </div>
-    </div>
   )
 }
 
@@ -498,7 +619,7 @@ type ContentProps = {
   setActiveTab: (tab: CommunityAdminTabKey) => void
   goBack: () => void
   histDepth: number
-  navGroups: Array<{ label: string; items: Array<{ key: CommunityAdminTabKey; label: string }> }>
+  navGroups: NavGroup[]
   viewerRole?: string
   readOnly: boolean
   features: Record<string, boolean> | null
@@ -691,70 +812,46 @@ function CommunityAdminContent({
   }, [api, communityId, refresh, loadStatusInfo, setMessage])
 
   return (
-    <div className="row" style={{ gap: 16, alignItems: 'flex-start', flexWrap: 'wrap' }}>
-      <div className="card soft" style={{ minWidth: navCollapsed ? 56 : 220, maxWidth: navCollapsed ? 56 : 260 }}>
-        <div className="stack" style={{ gap: 12 }}>
-          <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-            {!navCollapsed && (
-              <div className="muted" style={{ fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.5 }}>
-                {t('nav.menu') || 'Menu'}
-              </div>
+    <div className={`workspace${navCollapsed ? ' nav-collapsed' : ''}`}>
+      <aside className="sidebar" aria-label={t('nav.menu') || 'Menu'}>
+        <div className="sidebar-head">
+          <div className="sidebar-ident" style={{ minWidth: 0 }}>
+            <div className="sidebar-title">{activeCommunity?.name || communityCode}</div>
+            {activeCommunity?.code && activeCommunity.code !== activeCommunity.name && (
+              <div className="sidebar-sub">{activeCommunity.code}</div>
             )}
-            <button
-              className="btn ghost small"
-              type="button"
-              onClick={() => setNavCollapsed((v) => !v)}
-              title={navCollapsed ? 'Open menu' : 'Collapse menu'}
-            >
-              {navCollapsed ? '☰' : '×'}
-            </button>
           </div>
-          {!navCollapsed &&
-            navGroups.map((group) => (
-              <div key={group.label} className="stack" style={{ gap: 6 }}>
-                <div className="muted" style={{ fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.5 }}>
-                  {group.label}
-                </div>
-                <div className="stack" style={{ gap: 6 }}>
-                  {group.items.map((tab) => {
-                    const isActive = activeTab === tab.key
-                    return (
-                      <button
-                        key={tab.key}
-                        className="btn secondary"
-                        type="button"
-                        onClick={() => navigate(tab.key)}
-                        style={{
-                          justifyContent: 'flex-start',
-                          padding: '10px 12px',
-                          width: '100%',
-                          background: isActive ? 'rgba(43,212,213,0.15)' : undefined,
-                          borderColor: isActive ? 'rgba(43,212,213,0.5)' : undefined,
-                        }}
-                      >
-                        {tab.label}
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-            ))}
+          <button
+            className="sidebar-toggle"
+            type="button"
+            onClick={() => setNavCollapsed((v) => !v)}
+            title={navCollapsed ? t('nav.open') : t('nav.collapse')}
+            aria-label={navCollapsed ? t('nav.open') : t('nav.collapse')}
+            aria-expanded={!navCollapsed}
+          >
+            {navCollapsed ? '☰' : '‹'}
+          </button>
         </div>
-      </div>
+        {!navCollapsed && <SidebarNav navGroups={navGroups} activeTab={activeTab} navigate={navigate} />}
+      </aside>
 
-      <div style={{ flex: 1, minWidth: 280 }}>
+      <section className="page">
         {(() => {
-          const group = navGroups.find((g) => g.items.some((i) => i.key === activeTab))
+          const group = navGroups.find((g) => g.items.some((i) => i.key === activeTab && !i.alias))
+            ?? navGroups.find((g) => g.items.some((i) => i.key === activeTab))
           const item = group?.items.find((i) => i.key === activeTab)
           return (
-            <div className="row" style={{ gap: 10, alignItems: 'center', marginBottom: 12, flexWrap: 'wrap' }}>
-              {histDepth > 0 && (
-                <button className="btn ghost small" type="button" onClick={goBack}>← {t('common.back') || 'Back'}</button>
-              )}
-              <span className="muted" style={{ fontSize: 13 }}>
-                {group ? `${group.label} › ` : ''}
-                <strong>{item?.label ?? activeTab}</strong>
-              </span>
+            <div className="page-head">
+              <div style={{ minWidth: 0 }}>
+                <div className="row" style={{ gap: 8, marginBottom: 2 }}>
+                  {histDepth > 0 && (
+                    <button className="btn ghost small" type="button" onClick={goBack} style={{ marginLeft: -10 }}>‹ {t('common.back') || 'Back'}</button>
+                  )}
+                  {group && <div className="page-eyebrow" style={{ margin: 0 }}>{[group.sectionLabel, group.parent, group.flat ? null : group.label].filter((x, i, arr) => x && arr.indexOf(x) === i).join(' · ')}</div>}
+                </div>
+                <h1 className="page-title">{item?.label ?? activeTab}</h1>
+              </div>
+              <PeriodSelectorBar />
             </div>
           )
         })()}
@@ -777,10 +874,19 @@ function CommunityAdminContent({
           />
         )}
         {activeTab === 'penalties' && <PenaltyReviewPanel communityId={communityId} />}
+        {activeTab === 'penaltyLedger' && <PenaltyLedgerPanel communityId={communityId} />}
         {activeTab === 'debtors' && <DebtorsPanel communityId={communityId} />}
         {activeTab === 'collectionRate' && <CollectionRatePanel communityId={communityId} />}
+        {activeTab === 'cashHistory' && <CashHistoryPanel communityId={communityId} />}
         {activeTab === 'riskExposure' && <RiskPanel communityId={communityId} />}
-        {activeTab === 'decisions' && <CommitteeDecisionsPanel communityId={communityId} />}
+        {activeTab === 'forecast' && <ForecastPanel communityId={communityId} />}
+        {activeTab === 'budget' && <BudgetPanel communityId={communityId} />}
+        {activeTab === 'decisions' && (features?.committee === false ? (
+          <div className="card">
+            <h3 style={{ marginTop: 0 }}>{t('nav.decisionsCex')}</h3>
+            <p className="muted" style={{ margin: 0, fontSize: 16 }}>{t('legal.committeeOff')}</p>
+          </div>
+        ) : <CommitteeDecisionsPanel communityId={communityId} />)}
         {activeTab === 'corrections' && <CorrectionsPanel communityId={communityId} />}
         {activeTab === 'intake' && <IntakePanel communityId={communityId} />}
         {activeTab === 'governance' && <GovernancePanel communityId={communityId} features={features} />}
@@ -906,6 +1012,12 @@ function CommunityAdminContent({
           />
         )}
 
+        {SOON_TABS[activeTab] && (
+          <div className="card">
+            <h3 style={{ marginTop: 0 }}>{t(`tab.${activeTab}` as any)}</h3>
+            <p className="muted" style={{ margin: 0, fontSize: 16 }}>{t(SOON_TABS[activeTab] as any)}</p>
+          </div>
+        )}
         {activeTab === 'funds' && (
           <FundsTab
             funds={funds}
@@ -921,7 +1033,10 @@ function CommunityAdminContent({
           <CommunicationsTab communityId={communityId} unitGroups={configJson?.unitGroups || []} readOnly={readOnly} />
         )}
         {activeTab === 'inventory' && <InventoryTab communityId={communityId} readOnly={readOnly} />}
+        {activeTab === 'services' && <ServicesTab communityId={communityId} communityName={activeCommunity?.name} readOnly={readOnly} />}
         {activeTab === 'requests' && <RequestsTab communityId={communityId} readOnly={readOnly} />}
+        {activeTab === 'incidents' && <IncidentsTab communityId={communityId} readOnly={readOnly} />}
+        {activeTab === 'problems' && <ProblemsTab communityId={communityId} readOnly={readOnly} />}
         {activeTab === 'notifications' && <NotificationsTab readOnly={readOnly} />}
         {activeTab === 'payments' && (() => {
           // Deep-link from the Dashboard's "De plată" widgets (?period=<code>&filter=current|paid)
@@ -998,7 +1113,88 @@ function CommunityAdminContent({
         )}
 
         {message && <div className="badge negative">{message}</div>}
-      </div>
+      </section>
     </div>
+  )
+}
+
+// Sidebar: big categories (Acasă, Operațiuni, Finanțe, Administrare), each folding open on click; a
+// category with several groups (Finanțe → Trezorerie / Contabilitate / Financiar) folds those too.
+// Everything starts collapsed; what the user opens is remembered per browser. A collapsed header
+// that holds the current page is marked, so you always know where you are.
+const NAV_OPEN_KEY = 'vx-nav-open'
+function SidebarNav({ navGroups, activeTab, navigate }: {
+  navGroups: NavGroup[]
+  activeTab: CommunityAdminTabKey
+  navigate: (tab: CommunityAdminTabKey) => void
+}) {
+  const [open, setOpen] = React.useState<Record<string, boolean>>(() => {
+    try { return JSON.parse(localStorage.getItem(NAV_OPEN_KEY) || '{}') || {} } catch { return {} }
+  })
+  const toggle = (k: string) => setOpen((o) => {
+    const n = { ...o, [k]: !o[k] }
+    try { localStorage.setItem(NAV_OPEN_KEY, JSON.stringify(n)) } catch { /* private mode */ }
+    return n
+  })
+  const sections: Array<{ key: string; label: string; groups: typeof navGroups }> = []
+  for (const g of navGroups) {
+    const k = g.section ?? g.label
+    let sec = sections.find((x) => x.key === k)
+    if (!sec) { sec = { key: k, label: g.sectionLabel ?? g.label, groups: [] }; sections.push(sec) }
+    sec.groups.push(g)
+  }
+  const order = ['home', 'ops', 'finance', 'legal', 'community', 'admin']
+  sections.sort((a, b) => (order.indexOf(a.key) + 1 || 99) - (order.indexOf(b.key) + 1 || 99))
+  const has = (gs: typeof navGroups) => gs.some((g) => g.items.some((i) => i.key === activeTab))
+  const head = (k: string, label: string, here: boolean, sub?: boolean) => (
+    <button type="button" className={`sidebar-fold${sub ? ' sub' : ''}${here && !open[k] ? ' here' : ''}`} aria-expanded={!!open[k]} onClick={() => toggle(k)}>
+      <span>{label}</span>
+      <span className="sidebar-chevron" aria-hidden>{open[k] ? '⌄' : '›'}</span>
+    </button>
+  )
+  const items = (g: (typeof navGroups)[number]) => g.items.map((tab) => (
+    <button key={tab.key} className={`sidebar-item${activeTab === tab.key ? ' active' : ''}`} type="button"
+      aria-current={activeTab === tab.key ? 'page' : undefined} onClick={() => navigate(tab.key)}>
+      {tab.label}
+    </button>
+  ))
+  // groups of one level: a `flat` group shows its items; a group with a `parent` folds under that parent
+  const leaf = (prefix: string, g: (typeof navGroups)[number]) => {
+    const k = `${prefix}/${g.label}`
+    if (g.flat) return <div key={k} className="sidebar-flat">{items(g)}</div>
+    return (
+      <div key={k} className="sidebar-subgroup">
+        {head(k, g.label, has([g]), true)}
+        {open[k] && items(g)}
+      </div>
+    )
+  }
+  const tree = (prefix: string, gs: typeof navGroups) => {
+    const out: React.ReactNode[] = []
+    const seen = new Set<string>()
+    for (const g of gs) {
+      if (!g.parent) { out.push(leaf(prefix, g)); continue }
+      if (seen.has(g.parent)) continue
+      seen.add(g.parent)
+      const kids = gs.filter((x) => x.parent === g.parent)
+      const k = `${prefix}/${g.parent}`
+      out.push(
+        <div key={k} className="sidebar-subgroup">
+          {head(k, g.parent, has(kids), true)}
+          {open[k] && <div className="sidebar-nested">{kids.map((x) => leaf(k, x))}</div>}
+        </div>,
+      )
+    }
+    return out
+  }
+  return (
+    <>
+      {sections.map((sec) => (
+        <nav key={sec.key} className="sidebar-group" aria-label={sec.label}>
+          {head(sec.key, sec.label, has(sec.groups))}
+          {open[sec.key] && (sec.groups.length === 1 && !sec.groups[0].parent ? items(sec.groups[0]) : tree(sec.key, sec.groups))}
+        </nav>
+      ))}
+    </>
   )
 }

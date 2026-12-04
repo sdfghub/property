@@ -255,7 +255,7 @@ export function RecordReceiptModal({
                     <span className="muted">{t('receipt.selectedAvailable', 'Disponibil selectat')}</span>
                     <span style={{ fontVariantNumeric: 'tabular-nums' }}>{money(selectedAvailable, currency)}</span>
                   </div>
-                  <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
+                  <div className="muted" style={{ fontSize: 15, marginTop: 4 }}>
                     {t('receipt.selectHint', 'Suma se distribuie FIFO pe taxele bifate; surplusul devine avans.')}
                   </div>
                 </div>
@@ -299,7 +299,7 @@ export function RecordReceiptModal({
             <div className="card soft">
               <div className="muted" style={{ marginBottom: 4 }}>{t('receipt.willSettle', 'Se vor stinge')}:</div>
               {preview.length ? (
-                <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13 }}>
+                <ul style={{ margin: 0, paddingLeft: 18, fontSize: 16 }}>
                   {preview.map((p, i) => (
                     <li key={i} style={{ fontVariantNumeric: 'tabular-nums' }}>
                       {chargeLabel(p)}: {money(p.settled, currency)}

@@ -113,7 +113,7 @@ export function UnitAttributesTable({ communityId, periodCode, editable = false,
     } catch (e: any) { setError(e?.message || 'Failed') } finally { setBusy(false) }
   }
 
-  if (!data) return <div className="muted" style={{ fontSize: 12 }}>{error || t('common.loading', 'Loading…')}</div>
+  if (!data) return <div className="muted" style={{ fontSize: 15 }}>{error || t('common.loading', 'Loading…')}</div>
 
   return (
     <div className="stack" style={{ gap: 8, width: '100%' }}>
@@ -121,7 +121,7 @@ export function UnitAttributesTable({ communityId, periodCode, editable = false,
       {field && (
         <div className="stack" style={{ gap: 8, alignItems: 'center' }}>
           <div className="row" style={{ justifyContent: 'center', gap: 6, alignItems: 'baseline' }}>
-            <span className="muted" style={{ fontSize: 13 }}>{t('unitAttr.total', 'Total')}:</span>
+            <span className="muted" style={{ fontSize: 16 }}>{t('unitAttr.total', 'Total')}:</span>
             <strong style={{ fontSize: 20 }}>{field === 'residents' ? totalResidents : totalSqm.toFixed(3)}</strong>
           </div>
           {canEdit && (
@@ -132,7 +132,7 @@ export function UnitAttributesTable({ communityId, periodCode, editable = false,
         </div>
       )}
       <div style={{ overflowX: 'auto', maxHeight: 360, overflowY: 'auto' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, fontVariantNumeric: 'tabular-nums' }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 16, fontVariantNumeric: 'tabular-nums' }}>
           <thead>
             <tr style={{ textAlign: 'left', color: 'var(--muted,#666)' }}>
               <th style={{ padding: '3px 6px' }}>{t('unitAttr.unit', 'Unitate')}</th>
@@ -178,23 +178,23 @@ export function UnitAttributesTable({ communityId, periodCode, editable = false,
           <div className="row" style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
             <button type="button" className="btn primary small" disabled={busy} onClick={save}>{t('common.save', 'Salvează')}</button>
             {msg && <span className="badge positive">{msg}</span>}
-            <span className="muted" style={{ fontSize: 11 }}>{t('unitAttr.note', 'Se aplică la recalcularea alocării.')}</span>
+            <span className="muted" style={{ fontSize: 14 }}>{t('unitAttr.note', 'Se aplică la recalcularea alocării.')}</span>
           </div>
           {lastChanges && (
             lastChanges.length ? (
-              <div className="stack" style={{ gap: 2, fontSize: 12, textAlign: 'left' }}>
+              <div className="stack" style={{ gap: 2, fontSize: 15, textAlign: 'left' }}>
                 <span className="muted">{t('unitAttr.changesSummary', 'Modificări')}:</span>
                 {lastChanges.map((c, i) => (
                   <div key={i}>{c.label}: {c.from} → <strong>{c.to}</strong></div>
                 ))}
               </div>
             ) : (
-              <div className="muted" style={{ fontSize: 12 }}>{t('unitAttr.noChanges', 'Nicio modificare — valorile anterioare au fost confirmate.')}</div>
+              <div className="muted" style={{ fontSize: 15 }}>{t('unitAttr.noChanges', 'Nicio modificare — valorile anterioare au fost confirmate.')}</div>
             )
           )}
         </div>
       ) : (
-        <div className="muted" style={{ fontSize: 11 }}>{t('unitAttr.readonly', 'Valorile aplicate pentru această perioadă (doar vizualizare).')}</div>
+        <div className="muted" style={{ fontSize: 14 }}>{t('unitAttr.readonly', 'Valorile aplicate pentru această perioadă (doar vizualizare).')}</div>
       )}
     </div>
   )

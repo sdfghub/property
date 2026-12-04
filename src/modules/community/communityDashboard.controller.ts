@@ -38,6 +38,11 @@ export class CommunityDashboardController {
       .sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
     const incidents = activeIncidents.slice(0, 4)
     const incidentsTotal = activeIncidents.length
+    const activeProblems = (ticketList || [])
+      .filter((ticket: any) => ticket.type === 'PROBLEM' && activeStatuses.has(ticket.status))
+      .sort((a: any, b: any) => new Date(b.openedAt ?? b.createdAt).getTime() - new Date(a.openedAt ?? a.createdAt).getTime())
+    const problems = activeProblems.slice(0, 4)
+    const problemsTotal = activeProblems.length
     const activeRequests = (ticketList || [])
       .filter((ticket: any) => ticket.type === 'REQUEST' && activeStatuses.has(ticket.status))
       .sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
@@ -64,6 +69,8 @@ export class CommunityDashboardController {
       tasks,
       incidents,
       incidentsTotal,
+      problems,
+      problemsTotal,
       requests,
       requestsTotal,
       upcomingEvents,

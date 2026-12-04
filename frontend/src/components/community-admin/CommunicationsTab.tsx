@@ -249,7 +249,7 @@ export function CommunicationsTab({ communityId, unitGroups, readOnly = false }:
                     <div className="muted" style={{ marginTop: 4 }}>
                       {item.body}
                     </div>
-                    <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>
+                    <div className="muted" style={{ fontSize: 15, marginTop: 6 }}>
                       {(item.startsAt || item.endsAt) && (
                         <span>
                           {item.startsAt ? new Date(item.startsAt).toLocaleString() : '—'} →{' '}

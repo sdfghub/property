@@ -93,7 +93,7 @@ export function PushPrompt({ variant = 'card' }: { variant?: 'card' | 'menu' }) 
         <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
             <div style={{ fontWeight: 600 }}>{t('push.ready.title')}</div>
-            <div className="muted" style={{ fontSize: 12 }}>{t('push.ready.body')}</div>
+            <div className="muted" style={{ fontSize: 15 }}>{t('push.ready.body')}</div>
           </div>
           <div className="row" style={{ gap: 8 }}>
             <button className="btn secondary" type="button" onClick={disablePush} disabled={disabling}>
@@ -141,7 +141,7 @@ export function PushPrompt({ variant = 'card' }: { variant?: 'card' | 'menu' }) 
           <div style={{ fontWeight: 600 }}>
             {permission === 'denied' ? t('push.denied.title') : t('push.enable.title')}
           </div>
-          <div className="muted" style={{ fontSize: 12 }}>
+          <div className="muted" style={{ fontSize: 15 }}>
             {permission === 'denied' ? t('push.denied.body') : t('push.enable.body')}
           </div>
         </div>

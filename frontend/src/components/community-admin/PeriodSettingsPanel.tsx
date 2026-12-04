@@ -81,7 +81,7 @@ export function PeriodSettingsPanel({ communityId, readOnly }: { communityId: st
   return (
     <div className="card" style={{ marginTop: 12 }}>
       <h4 style={{ marginTop: 0 }}>{t('periodSettings.title', 'Setări perioadă')}</h4>
-      <div className="muted" style={{ fontSize: 12, marginBottom: 8 }}>
+      <div className="muted" style={{ fontSize: 15, marginBottom: 8 }}>
         {t('periodSettings.hint', 'Scadența, zilele de grație și rata penalizărilor per fond, pentru perioada selectată.')}
       </div>
       {error && <div className="badge negative">{error}</div>}
@@ -95,7 +95,7 @@ export function PeriodSettingsPanel({ communityId, readOnly }: { communityId: st
 
       {!s ? <div className="empty">{t('common.loading', 'Loading…')}</div> : (
         <div className="stack" style={{ gap: 12 }}>
-          <div className="muted" style={{ fontSize: 12 }}>
+          <div className="muted" style={{ fontSize: 15 }}>
             {t('periodSettings.status', 'Stare')}: <strong>{s.period.status}</strong>
             {' · '}{t('periodSettings.window', 'Interval')}: {fmtDate(s.period.startDate)} – {fmtDate(s.period.endDate)}
             {s.period.closedAt ? <> {' · '}{t('periodSettings.closedAt', 'Închis')}: {fmtDate(s.period.closedAt)}</> : null}
@@ -105,7 +105,7 @@ export function PeriodSettingsPanel({ communityId, readOnly }: { communityId: st
             <div className="stack" style={{ gap: 2 }}>
               <label className="label">{t('periodSettings.afisareDate', 'Data afișare')}</label>
               <input type="date" value={afisareDate} disabled={!editable} onChange={(e) => setAfisareDate(e.target.value)} />
-              <span className="muted" style={{ fontSize: 11 }}>{t('periodSettings.afisareHint', 'data publicării avizierului')}</span>
+              <span className="muted" style={{ fontSize: 14 }}>{t('periodSettings.afisareHint', 'data publicării avizierului')}</span>
             </div>
             <div className="stack" style={{ gap: 2 }}>
               <label className="label">{t('periodSettings.dueDate', 'Scadență')}</label>
@@ -114,33 +114,33 @@ export function PeriodSettingsPanel({ communityId, readOnly }: { communityId: st
             <div className="stack" style={{ gap: 2 }}>
               <label className="label">{t('periodSettings.grace', 'Zile de grație')}</label>
               <input type="number" min={0} max={365} value={graceDays} disabled={!editable} onChange={(e) => setGraceDays(e.target.value)} style={{ width: 100 }} />
-              <span className="muted" style={{ fontSize: 11 }}>{t('periodSettings.graceHint', 'valabil pentru toată asociația')}</span>
+              <span className="muted" style={{ fontSize: 14 }}>{t('periodSettings.graceHint', 'valabil pentru toată asociația')}</span>
             </div>
           </div>
 
           <div className="stack" style={{ gap: 4 }}>
             <label className="label">{t('periodSettings.rates', 'Rate penalizări pe fond (%/zi)')}</label>
             {s.penaltyFunds.length === 0 && (
-              <span className="muted" style={{ fontSize: 12 }}>{t('periodSettings.noFunds', 'Niciun fond cu penalizări configurate.')}</span>
+              <span className="muted" style={{ fontSize: 15 }}>{t('periodSettings.noFunds', 'Niciun fond cu penalizări configurate.')}</span>
             )}
             {s.penaltyFunds.map((f) => {
               const rateEditable = editable && !f.stamped
               return (
                 <div key={f.code} className="row" style={{ justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: '4px 8px', border: '1px solid var(--border,#eee)', borderRadius: 6 }}>
-                  <span>{f.name} <span className="muted" style={{ fontSize: 11 }}>({f.code})</span></span>
+                  <span>{f.name} <span className="muted" style={{ fontSize: 14 }}>({f.code})</span></span>
                   <span className="row" style={{ gap: 6, alignItems: 'center' }}>
                     {rateEditable ? (
                       <input type="number" step="0.001" min={0} max={100} value={rates[f.code] ?? ''} onChange={(e) => setRates((r) => ({ ...r, [f.code]: e.target.value }))} style={{ width: 100 }} />
                     ) : (
-                      <span>{Number(f.ratePerDayPct)}{f.stamped ? <span className="muted" style={{ fontSize: 11 }}> ({t('periodSettings.stamped', 'aplicat la închidere')})</span> : null}</span>
+                      <span>{Number(f.ratePerDayPct)}{f.stamped ? <span className="muted" style={{ fontSize: 14 }}> ({t('periodSettings.stamped', 'aplicat la închidere')})</span> : null}</span>
                     )}
-                    <span className="muted" style={{ fontSize: 11 }}>%/zi → {f.penaltyFundCode}</span>
+                    <span className="muted" style={{ fontSize: 14 }}>%/zi → {f.penaltyFundCode}</span>
                   </span>
                 </div>
               )
             })}
             {editable && s.penaltyFunds.some((f) => !f.stamped) && (
-              <span className="muted" style={{ fontSize: 11 }}>{t('periodSettings.rateNote', 'Rata curentă a fondului; se aplică la închiderea perioadei.')}</span>
+              <span className="muted" style={{ fontSize: 14 }}>{t('periodSettings.rateNote', 'Rata curentă a fondului; se aplică la închiderea perioadei.')}</span>
             )}
           </div>
 
@@ -150,7 +150,7 @@ export function PeriodSettingsPanel({ communityId, readOnly }: { communityId: st
           </div>
 
           {!editable && (
-            <div className="muted" style={{ fontSize: 12 }}>
+            <div className="muted" style={{ fontSize: 15 }}>
               {readOnly
                 ? t('periodSettings.readOnlyRole', 'Vizualizare — doar administratorul poate modifica.')
                 : t('periodSettings.closed', 'Perioadă închisă — setările sunt doar pentru vizualizare.')}

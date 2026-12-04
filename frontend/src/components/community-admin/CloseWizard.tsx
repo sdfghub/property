@@ -174,6 +174,9 @@ export function CloseWizard({ communityId, onNavigate, readOnly = false }: Props
           <button className="btn secondary" onClick={() => onNavigate('expenses')}>
             {billsDone ? t('common.review', undefined, 'Review') : t('close.record', undefined, 'Record invoices')}
           </button>
+          <button className="btn link small" style={{ marginTop: 10 }} onClick={() => onNavigate('penaltyLedger')}>
+            {t('close.wizard.optionalPenaltyLedger', undefined, 'Quick check: penalty ledger per unit')}
+          </button>
         </StepBody>
       )}
 
@@ -191,7 +194,7 @@ export function CloseWizard({ communityId, onNavigate, readOnly = false }: Props
                 </button>
               </div>
               <div className="row" style={{ gap: 8, alignItems: 'center' }}>
-                <span className="muted" style={{ fontSize: 12 }}>{t('close.waterMethod', undefined, 'Cold water allocation')}:</span>
+                <span className="muted" style={{ fontSize: 15 }}>{t('close.waterMethod', undefined, 'Cold water allocation')}:</span>
                 <select className="input" value={waterMethod} disabled={busy === 'water' || st !== 'OPEN'} style={{ width: 240 }}
                   onChange={(e) => { const v = e.target.value as 'PROPORTIONAL' | 'APA_DIF'; setWaterMethod(v); act('water', () => post('settings', { waterDifferenceMethod: v })) }}>
                   {(meta?.waterMethods ?? []).map((m) => <option key={m.key} value={m.key}>{m.hint || m.label}</option>)}
@@ -237,7 +240,7 @@ export function CloseWizard({ communityId, onNavigate, readOnly = false }: Props
       )}
 
       {blockerFor(stepKey) && (
-        <div className="muted" style={{ fontSize: 12, textAlign: 'center', marginTop: 12, color: 'var(--negative, #c62828)' }}>
+        <div className="muted" style={{ fontSize: 15, textAlign: 'center', marginTop: 12, color: 'var(--negative, #c62828)' }}>
           {blockerFor(stepKey)}
         </div>
       )}
@@ -270,7 +273,7 @@ function WizardShell({ title, progress, children }: { title: string; progress?: 
 function StepBody({ desc, children }: { desc?: string; children: React.ReactNode }) {
   return (
     <div className="stack" style={{ gap: 16, alignItems: 'center', width: '100%' }}>
-      {desc ? <div className="muted" style={{ fontSize: 14 }}>{desc}</div> : null}
+      {desc ? <div className="muted" style={{ fontSize: 17 }}>{desc}</div> : null}
       {children}
     </div>
   )
@@ -291,7 +294,7 @@ function ProgressRail({ steps, current, done, onJump, t }: {
           }}
         />
       ))}
-      <span className="muted" style={{ fontSize: 12, marginLeft: 6 }}>
+      <span className="muted" style={{ fontSize: 15, marginLeft: 6 }}>
         {t('close.wizard.stepLabel', { n: current + 1, total: steps.length }, `Step ${current + 1} of ${steps.length}`)}
       </span>
     </div>

@@ -113,7 +113,7 @@ export function PeriodAdmin({ communityId, communityCode, onGoMeters, onGoExpens
   const renderAllocations = () => {
     if (!summary?.allocations?.length) return <div className="muted">{t('card.period.noActive')}</div>
     return (
-      <table className="table" style={{ width: '100%', fontSize: 13 }}>
+      <table className="table" style={{ width: '100%', fontSize: 16 }}>
         <thead>
           <tr>
             <th style={{ textAlign: 'left' }}>{t('card.period.expenses')}</th>
@@ -145,16 +145,16 @@ export function PeriodAdmin({ communityId, communityCode, onGoMeters, onGoExpens
         {summary.statements.map((s: any) => (
           <div key={s.currency} className="card soft" style={{ minWidth: 180 }}>
             <div className="muted">{s.currency}</div>
-            <div style={{ fontSize: 13 }}>
+            <div style={{ fontSize: 16 }}>
               {t('card.financials.charges')}: {Number(s.charges).toFixed(2)}
             </div>
-            <div style={{ fontSize: 13 }}>
+            <div style={{ fontSize: 16 }}>
               {t('card.financials.payments')}: {Number(s.payments).toFixed(2)}
             </div>
-            <div style={{ fontSize: 13 }}>
+            <div style={{ fontSize: 16 }}>
               {t('card.financials.dueStart', 'Opening balance')}: {Number(s.due_start ?? 0).toFixed(2)}
             </div>
-            <div style={{ fontSize: 13, fontWeight: 600 }}>
+            <div style={{ fontSize: 16, fontWeight: 600 }}>
               {t('card.financials.balance')}: {Number(s.balance).toFixed(2)}
             </div>
           </div>

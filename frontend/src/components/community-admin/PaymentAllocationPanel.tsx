@@ -59,7 +59,7 @@ export function PaymentAllocationPanel({ communityId }: { communityId: string })
   return (
     <div className="card" style={{ marginTop: 12 }}>
       <h4 style={{ marginTop: 0 }}>{t('alloc.title', 'Repartizarea încasărilor pe datorii')}</h4>
-      <div className="muted" style={{ fontSize: 12, marginBottom: 8 }}>
+      <div className="muted" style={{ fontSize: 15, marginBottom: 8 }}>
         {t('alloc.hint', 'Cum se distribuie automat o încasare între taxele restante ale unui proprietar (când nu se aleg taxe manual).')}
       </div>
       {error && <div className="badge negative">{error}</div>}
@@ -71,7 +71,7 @@ export function PaymentAllocationPanel({ communityId }: { communityId: string })
                 <input type="radio" name="alloc-strategy" checked={strategy === s.key} onChange={() => setStrategy(s.key)} style={{ marginTop: 3 }} />
                 <div className="stack" style={{ gap: 0 }}>
                   <span>{s.label}</span>
-                  <span className="muted" style={{ fontSize: 11 }}>{s.hint}</span>
+                  <span className="muted" style={{ fontSize: 14 }}>{s.hint}</span>
                 </div>
               </label>
             ))}
@@ -82,7 +82,7 @@ export function PaymentAllocationPanel({ communityId }: { communityId: string })
               <label className="label">{t('alloc.fundOrder', 'Ordinea fondurilor (primul = stins întâi)')}</label>
               {order.map((code, i) => (
                 <div key={code} className="row" style={{ justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: '4px 8px', border: '1px solid var(--border,#eee)', borderRadius: 6 }}>
-                  <span><span className="muted" style={{ marginRight: 6 }}>{i + 1}.</span>{fundName(code)} <span className="muted" style={{ fontSize: 11 }}>({code})</span></span>
+                  <span><span className="muted" style={{ marginRight: 6 }}>{i + 1}.</span>{fundName(code)} <span className="muted" style={{ fontSize: 14 }}>({code})</span></span>
                   <span className="row" style={{ gap: 4 }}>
                     <button type="button" className="btn small ghost" disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
                     <button type="button" className="btn small ghost" disabled={i === order.length - 1} onClick={() => move(i, 1)}>↓</button>

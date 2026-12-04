@@ -38,6 +38,11 @@ type FundAllocation = {
   split?: string | null
   penaltyPerDayPct?: number | null
   penaltyFundCode?: string | null
+  // Date-anchored schedule the penalty engine actually resolves each debt's rate from (see
+  // PenaltyLedgerService#advance / penalty-rate.ts's rateForDate) — each entry's rate applies from
+  // its own `from` date up to (not including) the next entry's, the last one open-ended. When
+  // present this is the source of truth; `penaltyPerDayPct` above is just its current/fallback rate.
+  penaltyRateHistory?: Array<{ from: string; ratePerDayPct: number; note?: string }> | null
   altName?: string | null
   shortName?: string | null
   abbrev?: string | null
@@ -114,7 +119,7 @@ const emptyInfo = (name: string): AssociationInfo => ({
   roiPolicy: { description: null, tiers: [] }, serviceConfig: { domains: [] }, fundConfig: { order: [] }, vendorConfig: { order: [] },
 })
 const RISK_DOT_COLOR: Record<RoiTier['tone'], string> = {
-  positive: 'var(--accent-2, #34c759)', warning: '#e6b800', orange: '#e67e22', negative: 'var(--danger, #d32f2f)',
+  positive: 'var(--accent-2, #22a06b)', warning: '#e6b800', orange: '#e67e22', negative: 'var(--danger, #d32f2f)',
 }
 
 // Read-only "how it's computed" detail for a real service — its AllocationRule (the community-
@@ -124,7 +129,7 @@ function ServiceComputationDetail({ e, meta, t }: { e: CatalogExpenseType; meta:
   const generic = labelOf(meta?.allocationMethods, e.rule.method)
   const specific = e.rule.name && e.rule.name !== generic ? e.rule.name : null
   return (
-    <div className="stack" style={{ gap: 3, padding: '2px 16px 12px 16px', fontSize: 12.5 }}>
+    <div className="stack" style={{ gap: 3, padding: '2px 16px 12px 16px', fontSize: 15 }}>
       <div>
         <span className="muted">{t('assocInfo.serviceMethod', 'Metodă de calcul')}: </span>
         {specific ?? generic}
@@ -139,7 +144,7 @@ function ServiceComputationDetail({ e, meta, t }: { e: CatalogExpenseType; meta:
           {e.splitSteps.map((s) => (
             <div key={s.id} style={{ paddingLeft: 10, borderLeft: '2px solid var(--border)' }}>
               <div style={{ fontWeight: 600 }}>{s.name}</div>
-              {s.formula && <div className="muted" style={{ fontSize: 12 }}>{s.formula}</div>}
+              {s.formula && <div className="muted" style={{ fontSize: 15 }}>{s.formula}</div>}
             </div>
           ))}
         </div>
@@ -156,7 +161,7 @@ function SyntheticComputationDetail({ s, catalog, t, lang }: { s: CatalogSynthet
   const fmt = (v: number | null) => v == null ? '—' : v.toLocaleString(lang === 'ro' ? 'ro-RO' : 'en-US', { maximumFractionDigits: 3 })
   const r = s.reading
   return (
-    <div className="stack" style={{ gap: 3, padding: '2px 16px 12px 16px', fontSize: 12.5 }}>
+    <div className="stack" style={{ gap: 3, padding: '2px 16px 12px 16px', fontSize: 15 }}>
       <div>{s.formula || t('assocInfo.serviceDiffExplain', 'Diferența dintre contorul general al asociației și suma contoarelor individuale, redistribuită proporțional cu consumul propriu al fiecărei unități.')}</div>
       {names.length > 0 && (
         <div><span className="muted">{t('assocInfo.serviceDiffContributors', 'Include diferența de la')}: </span>{names.join(', ')}</div>
@@ -183,8 +188,21 @@ function FundConfigDetail({ f, funds, currency, t }: { f: FundRow; funds: FundRo
     : null
   const penaltyFund = a.penaltyFundCode ? funds.find((x) => x.code === a.penaltyFundCode) : null
   const totalTarget = f.totalTarget != null ? Number(f.totalTarget) : null
+  const fmtRateDate = (iso: string) => new Date(iso).toLocaleDateString('ro-RO')
+  const fmtPct = (pct: number) => pct.toLocaleString('ro-RO', { maximumFractionDigits: 2 }) + '%'
+  // One row per era: each entry's rate runs from its own date up to (not including) the next
+  // entry's — the same schedule PenaltyLedgerService#advance resolves every unit's penalty from
+  // (see penalty-rate.ts's rateForDate), so this is never out of sync with what's actually charged.
+  const rateHistory = (a.penaltyRateHistory ?? [])
+    .slice()
+    .sort((x, y) => x.from.localeCompare(y.from))
+    .map((entry, i, arr) => {
+      const next = arr[i + 1]
+      const until = next ? new Date(new Date(next.from).getTime() - 24 * 60 * 60 * 1000) : null
+      return { from: entry.from, rate: entry.ratePerDayPct, until, note: entry.note }
+    })
   return (
-    <div className="stack" style={{ gap: 3, padding: '2px 16px 12px 16px', fontSize: 12.5 }}>
+    <div className="stack" style={{ gap: 3, padding: '2px 16px 12px 16px', fontSize: 15 }}>
       {f.description && <div>{f.description}</div>}
       {totalTarget != null && (
         <div><span className="muted">{t('assocInfo.fundTarget', 'Țintă')}: </span>{totalTarget.toLocaleString()} {currency}</div>
@@ -201,8 +219,30 @@ function FundConfigDetail({ f, funds, currency, t }: { f: FundRow; funds: FundRo
       {!!a.penaltyPerDayPct && (
         <div>
           <span className="muted">{t('assocInfo.fundPenaltyRate', 'Penalizare întârziere')}: </span>
-          {t('assocInfo.fundPenaltyPerDay', '{pct}/zi întârziere').replace('{pct}', `${(a.penaltyPerDayPct * 100).toLocaleString()}%`)}
+          {/* penaltyPerDayPct is already a percent value (0.2 means "0.2%/day" — see
+              PenaltyLedgerService#penalFunds, which divides this same field by 100 to get the
+              fraction it actually multiplies into the accrual math), not a fraction — multiplying
+              by 100 here was a display-only bug showing 0.2%/day as a wildly wrong 20%/day. */}
+          {t('assocInfo.fundPenaltyPerDay', '{pct}/zi întârziere').replace('{pct}', `${a.penaltyPerDayPct.toLocaleString()}%`)}
           {penaltyFund && <span className="muted"> · {t('assocInfo.fundPenaltyFund', 'se încasează în')} {penaltyFund.name || penaltyFund.code}</span>}
+        </div>
+      )}
+      {rateHistory.length > 0 && (
+        <div>
+          <span className="muted">{t('assocInfo.fundPenaltyHistory', 'Istoric rată penalizare')}: </span>
+          <span className="muted" style={{ fontSize: 14 }}>{t('assocInfo.fundPenaltyHistoryHint', '(se aplică la fel pentru toate unitățile)')}</span>
+          <ul style={{ margin: '2px 0 0', paddingLeft: 18 }}>
+            {rateHistory.map((r, i) => (
+              <li key={i}>
+                {r.until
+                  ? `${fmtRateDate(r.from)} – ${fmtRateDate(r.until.toISOString())}`
+                  : `${t('assocInfo.fundPenaltyHistoryFrom', 'de la')} ${fmtRateDate(r.from)}${i === rateHistory.length - 1 ? ` (${t('assocInfo.fundPenaltyHistoryCurrent', 'curent')})` : ''}`
+                }
+                {': '}<strong>{fmtPct(r.rate)}</strong>{t('assocInfo.fundPenaltyHistoryPerDay', '/zi')}
+                {r.note && <div className="muted" style={{ fontSize: 14, fontStyle: 'italic' }}>{r.note}</div>}
+              </li>
+            ))}
+          </ul>
         </div>
       )}
       {a.eur && (
@@ -252,7 +292,7 @@ const badgeSquare: React.CSSProperties = {
 const fieldCard: React.CSSProperties = {
   border: '1px solid var(--border)', borderRadius: 14, padding: '14px 16px', background: 'var(--panel)',
 }
-const rowLabel: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 10, fontWeight: 600, fontSize: 14.5 }
+const rowLabel: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 10, fontWeight: 600, fontSize: 17 }
 
 export function AssociationInfoPanel({ communityId, communityCode, readOnly = false }: { communityId: string; communityCode?: string; readOnly?: boolean }) {
   const { api } = useAuth()
@@ -435,7 +475,7 @@ export function AssociationInfoPanel({ communityId, communityCode, readOnly = fa
         </div>
         <h2 style={{ margin: '4px 0 0', fontSize: 20, fontWeight: 700 }}>{d.name}</h2>
         {d.address && (
-          <div className="muted row" style={{ gap: 5, alignItems: 'center', fontSize: 13.5 }}>
+          <div className="muted row" style={{ gap: 5, alignItems: 'center', fontSize: 16 }}>
             <IconPin /> {d.address}
           </div>
         )}
@@ -446,8 +486,8 @@ export function AssociationInfoPanel({ communityId, communityCode, readOnly = fa
           style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '14px 18px', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }}>
           <div style={badgeSquare}><IconScale /></div>
           <div style={{ flex: 1 }}>
-            <div style={{ fontWeight: 700, fontSize: 15 }}>{t('assocInfo.section1', '1. Asociația')}</div>
-            <div className="muted" style={{ fontSize: 12.5 }}>{t('assocInfo.section1Hint', 'Date juridice și organizare')}</div>
+            <div style={{ fontWeight: 700, fontSize: 17 }}>{t('assocInfo.section1', '1. Asociația')}</div>
+            <div className="muted" style={{ fontSize: 15 }}>{t('assocInfo.section1Hint', 'Date juridice și organizare')}</div>
           </div>
           <IconChevron open={sectionOpen} />
         </button>
@@ -466,25 +506,25 @@ export function AssociationInfoPanel({ communityId, communityCode, readOnly = fa
           <div style={fieldCard}>
             <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <div style={rowLabel}><IconFile /> {t('assocInfo.legalName', 'Nume oficial')}</div>
-              <span className="badge secondary" style={{ fontSize: 10 }}>{t('assocInfo.beneficiary', 'BENEFICIAR')}</span>
+              <span className="badge secondary" style={{ fontSize: 13 }}>{t('assocInfo.beneficiary', 'BENEFICIAR')}</span>
             </div>
-            <div style={{ marginTop: 8, fontSize: 15, fontWeight: 600 }}>{dash(d.legalName)}</div>
-            <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>{t('assocInfo.legalNameHint', 'Se folosește ca beneficiar în documente și plăți.')}</div>
+            <div style={{ marginTop: 8, fontSize: 17, fontWeight: 600 }}>{dash(d.legalName)}</div>
+            <div className="muted" style={{ fontSize: 15, marginTop: 2 }}>{t('assocInfo.legalNameHint', 'Se folosește ca beneficiar în documente și plăți.')}</div>
           </div>
 
           <div style={fieldCard}>
             <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
               <div style={rowLabel}><IconFile /> {t('assocInfo.statut', 'Statut')}</div>
-              <span className="badge positive" style={{ fontSize: 10 }}>{dash(d.statutStatus)}</span>
+              <span className="badge positive" style={{ fontSize: 13 }}>{dash(d.statutStatus)}</span>
             </div>
             <div className="stack" style={{ gap: 6, marginTop: 10 }}>
               <div className="row" style={{ justifyContent: 'space-between' }}>
-                <span className="muted" style={{ fontSize: 13 }}>{t('assocInfo.foundingDate', 'Data înființare')}</span>
-                <span style={{ fontSize: 13 }}>{fmtDate(d.foundingDate)}</span>
+                <span className="muted" style={{ fontSize: 16 }}>{t('assocInfo.foundingDate', 'Data înființare')}</span>
+                <span style={{ fontSize: 16 }}>{fmtDate(d.foundingDate)}</span>
               </div>
               <div className="row" style={{ justifyContent: 'space-between' }}>
-                <span className="muted" style={{ fontSize: 13 }}>{t('assocInfo.actConstitutiv', 'Nr. Act Constitutiv')}</span>
-                <span style={{ fontSize: 13 }}>{dash(d.actConstitutivNr)}</span>
+                <span className="muted" style={{ fontSize: 16 }}>{t('assocInfo.actConstitutiv', 'Nr. Act Constitutiv')}</span>
+                <span style={{ fontSize: 16 }}>{dash(d.actConstitutivNr)}</span>
               </div>
             </div>
           </div>
@@ -493,32 +533,32 @@ export function AssociationInfoPanel({ communityId, communityCode, readOnly = fa
             <div style={rowLabel}><IconAward /> {t('assocInfo.acordAsociere', 'Acord de Asociere')}</div>
             <div className="stack" style={{ gap: 6, marginTop: 10 }}>
               <div className="row" style={{ justifyContent: 'space-between' }}>
-                <span className="muted" style={{ fontSize: 13 }}>{t('assocInfo.number', 'Număr')}</span>
-                <span style={{ fontSize: 13 }}>{dash(d.acordAsociereNr)}</span>
+                <span className="muted" style={{ fontSize: 16 }}>{t('assocInfo.number', 'Număr')}</span>
+                <span style={{ fontSize: 16 }}>{dash(d.acordAsociereNr)}</span>
               </div>
               <div className="row" style={{ justifyContent: 'space-between' }}>
-                <span className="muted" style={{ fontSize: 13 }}>{t('assocInfo.registrationDate', 'Data înregistrare')}</span>
-                <span style={{ fontSize: 13 }}>{fmtDate(d.acordAsociereDate)}</span>
+                <span className="muted" style={{ fontSize: 16 }}>{t('assocInfo.registrationDate', 'Data înregistrare')}</span>
+                <span style={{ fontSize: 16 }}>{fmtDate(d.acordAsociereDate)}</span>
               </div>
             </div>
           </div>
 
           <div style={{ ...fieldCard, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div style={rowLabel}><IconLandmark /> {t('assocInfo.cif', 'Cod Fiscal')}</div>
-            <span style={{ fontSize: 14, fontWeight: 600 }}>{dash(d.cif)}</span>
+            <span style={{ fontSize: 17, fontWeight: 600 }}>{dash(d.cif)}</span>
           </div>
 
           <div style={fieldCard}>
             <div style={rowLabel}><IconCard /> {t('assocInfo.bankAccounts', 'Conturi Bancare')}</div>
             <div className="stack" style={{ gap: 8, marginTop: 10 }}>
-              {d.bankAccounts.length === 0 && <span className="muted" style={{ fontSize: 13 }}>—</span>}
+              {d.bankAccounts.length === 0 && <span className="muted" style={{ fontSize: 16 }}>—</span>}
               {d.bankAccounts.map((ba, i) => (
-                <div key={i} className="row" style={{ justifyContent: 'space-between', alignItems: 'center', background: 'var(--muted-bg, #f5f5f7)', borderRadius: 10, padding: '10px 12px' }}>
+                <div key={i} className="row" style={{ justifyContent: 'space-between', alignItems: 'center', background: 'var(--muted-bg, #f5f7f8)', borderRadius: 10, padding: '10px 12px' }}>
                   <div>
-                    <div style={{ fontWeight: 600, fontSize: 13.5 }}>{ba.bank}</div>
-                    <div className="muted" style={{ fontSize: 12.5, fontVariantNumeric: 'tabular-nums' }}>{ba.iban}</div>
+                    <div style={{ fontWeight: 600, fontSize: 16 }}>{ba.bank}</div>
+                    <div className="muted" style={{ fontSize: 15, fontVariantNumeric: 'tabular-nums' }}>{ba.iban}</div>
                   </div>
-                  <span className="badge secondary" style={{ fontSize: 10 }}>{t('assocInfo.account', 'Cont')} {ba.currency}</span>
+                  <span className="badge secondary" style={{ fontSize: 13 }}>{t('assocInfo.account', 'Cont')} {ba.currency}</span>
                 </div>
               ))}
             </div>
@@ -528,33 +568,33 @@ export function AssociationInfoPanel({ communityId, communityCode, readOnly = fa
             <div style={rowLabel}><IconUserCheck /> {t('assocInfo.legalRep', 'Reprezentant Legal')}</div>
             {d.legalRep ? (
               <div className="stack" style={{ gap: 3, marginTop: 10 }}>
-                <div style={{ fontWeight: 600, fontSize: 14 }}>{d.legalRep.name}</div>
-                <div className="muted" style={{ fontSize: 12.5 }}>{d.legalRep.title}</div>
-                <div style={{ fontSize: 13, marginTop: 6 }}>{d.legalRep.phone}</div>
-                <div style={{ fontSize: 13 }}>{d.legalRep.email}</div>
+                <div style={{ fontWeight: 600, fontSize: 17 }}>{d.legalRep.name}</div>
+                <div className="muted" style={{ fontSize: 15 }}>{d.legalRep.title}</div>
+                <div style={{ fontSize: 16, marginTop: 6 }}>{d.legalRep.phone}</div>
+                <div style={{ fontSize: 16 }}>{d.legalRep.email}</div>
               </div>
-            ) : <div className="muted" style={{ fontSize: 13, marginTop: 8 }}>—</div>}
+            ) : <div className="muted" style={{ fontSize: 16, marginTop: 8 }}>—</div>}
           </div>
 
           <div style={fieldCard}>
             <div style={rowLabel}><IconUsers /> {t('assocInfo.governance', 'Organe de Conducere')}</div>
             <div className="stack" style={{ gap: 10, marginTop: 10 }}>
-              <div style={{ background: 'var(--muted-bg, #f5f5f7)', borderRadius: 10, padding: '10px 12px' }}>
-                <div style={{ fontWeight: 600, fontSize: 13.5 }}>{t('assocInfo.aga', 'Adunare Generală (AGA)')}</div>
-                <div className="muted" style={{ fontSize: 12.5, marginTop: 3 }}>{t('assocInfo.lastMeeting', 'Ultima ședință')}: {fmtDate(d.aga.lastMeeting)}</div>
-                <div className="muted" style={{ fontSize: 12.5 }}>{t('assocInfo.nextMeeting', 'Următoarea')}: {fmtDate(d.aga.nextMeeting)}</div>
+              <div style={{ background: 'var(--muted-bg, #f5f7f8)', borderRadius: 10, padding: '10px 12px' }}>
+                <div style={{ fontWeight: 600, fontSize: 16 }}>{t('assocInfo.aga', 'Adunare Generală (AGA)')}</div>
+                <div className="muted" style={{ fontSize: 15, marginTop: 3 }}>{t('assocInfo.lastMeeting', 'Ultima ședință')}: {fmtDate(d.aga.lastMeeting)}</div>
+                <div className="muted" style={{ fontSize: 15 }}>{t('assocInfo.nextMeeting', 'Următoarea')}: {fmtDate(d.aga.nextMeeting)}</div>
               </div>
               <div>
                 <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontWeight: 600, fontSize: 13.5 }}>{t('assocInfo.cex', 'Comitet Executiv (CEX)')}</span>
-                  <span className="badge secondary" style={{ fontSize: 10 }}>{d.boardMembers.length} {t('assocInfo.members', 'membri')}</span>
+                  <span style={{ fontWeight: 600, fontSize: 16 }}>{t('assocInfo.cex', 'Comitet Executiv (CEX)')}</span>
+                  <span className="badge secondary" style={{ fontSize: 13 }}>{d.boardMembers.length} {t('assocInfo.members', 'membri')}</span>
                 </div>
                 <div className="stack" style={{ gap: 0, marginTop: 6 }}>
-                  {d.boardMembers.length === 0 && <span className="muted" style={{ fontSize: 13 }}>—</span>}
+                  {d.boardMembers.length === 0 && <span className="muted" style={{ fontSize: 16 }}>—</span>}
                   {d.boardMembers.map((m, i) => (
                     <div key={i} className="row" style={{ justifyContent: 'space-between', padding: '6px 0', borderTop: i > 0 ? '1px solid var(--border)' : 'none' }}>
-                      <span style={{ fontSize: 13.5 }}>{m.name}</span>
-                      <span className="muted" style={{ fontSize: 12.5 }}>{m.role}</span>
+                      <span style={{ fontSize: 16 }}>{m.name}</span>
+                      <span className="muted" style={{ fontSize: 15 }}>{m.role}</span>
                     </div>
                   ))}
                 </div>
@@ -566,16 +606,16 @@ export function AssociationInfoPanel({ communityId, communityCode, readOnly = fa
             <div style={rowLabel}><IconBuilding /> {t('assocInfo.administrator', 'Administrator')}</div>
             {d.administrator ? (
               <div className="stack" style={{ gap: 3, marginTop: 10 }}>
-                <div style={{ fontWeight: 600, fontSize: 14 }}>{d.administrator.company}</div>
-                <div className="muted" style={{ fontSize: 12.5 }}>{t('assocInfo.rep', 'Reprezentant')}: {d.administrator.rep}</div>
-                <div className="muted" style={{ fontSize: 12.5, marginTop: 6 }}>{d.administrator.hours}</div>
-                <div style={{ fontSize: 13, marginTop: 6 }}>{d.administrator.phone}</div>
-                <div style={{ fontSize: 13 }}>{d.administrator.email}</div>
+                <div style={{ fontWeight: 600, fontSize: 17 }}>{d.administrator.company}</div>
+                <div className="muted" style={{ fontSize: 15 }}>{t('assocInfo.rep', 'Reprezentant')}: {d.administrator.rep}</div>
+                <div className="muted" style={{ fontSize: 15, marginTop: 6 }}>{d.administrator.hours}</div>
+                <div style={{ fontSize: 16, marginTop: 6 }}>{d.administrator.phone}</div>
+                <div style={{ fontSize: 16 }}>{d.administrator.email}</div>
                 {d.administrator.address && (
-                  <div className="row" style={{ gap: 5, alignItems: 'center', fontSize: 13 }}><IconPin /> {d.administrator.address}</div>
+                  <div className="row" style={{ gap: 5, alignItems: 'center', fontSize: 16 }}><IconPin /> {d.administrator.address}</div>
                 )}
               </div>
-            ) : <div className="muted" style={{ fontSize: 13, marginTop: 8 }}>—</div>}
+            ) : <div className="muted" style={{ fontSize: 16, marginTop: 8 }}>—</div>}
           </div>
         </div>
       )}
@@ -585,8 +625,8 @@ export function AssociationInfoPanel({ communityId, communityCode, readOnly = fa
           style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '14px 18px', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }}>
           <div style={badgeSquare}><IconBook /></div>
           <div style={{ flex: 1 }}>
-            <div style={{ fontWeight: 700, fontSize: 15 }}>{t('assocInfo.section2', '2. Regulament Ordine Interioară (ROI)')}</div>
-            <div className="muted" style={{ fontSize: 12.5 }}>{t('assocInfo.section2Hint', '{n} niveluri risc · {n} acțiuni').replace(/\{n\}/g, String(d.roiPolicy.tiers.length))}</div>
+            <div style={{ fontWeight: 700, fontSize: 17 }}>{t('assocInfo.section2', '2. Regulament Ordine Interioară (ROI)')}</div>
+            <div className="muted" style={{ fontSize: 15 }}>{t('assocInfo.section2Hint', '{n} niveluri risc · {n} acțiuni').replace(/\{n\}/g, String(d.roiPolicy.tiers.length))}</div>
           </div>
           <IconChevron open={roiOpen} />
         </button>
@@ -603,7 +643,7 @@ export function AssociationInfoPanel({ communityId, communityCode, readOnly = fa
           )}
           <div style={fieldCard}>
             <div style={rowLabel}><IconFile /> {t('assocInfo.roiDescription', 'Descriere generală')}</div>
-            <div className="muted" style={{ fontSize: 13, marginTop: 8, lineHeight: 1.5 }}>{dash(d.roiPolicy.description)}</div>
+            <div className="muted" style={{ fontSize: 16, marginTop: 8, lineHeight: 1.5 }}>{dash(d.roiPolicy.description)}</div>
           </div>
           <div style={fieldCard}>
             <div style={rowLabel}><IconAlert /> {t('assocInfo.roiRisk', 'Risc Expunere (zile de la scadență)')}</div>
@@ -611,14 +651,14 @@ export function AssociationInfoPanel({ communityId, communityCode, readOnly = fa
               {d.roiPolicy.tiers.map((tier, i) => (
                 <div key={i} style={{ border: '1px solid var(--border)', borderRadius: 10, padding: '10px 12px' }}>
                   <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span className="row" style={{ gap: 8, alignItems: 'center', fontWeight: 600, fontSize: 13.5 }}>
+                    <span className="row" style={{ gap: 8, alignItems: 'center', fontWeight: 600, fontSize: 16 }}>
                       <span style={{ width: 8, height: 8, borderRadius: '50%', background: RISK_DOT_COLOR[tier.tone] }} />
                       {tier.label}
                     </span>
-                    <span className="badge secondary" style={{ fontSize: 10 }}>{tier.rangeLabel}</span>
+                    <span className="badge secondary" style={{ fontSize: 13 }}>{tier.rangeLabel}</span>
                   </div>
-                  <div style={{ fontSize: 13, fontWeight: 600, marginTop: 6 }}>{tier.actionTitle}</div>
-                  <div className="muted" style={{ fontSize: 12.5, marginTop: 2 }}>{tier.actionDesc}</div>
+                  <div style={{ fontSize: 16, fontWeight: 600, marginTop: 6 }}>{tier.actionTitle}</div>
+                  <div className="muted" style={{ fontSize: 15, marginTop: 2 }}>{tier.actionDesc}</div>
                 </div>
               ))}
             </div>
@@ -631,8 +671,8 @@ export function AssociationInfoPanel({ communityId, communityCode, readOnly = fa
           style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '14px 18px', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }}>
           <div style={badgeSquare}><IconWallet /></div>
           <div style={{ flex: 1 }}>
-            <div style={{ fontWeight: 700, fontSize: 15 }}>{t('assocInfo.section3', '3. Fonduri')}</div>
-            <div className="muted" style={{ fontSize: 12.5 }}>
+            <div style={{ fontWeight: 700, fontSize: 17 }}>{t('assocInfo.section3', '3. Fonduri')}</div>
+            <div className="muted" style={{ fontSize: 15 }}>
               {t('assocInfo.section3Hint', '{n} fonduri · {domains} domenii')
                 .replace('{n}', String(funds.length))
                 .replace('{domains}', String(fundGroups.length))}
@@ -651,15 +691,15 @@ export function AssociationInfoPanel({ communityId, communityCode, readOnly = fa
               </button>
             </div>
           )}
-          {fundsError && funds.length === 0 && <div className="muted" style={{ fontSize: 13 }}>{t('assocInfo.fundsLoadError', 'Fondurile nu au putut fi încărcate.')}</div>}
-          {!fundsError && funds.length === 0 && <div className="muted" style={{ fontSize: 13 }}>{t('assocInfo.fundsEmpty', 'Niciun fond configurat pentru această asociație.')}</div>}
+          {fundsError && funds.length === 0 && <div className="muted" style={{ fontSize: 16 }}>{t('assocInfo.fundsLoadError', 'Fondurile nu au putut fi încărcate.')}</div>}
+          {!fundsError && funds.length === 0 && <div className="muted" style={{ fontSize: 16 }}>{t('assocInfo.fundsEmpty', 'Niciun fond configurat pentru această asociație.')}</div>}
           {fundGroups.map((group) => {
             const open = openFundDomains.has(group.key)
             return (
               <div key={group.key} className="card" style={{ padding: 0, overflow: 'hidden' }}>
                 <button type="button" onClick={() => toggleFundDomain(group.key)}
                   style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '12px 16px', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }}>
-                  <span style={{ flex: 1, fontWeight: 600, fontSize: 13.5 }}>{group.label} <span className="muted" style={{ fontWeight: 400 }}>({group.funds.length})</span></span>
+                  <span style={{ flex: 1, fontWeight: 600, fontSize: 16 }}>{group.label} <span className="muted" style={{ fontWeight: 400 }}>({group.funds.length})</span></span>
                   <IconChevron open={open} />
                 </button>
                 {open && (
@@ -670,14 +710,14 @@ export function AssociationInfoPanel({ communityId, communityCode, readOnly = fa
                         <div key={f.code} style={{ borderTop: '1px solid var(--border)' }}>
                           <button type="button" onClick={() => toggleFund(f.code)}
                             style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 8, padding: '10px 16px', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }}>
-                            <span style={{ flex: 1, fontSize: 13.5 }}>
+                            <span style={{ flex: 1, fontSize: 16 }}>
                               {displayName}
                               {f.allocation?.altName && f.allocation.altName !== displayName && (
                                 <span className="muted"> · {f.allocation.altName}</span>
                               )}
                             </span>
-                            {f.allocation?.abbrev && <span className="badge secondary" style={{ fontSize: 10, fontFamily: 'monospace' }}>{f.allocation.abbrev}</span>}
-                            {f.status && <span className="badge secondary" style={{ fontSize: 10 }}>{t(`funds.status.${f.status}`, f.status)}</span>}
+                            {f.allocation?.abbrev && <span className="badge secondary" style={{ fontSize: 13, fontFamily: 'monospace' }}>{f.allocation.abbrev}</span>}
+                            {f.status && <span className="badge secondary" style={{ fontSize: 13 }}>{t(`funds.status.${f.status}`, f.status)}</span>}
                             <IconChevron open={expandedFunds.has(f.code)} />
                           </button>
                           {expandedFunds.has(f.code) && <FundConfigDetail f={f} funds={funds} currency={f.currency || 'RON'} t={t} />}
@@ -697,8 +737,8 @@ export function AssociationInfoPanel({ communityId, communityCode, readOnly = fa
           style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '14px 18px', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }}>
           <div style={badgeSquare}><IconWrench /></div>
           <div style={{ flex: 1 }}>
-            <div style={{ fontWeight: 700, fontSize: 15 }}>{t('assocInfo.section4', '4. Configurare Servicii')}</div>
-            <div className="muted" style={{ fontSize: 12.5 }}>
+            <div style={{ fontWeight: 700, fontSize: 17 }}>{t('assocInfo.section4', '4. Configurare Servicii')}</div>
+            <div className="muted" style={{ fontSize: 15 }}>
               {t('assocInfo.section4Hint', '{domains} domenii · {assigned}/{total} servicii asignate')
                 .replace('{domains}', String(d.serviceConfig.domains.length))
                 .replace('{assigned}', String(new Set(d.serviceConfig.domains.flatMap((dom) => dom.serviceCodes)).size))
@@ -723,15 +763,15 @@ export function AssociationInfoPanel({ communityId, communityCode, readOnly = fa
             const unassigned = catalog.expenseTypes.filter((e) => !assignedCodes.has(e.code))
             return unassigned.length > 0 ? (
               <div className="card" style={{ padding: '10px 14px', borderColor: 'var(--danger, #d32f2f)' }}>
-                <div style={{ fontWeight: 600, fontSize: 13, color: 'var(--danger, #d32f2f)' }}>
+                <div style={{ fontWeight: 600, fontSize: 16, color: 'var(--danger, #d32f2f)' }}>
                   {t('assocInfo.serviceUnassigned', 'Servicii neasignate')} ({unassigned.length})
                 </div>
-                <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>{t('assocInfo.serviceUnassignedHint', 'Există în facturarea reală dar nu apar în niciun domeniu.')}</div>
-                <div style={{ fontSize: 13, marginTop: 6 }}>{unassigned.map((e) => e.name).join(', ')}</div>
+                <div className="muted" style={{ fontSize: 15, marginTop: 2 }}>{t('assocInfo.serviceUnassignedHint', 'Există în facturarea reală dar nu apar în niciun domeniu.')}</div>
+                <div style={{ fontSize: 16, marginTop: 6 }}>{unassigned.map((e) => e.name).join(', ')}</div>
               </div>
             ) : null
           })()}
-          {d.serviceConfig.domains.length === 0 && <div className="muted" style={{ fontSize: 13 }}>—</div>}
+          {d.serviceConfig.domains.length === 0 && <div className="muted" style={{ fontSize: 16 }}>—</div>}
           {d.serviceConfig.domains.map((dom, i) => {
             const open = openDomains.has(i)
             // Ordered rows: each real service in the domain's chosen order, with any synthetic
@@ -747,8 +787,8 @@ export function AssociationInfoPanel({ communityId, communityCode, readOnly = fa
               <div key={dom.key} className="card" style={{ padding: 0, overflow: 'hidden' }}>
                 <button type="button" onClick={() => toggleDomain(i)}
                   style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '12px 16px', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }}>
-                  <span className="muted" style={{ fontSize: 13 }}>{i + 1}.</span>
-                  <span style={{ flex: 1, fontWeight: 600, fontSize: 13.5 }}>{dom.name} <span className="muted" style={{ fontWeight: 400 }}>({rows.length})</span></span>
+                  <span className="muted" style={{ fontSize: 16 }}>{i + 1}.</span>
+                  <span style={{ flex: 1, fontWeight: 600, fontSize: 16 }}>{dom.name} <span className="muted" style={{ fontWeight: 400 }}>({rows.length})</span></span>
                   <IconChevron open={open} />
                 </button>
                 {open && (
@@ -757,7 +797,7 @@ export function AssociationInfoPanel({ communityId, communityCode, readOnly = fa
                       <div key={r.e.code} style={{ borderTop: '1px solid var(--border)' }}>
                         <button type="button" onClick={() => toggleService(r.e.code)}
                           style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 8, padding: '10px 16px', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }}>
-                          <span style={{ flex: 1, fontSize: 13.5 }}>{r.e.name}</span>
+                          <span style={{ flex: 1, fontSize: 16 }}>{r.e.name}</span>
                           <IconChevron open={expandedServices.has(r.e.code)} />
                         </button>
                         {expandedServices.has(r.e.code) && <ServiceComputationDetail e={r.e} meta={meta} t={t} />}
@@ -766,14 +806,14 @@ export function AssociationInfoPanel({ communityId, communityCode, readOnly = fa
                       <div key={r.s.code} style={{ borderTop: '1px solid var(--border)' }}>
                         <button type="button" onClick={() => toggleService(r.s.code)}
                           style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 8, padding: '10px 16px', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }}>
-                          <span className="muted" style={{ flex: 1, fontSize: 13.5 }}>{r.s.label}</span>
-                          <span className="badge secondary" style={{ fontSize: 10 }}>{t('assocInfo.serviceAutoComputed', 'calculat automat')}</span>
+                          <span className="muted" style={{ flex: 1, fontSize: 16 }}>{r.s.label}</span>
+                          <span className="badge secondary" style={{ fontSize: 13 }}>{t('assocInfo.serviceAutoComputed', 'calculat automat')}</span>
                           <IconChevron open={expandedServices.has(r.s.code)} />
                         </button>
                         {expandedServices.has(r.s.code) && <SyntheticComputationDetail s={r.s} catalog={catalog} t={t} lang={lang} />}
                       </div>
                     ))}
-                    {rows.length === 0 && <div className="muted" style={{ padding: '10px 16px', borderTop: '1px solid var(--border)', fontSize: 13 }}>—</div>}
+                    {rows.length === 0 && <div className="muted" style={{ padding: '10px 16px', borderTop: '1px solid var(--border)', fontSize: 16 }}>—</div>}
                   </div>
                 )}
               </div>
@@ -787,8 +827,8 @@ export function AssociationInfoPanel({ communityId, communityCode, readOnly = fa
           style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '14px 18px', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }}>
           <div style={badgeSquare}><IconStore /></div>
           <div style={{ flex: 1 }}>
-            <div style={{ fontWeight: 700, fontSize: 15 }}>{t('assocInfo.section5', '5. Furnizori')}</div>
-            <div className="muted" style={{ fontSize: 12.5 }}>
+            <div style={{ fontWeight: 700, fontSize: 17 }}>{t('assocInfo.section5', '5. Furnizori')}</div>
+            <div className="muted" style={{ fontSize: 15 }}>
               {t('assocInfo.section5Hint', '{n} furnizori').replace('{n}', String(vendors.length))}
             </div>
           </div>
@@ -810,21 +850,21 @@ export function AssociationInfoPanel({ communityId, communityCode, readOnly = fa
               )}
             </div>
           )}
-          {vendorsError && vendors.length === 0 && <div className="muted" style={{ fontSize: 13 }}>{t('assocInfo.vendorsLoadError', 'Furnizorii nu au putut fi încărcați.')}</div>}
-          {!vendorsError && vendors.length === 0 && <div className="muted" style={{ fontSize: 13 }}>{t('assocInfo.vendorsEmpty', 'Niciun furnizor înregistrat pentru această asociație.')}</div>}
+          {vendorsError && vendors.length === 0 && <div className="muted" style={{ fontSize: 16 }}>{t('assocInfo.vendorsLoadError', 'Furnizorii nu au putut fi încărcați.')}</div>}
+          {!vendorsError && vendors.length === 0 && <div className="muted" style={{ fontSize: 16 }}>{t('assocInfo.vendorsEmpty', 'Niciun furnizor înregistrat pentru această asociație.')}</div>}
           {orderedVendors.map((v) => (
             <div key={v.id} style={fieldCard}>
               <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
                 <div style={{ flex: 1 }}>
-                  <div style={{ fontSize: 14.5, fontWeight: 600 }}>{v.name}</div>
+                  <div style={{ fontSize: 17, fontWeight: 600 }}>{v.name}</div>
                   <div className="stack" style={{ gap: 4, marginTop: 8 }}>
                     <div className="row" style={{ justifyContent: 'space-between' }}>
-                      <span className="muted" style={{ fontSize: 13 }}>{t('assocInfo.vendorContract', 'Contract')}</span>
-                      <span style={{ fontSize: 13 }}>{dash(v.contract)}</span>
+                      <span className="muted" style={{ fontSize: 16 }}>{t('assocInfo.vendorContract', 'Contract')}</span>
+                      <span style={{ fontSize: 16 }}>{dash(v.contract)}</span>
                     </div>
                     <div className="row" style={{ justifyContent: 'space-between' }}>
-                      <span className="muted" style={{ fontSize: 13 }}>{t('assocInfo.vendorInvoices', 'Facturi')}</span>
-                      <span style={{ fontSize: 13 }}>{v.invoiceCount}</span>
+                      <span className="muted" style={{ fontSize: 16 }}>{t('assocInfo.vendorInvoices', 'Facturi')}</span>
+                      <span style={{ fontSize: 16 }}>{v.invoiceCount}</span>
                     </div>
                   </div>
                 </div>
@@ -844,8 +884,8 @@ export function AssociationInfoPanel({ communityId, communityCode, readOnly = fa
           style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '14px 18px', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }}>
           <div style={badgeSquare}><IconHome /></div>
           <div style={{ flex: 1 }}>
-            <div style={{ fontWeight: 700, fontSize: 15 }}>{t('assocInfo.section6', '6. Unități')}</div>
-            <div className="muted" style={{ fontSize: 12.5 }}>
+            <div style={{ fontWeight: 700, fontSize: 17 }}>{t('assocInfo.section6', '6. Unități')}</div>
+            <div className="muted" style={{ fontSize: 15 }}>
               {[
                 t('assocInfo.section6Hint', '{units} unități · {groups} grupuri · CPI {cpi}%')
                   .replace('{units}', String(physicalGroups.totalUnits))
@@ -891,12 +931,12 @@ export function AssociationInfoPanel({ communityId, communityCode, readOnly = fa
               <button type="button" onClick={() => toggleUnitGroup(openKey)}
                 style={{ width: '100%', display: 'flex', alignItems: 'flex-start', gap: 10, padding: '10px 16px', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }}>
                 <div style={{ flex: 1 }}>
-                  <div style={{ fontSize: 13.5, fontWeight: 600 }}>{u.label}</div>
-                  <div className="muted" style={{ fontSize: 11.5 }}>
+                  <div style={{ fontSize: 16, fontWeight: 600 }}>{u.label}</div>
+                  <div className="muted" style={{ fontSize: 14 }}>
                     {[u.type, u.floorName, u.staircase ? `Sc. ${u.staircase}` : null, u.location].filter(Boolean).join(' · ')}
                   </div>
                   {(u.owner || u.tenant || u.propertyManager || u.mainContact) && (
-                    <div className="muted" style={{ fontSize: 11.5, marginTop: 1 }}>
+                    <div className="muted" style={{ fontSize: 14, marginTop: 1 }}>
                       {[
                         u.owner ? `${t('assocInfo.personRoleOwner', 'Proprietar')}: ${u.owner}` : null,
                         u.tenant ? `${t('assocInfo.personRoleTenant', 'Chiriaș')}: ${u.tenant}` : null,
@@ -906,27 +946,27 @@ export function AssociationInfoPanel({ communityId, communityCode, readOnly = fa
                     </div>
                   )}
                   {u.cfCode && (
-                    <div className="muted" style={{ fontSize: 11.5, marginTop: 1 }}>
+                    <div className="muted" style={{ fontSize: 14, marginTop: 1 }}>
                       {t('assocInfo.cfCode', 'CF')}: {u.cfCode}
                     </div>
                   )}
                 </div>
                 <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                  <div style={{ fontSize: 13, fontVariantNumeric: 'tabular-nums' }}>{u.cpiPct != null ? `${u.cpiPct.toLocaleString()}%` : 'N/A'}</div>
-                  {u.surfaceMp != null && <div className="muted" style={{ fontSize: 11 }}>{u.surfaceMp.toLocaleString()} mp</div>}
+                  <div style={{ fontSize: 16, fontVariantNumeric: 'tabular-nums' }}>{u.cpiPct != null ? `${u.cpiPct.toLocaleString()}%` : 'N/A'}</div>
+                  {u.surfaceMp != null && <div className="muted" style={{ fontSize: 14 }}>{u.surfaceMp.toLocaleString()} mp</div>}
                 </div>
                 <IconChevron open={open} />
               </button>
               {open && (
                 <div style={{ padding: '0 16px 12px 16px' }}>
-                  <div style={{ fontSize: 12, fontWeight: 600, marginTop: 4 }}>{t('assocInfo.ownerHistory', 'Istoric proprietari')}</div>
+                  <div style={{ fontSize: 15, fontWeight: 600, marginTop: 4 }}>{t('assocInfo.ownerHistory', 'Istoric proprietari')}</div>
                   {u.ownerHistory && u.ownerHistory.length > 0 ? (
                     <div className="stack" style={{ gap: 3, marginTop: 3 }}>
                       {u.ownerHistory.map((h, i) => (
-                        <div key={i} className="row" style={{ justifyContent: 'space-between', gap: 8, fontSize: 12 }}>
+                        <div key={i} className="row" style={{ justifyContent: 'space-between', gap: 8, fontSize: 15 }}>
                           <span>
                             {h.name}
-                            {h.current && <span className="badge" style={{ marginLeft: 6, fontSize: 10 }}>{t('assocInfo.current', 'curent')}</span>}
+                            {h.current && <span className="badge" style={{ marginLeft: 6, fontSize: 13 }}>{t('assocInfo.current', 'curent')}</span>}
                           </span>
                           <span className="muted" style={{ flexShrink: 0 }}>
                             {(h.startPeriodCode ?? '—')} – {h.endPeriodCode ?? t('assocInfo.present', 'prezent')}
@@ -934,42 +974,42 @@ export function AssociationInfoPanel({ communityId, communityCode, readOnly = fa
                         </div>
                       ))}
                     </div>
-                  ) : <div className="muted" style={{ fontSize: 12, marginTop: 3 }}>—</div>}
-                  <div style={{ fontSize: 12, fontWeight: 600, marginTop: 10 }}>{t('assocInfo.tenantHistory', 'Istoric chiriași')}</div>
+                  ) : <div className="muted" style={{ fontSize: 15, marginTop: 3 }}>—</div>}
+                  <div style={{ fontSize: 15, fontWeight: 600, marginTop: 10 }}>{t('assocInfo.tenantHistory', 'Istoric chiriași')}</div>
                   {u.tenantHistory && u.tenantHistory.length > 0 ? (
                     <div className="stack" style={{ gap: 3, marginTop: 3 }}>
                       {u.tenantHistory.map((h, i) => (
-                        <div key={i} className="row" style={{ gap: 6, alignItems: 'center', fontSize: 12 }}>
+                        <div key={i} className="row" style={{ gap: 6, alignItems: 'center', fontSize: 15 }}>
                           <span>{h.name}</span>
                           {h.source === 'INFERRED' && !h.confirmed && (
-                            <span className="badge secondary" style={{ fontSize: 10 }}>{t('assocInfo.personInferred', 'dedus')}</span>
+                            <span className="badge secondary" style={{ fontSize: 13 }}>{t('assocInfo.personInferred', 'dedus')}</span>
                           )}
                         </div>
                       ))}
                     </div>
-                  ) : <div className="muted" style={{ fontSize: 12, marginTop: 3 }}>—</div>}
+                  ) : <div className="muted" style={{ fontSize: 15, marginTop: 3 }}>—</div>}
                   <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', marginTop: 10 }}>
-                    <div style={{ fontSize: 12, fontWeight: 600 }}>{t('assocInfo.propertyManager', 'Administrator proprietate')}</div>
+                    <div style={{ fontSize: 15, fontWeight: 600 }}>{t('assocInfo.propertyManager', 'Administrator proprietate')}</div>
                     {!readOnly && (
                       <button type="button" className="btn ghost small" onClick={(e) => { e.stopPropagation(); setEditingPropertyManager(u) }} title={t('assocInfo.edit', 'Editează')}>
                         <IconPencil />
                       </button>
                     )}
                   </div>
-                  <div className="muted" style={{ fontSize: 12, marginTop: 1 }}>
+                  <div className="muted" style={{ fontSize: 15, marginTop: 1 }}>
                     {[u.propertyManager, u.propertyManagerPhone, u.propertyManagerEmail].filter(Boolean).join(' · ') || '—'}
                   </div>
                   {u.owner && u.owner.includes(',') && (
                     <>
                       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', marginTop: 10 }}>
-                        <div style={{ fontSize: 12, fontWeight: 600 }}>{t('assocInfo.primaryOwnerOverride', 'Contact principal (dintre proprietari)')}</div>
+                        <div style={{ fontSize: 15, fontWeight: 600 }}>{t('assocInfo.primaryOwnerOverride', 'Contact principal (dintre proprietari)')}</div>
                         {!readOnly && (
                           <button type="button" className="btn ghost small" onClick={(e) => { e.stopPropagation(); setEditingPrimaryOwner(u) }} title={t('assocInfo.edit', 'Editează')}>
                             <IconPencil />
                           </button>
                         )}
                       </div>
-                      <div className="muted" style={{ fontSize: 12, marginTop: 1 }}>{u.mainContact || '—'}</div>
+                      <div className="muted" style={{ fontSize: 15, marginTop: 1 }}>{u.mainContact || '—'}</div>
                     </>
                   )}
                 </div>
@@ -993,8 +1033,8 @@ export function AssociationInfoPanel({ communityId, communityCode, readOnly = fa
             <div key={g.id} className="card" style={{ padding: 0, overflow: 'hidden' }}>
               <button type="button" onClick={() => toggleUnitGroup(`${unitsView}:${g.id}`)}
                 style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '12px 16px', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }}>
-                <span style={{ flex: 1, fontWeight: 600, fontSize: 13.5 }}>{g.name}</span>
-                <span className="muted" style={{ fontSize: 12 }}>
+                <span style={{ flex: 1, fontWeight: 600, fontSize: 16 }}>{g.name}</span>
+                <span className="muted" style={{ fontSize: 15 }}>
                   {(() => {
                     const isBoxa = (u: UnitRow) => u.type.toLowerCase() === 'boxa'
                     const nonBoxCount = g.units.filter((u) => !isBoxa(u)).length
@@ -1011,7 +1051,7 @@ export function AssociationInfoPanel({ communityId, communityCode, readOnly = fa
               {open && (
                 <div>
                   {g.units.map((u) => renderUnit(u, `physical-unit:${g.id}`, false))}
-                  {g.units.length === 0 && <div className="muted" style={{ padding: '10px 16px', borderTop: '1px solid var(--border)', fontSize: 13 }}>—</div>}
+                  {g.units.length === 0 && <div className="muted" style={{ padding: '10px 16px', borderTop: '1px solid var(--border)', fontSize: 16 }}>—</div>}
                 </div>
               )}
             </div>
@@ -1041,8 +1081,8 @@ export function AssociationInfoPanel({ communityId, communityCode, readOnly = fa
             <div key={type} className="card" style={{ padding: 0, overflow: 'hidden' }}>
               <button type="button" onClick={() => toggleUnitGroup(openKey)}
                 style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '11px 14px', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }}>
-                <span style={{ flex: 1, fontWeight: 600, fontSize: 13 }}>{type}</span>
-                <span className="muted" style={{ fontSize: 12 }}>{t('assocInfo.unitCount', '{n} unități').replace('{n}', String(list.length))}</span>
+                <span style={{ flex: 1, fontWeight: 600, fontSize: 16 }}>{type}</span>
+                <span className="muted" style={{ fontSize: 15 }}>{t('assocInfo.unitCount', '{n} unități').replace('{n}', String(list.length))}</span>
                 <IconChevron open={open} />
               </button>
               {open && <div className="stack" style={{ gap: 8, padding: '0 10px 10px 10px' }}>{list.map((u) => renderUnit(u, 'unit', true))}</div>}
@@ -1060,10 +1100,10 @@ export function AssociationInfoPanel({ communityId, communityCode, readOnly = fa
             <div key={kind} className="card" style={{ padding: 0, overflow: 'hidden' }}>
               <button type="button" onClick={() => toggleUnitGroup(openKey)}
                 style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '12px 16px', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }}>
-                <span style={{ flex: 1, fontWeight: 700, fontSize: 14 }}>
+                <span style={{ flex: 1, fontWeight: 700, fontSize: 17 }}>
                   {kind === 'private' ? t('assocInfo.groupPrivate', 'Private') : t('assocInfo.groupCommon', 'Comune')}
                 </span>
-                <span className="muted" style={{ fontSize: 12 }}>{countLabel}</span>
+                <span className="muted" style={{ fontSize: 15 }}>{countLabel}</span>
                 <IconChevron open={open} />
               </button>
               {open && <div className="stack" style={{ gap: 10, padding: '0 12px 12px 12px' }}>{content}</div>}
@@ -1080,8 +1120,8 @@ export function AssociationInfoPanel({ communityId, communityCode, readOnly = fa
               {t('assocInfo.unitsViewPhysical', 'Grup unități')}
             </button>
           </div>
-          {activeError && activeData.groups.length === 0 && <div className="muted" style={{ fontSize: 13 }}>{t('assocInfo.unitsLoadError', 'Unitățile nu au putut fi încărcate.')}</div>}
-          {!activeError && activeData.groups.length === 0 && <div className="muted" style={{ fontSize: 13 }}>{t('assocInfo.unitsEmpty', 'Nicio unitate înregistrată pentru această asociație.')}</div>}
+          {activeError && activeData.groups.length === 0 && <div className="muted" style={{ fontSize: 16 }}>{t('assocInfo.unitsLoadError', 'Unitățile nu au putut fi încărcate.')}</div>}
+          {!activeError && activeData.groups.length === 0 && <div className="muted" style={{ fontSize: 16 }}>{t('assocInfo.unitsEmpty', 'Nicio unitate înregistrată pentru această asociație.')}</div>}
           {unitsView === 'unit' ? (
             <>
               {renderSuperGroup('private', privateUnits.length, groupByType(privateUnits).map(([type, list]) => renderTypeGroup('private', type, list)))}
@@ -1102,8 +1142,8 @@ export function AssociationInfoPanel({ communityId, communityCode, readOnly = fa
           style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '14px 18px', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }}>
           <div style={badgeSquare}><IconIdCard /></div>
           <div style={{ flex: 1 }}>
-            <div style={{ fontWeight: 700, fontSize: 15 }}>{t('assocInfo.section7', '7. Chiriași')}</div>
-            <div className="muted" style={{ fontSize: 12.5 }}>
+            <div style={{ fontWeight: 700, fontSize: 17 }}>{t('assocInfo.section7', '7. Chiriași')}</div>
+            <div className="muted" style={{ fontSize: 15 }}>
               {t('assocInfo.section7Hint', '{n} chiriași').replace('{n}', String(tenants.length))}
             </div>
           </div>
@@ -1123,19 +1163,19 @@ export function AssociationInfoPanel({ communityId, communityCode, readOnly = fa
               </button>
             </div>
           )}
-          {tenantsError && tenants.length === 0 && <div className="muted" style={{ fontSize: 13 }}>{t('assocInfo.peopleLoadError', 'Chiriașii nu au putut fi încărcați.')}</div>}
-          {!tenantsError && tenants.length === 0 && <div className="muted" style={{ fontSize: 13 }}>{t('assocInfo.peopleEmpty', 'Niciun chiriaș înregistrat pentru această asociație.')}</div>}
+          {tenantsError && tenants.length === 0 && <div className="muted" style={{ fontSize: 16 }}>{t('assocInfo.peopleLoadError', 'Chiriașii nu au putut fi încărcați.')}</div>}
+          {!tenantsError && tenants.length === 0 && <div className="muted" style={{ fontSize: 16 }}>{t('assocInfo.peopleEmpty', 'Niciun chiriaș înregistrat pentru această asociație.')}</div>}
           {tenants.map((tRow) => (
             <div key={tRow.id} style={fieldCard}>
               <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
                 <div style={{ flex: 1 }}>
                   <div className="row" style={{ gap: 6, alignItems: 'center' }}>
-                    <span style={{ fontSize: 14.5, fontWeight: 600 }}>{tRow.name}</span>
+                    <span style={{ fontSize: 17, fontWeight: 600 }}>{tRow.name}</span>
                     {tRow.source === 'INFERRED' && !tRow.confirmed && (
-                      <span className="badge secondary" style={{ fontSize: 10 }}>{t('assocInfo.personInferred', 'dedus')}</span>
+                      <span className="badge secondary" style={{ fontSize: 13 }}>{t('assocInfo.personInferred', 'dedus')}</span>
                     )}
                   </div>
-                  <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>
+                  <div className="muted" style={{ fontSize: 15, marginTop: 2 }}>
                     {[tRow.unitLabel, tRow.phone, tRow.email].filter(Boolean).join(' · ') || '—'}
                   </div>
                 </div>
@@ -1234,7 +1274,7 @@ function FundOrderEditModal({ communityId, funds, order, onClose, onSaved }: { c
           <h4 style={{ margin: 0 }}>{t('assocInfo.fundOrderEditTitle', 'Editează ordinea de afișare')}</h4>
           <button className="btn ghost small" onClick={onClose}>✕</button>
         </div>
-        <div className="muted" style={{ fontSize: 12, marginBottom: 4 }}>{t('assocInfo.fundOrderHint', 'Ordinea de mai jos este ordinea în care fondurile apar în fiecare domeniu.')}</div>
+        <div className="muted" style={{ fontSize: 15, marginBottom: 4 }}>{t('assocInfo.fundOrderHint', 'Ordinea de mai jos este ordinea în care fondurile apar în fiecare domeniu.')}</div>
         {error && <div className="badge negative" style={{ marginBottom: 8 }}>{error}</div>}
         <div className="stack" style={{ gap: 6 }}>
           {rows.map((f, i) => {
@@ -1245,8 +1285,8 @@ function FundOrderEditModal({ communityId, funds, order, onClose, onSaved }: { c
                   <button type="button" className="btn ghost small" disabled={i === 0} onClick={() => move(i, -1)} title={t('assocInfo.moveUp', 'Mută sus')} style={{ padding: '0 6px', lineHeight: 1 }}>↑</button>
                   <button type="button" className="btn ghost small" disabled={i === rows.length - 1} onClick={() => move(i, 1)} title={t('assocInfo.moveDown', 'Mută jos')} style={{ padding: '0 6px', lineHeight: 1 }}>↓</button>
                 </div>
-                <span style={{ flex: 1, fontSize: 13.5 }}>{displayName}</span>
-                {f.allocation?.abbrev && <span className="badge secondary" style={{ fontSize: 10, fontFamily: 'monospace' }}>{f.allocation.abbrev}</span>}
+                <span style={{ flex: 1, fontSize: 16 }}>{displayName}</span>
+                {f.allocation?.abbrev && <span className="badge secondary" style={{ fontSize: 13, fontFamily: 'monospace' }}>{f.allocation.abbrev}</span>}
               </div>
             )
           })}
@@ -1295,7 +1335,7 @@ function VendorOrderEditModal({ communityId, vendors, order, onClose, onSaved }:
           <h4 style={{ margin: 0 }}>{t('assocInfo.vendorOrderEditTitle', 'Editează ordinea de afișare')}</h4>
           <button className="btn ghost small" onClick={onClose}>✕</button>
         </div>
-        <div className="muted" style={{ fontSize: 12, marginBottom: 4 }}>{t('assocInfo.vendorOrderHint', 'Ordinea de mai jos este ordinea în care furnizorii apar în listă.')}</div>
+        <div className="muted" style={{ fontSize: 15, marginBottom: 4 }}>{t('assocInfo.vendorOrderHint', 'Ordinea de mai jos este ordinea în care furnizorii apar în listă.')}</div>
         {error && <div className="badge negative" style={{ marginBottom: 8 }}>{error}</div>}
         <div className="stack" style={{ gap: 6 }}>
           {rows.map((v, i) => (
@@ -1304,7 +1344,7 @@ function VendorOrderEditModal({ communityId, vendors, order, onClose, onSaved }:
                 <button type="button" className="btn ghost small" disabled={i === 0} onClick={() => move(i, -1)} title={t('assocInfo.moveUp', 'Mută sus')} style={{ padding: '0 6px', lineHeight: 1 }}>↑</button>
                 <button type="button" className="btn ghost small" disabled={i === rows.length - 1} onClick={() => move(i, 1)} title={t('assocInfo.moveDown', 'Mută jos')} style={{ padding: '0 6px', lineHeight: 1 }}>↓</button>
               </div>
-              <span style={{ flex: 1, fontSize: 13.5 }}>{v.name}</span>
+              <span style={{ flex: 1, fontSize: 16 }}>{v.name}</span>
             </div>
           ))}
         </div>
@@ -1348,11 +1388,11 @@ function VendorEditModal({ communityId, vendor, onClose, onSaved }: { communityI
         {error && <div className="badge negative" style={{ marginBottom: 8 }}>{error}</div>}
         <div className="stack" style={{ gap: 10 }}>
           <div className="stack" style={{ gap: 3 }}>
-            <label className="label" style={{ fontSize: 12 }}>{t('assocInfo.vendorName', 'Nume')}</label>
+            <label className="label" style={{ fontSize: 15 }}>{t('assocInfo.vendorName', 'Nume')}</label>
             <input className="input" value={name} onChange={(e) => setName(e.target.value)} />
           </div>
           <div className="stack" style={{ gap: 3 }}>
-            <label className="label" style={{ fontSize: 12 }}>{t('assocInfo.vendorContract', 'Contract')}</label>
+            <label className="label" style={{ fontSize: 15 }}>{t('assocInfo.vendorContract', 'Contract')}</label>
             <input className="input" value={contract} onChange={(e) => setContract(e.target.value)} />
           </div>
           <div className="row" style={{ justifyContent: 'flex-end', gap: 8, marginTop: 4 }}>
@@ -1403,12 +1443,12 @@ function TenantEditModal({ communityId, tenant, units, onClose, onSaved }: {
         {error && <div className="badge negative" style={{ marginBottom: 8 }}>{error}</div>}
         <div className="stack" style={{ gap: 10 }}>
           <div className="stack" style={{ gap: 3 }}>
-            <label className="label" style={{ fontSize: 12 }}>{t('assocInfo.personName', 'Nume')}</label>
+            <label className="label" style={{ fontSize: 15 }}>{t('assocInfo.personName', 'Nume')}</label>
             <input className="input" value={name} onChange={(e) => setName(e.target.value)} />
           </div>
           {!tenant && (
             <div className="stack" style={{ gap: 3 }}>
-              <label className="label" style={{ fontSize: 12 }}>{t('assocInfo.personUnit', 'Unitate')}</label>
+              <label className="label" style={{ fontSize: 15 }}>{t('assocInfo.personUnit', 'Unitate')}</label>
               <select className="input" value={unitCode} onChange={(e) => setUnitCode(e.target.value)}>
                 <option value="">{t('assocInfo.personUnitNone', '— alege unitatea —')}</option>
                 {units.map((u) => <option key={u.code} value={u.code}>{u.label} ({u.groupName})</option>)}
@@ -1416,11 +1456,11 @@ function TenantEditModal({ communityId, tenant, units, onClose, onSaved }: {
             </div>
           )}
           <div className="stack" style={{ gap: 3 }}>
-            <label className="label" style={{ fontSize: 12 }}>{t('assocInfo.personPhone', 'Telefon')}</label>
+            <label className="label" style={{ fontSize: 15 }}>{t('assocInfo.personPhone', 'Telefon')}</label>
             <input className="input" value={phone} onChange={(e) => setPhone(e.target.value)} />
           </div>
           <div className="stack" style={{ gap: 3 }}>
-            <label className="label" style={{ fontSize: 12 }}>{t('assocInfo.personEmail', 'Email')}</label>
+            <label className="label" style={{ fontSize: 15 }}>{t('assocInfo.personEmail', 'Email')}</label>
             <input className="input" value={email} onChange={(e) => setEmail(e.target.value)} />
           </div>
           <div className="row" style={{ justifyContent: 'flex-end', gap: 8, marginTop: 4 }}>
@@ -1466,15 +1506,15 @@ function PropertyManagerEditModal({ communityId, unit, onClose, onSaved }: {
         {error && <div className="badge negative" style={{ marginBottom: 8 }}>{error}</div>}
         <div className="stack" style={{ gap: 10 }}>
           <div className="stack" style={{ gap: 3 }}>
-            <label className="label" style={{ fontSize: 12 }}>{t('assocInfo.personName', 'Nume')}</label>
+            <label className="label" style={{ fontSize: 15 }}>{t('assocInfo.personName', 'Nume')}</label>
             <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder={t('assocInfo.propertyManagerNoneHint', '— fără administrator —')} />
           </div>
           <div className="stack" style={{ gap: 3 }}>
-            <label className="label" style={{ fontSize: 12 }}>{t('assocInfo.personPhone', 'Telefon')}</label>
+            <label className="label" style={{ fontSize: 15 }}>{t('assocInfo.personPhone', 'Telefon')}</label>
             <input className="input" value={phone} onChange={(e) => setPhone(e.target.value)} />
           </div>
           <div className="stack" style={{ gap: 3 }}>
-            <label className="label" style={{ fontSize: 12 }}>{t('assocInfo.personEmail', 'Email')}</label>
+            <label className="label" style={{ fontSize: 15 }}>{t('assocInfo.personEmail', 'Email')}</label>
             <input className="input" value={email} onChange={(e) => setEmail(e.target.value)} />
           </div>
           <div className="row" style={{ justifyContent: 'flex-end', gap: 8, marginTop: 4 }}>
@@ -1517,7 +1557,7 @@ function PrimaryOwnerEditModal({ communityId, unit, onClose, onSaved }: {
         {error && <div className="badge negative" style={{ marginBottom: 8 }}>{error}</div>}
         <div className="stack" style={{ gap: 10 }}>
           <div className="stack" style={{ gap: 3 }}>
-            <label className="label" style={{ fontSize: 12 }}>{t('assocInfo.primaryOwnerSelect', 'Proprietar')}</label>
+            <label className="label" style={{ fontSize: 15 }}>{t('assocInfo.primaryOwnerSelect', 'Proprietar')}</label>
             <select className="input" value={name} onChange={(e) => setName(e.target.value)}>
               {ownerNames.map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
@@ -1562,29 +1602,29 @@ function RoiPolicyEditModal({ communityId, policy, onClose, onSaved }: { communi
         {error && <div className="badge negative" style={{ marginBottom: 8 }}>{error}</div>}
         <div className="stack" style={{ gap: 16 }}>
           <div className="stack" style={{ gap: 3 }}>
-            <label className="label" style={{ fontSize: 12 }}>{t('assocInfo.roiDescription', 'Descriere generală')}</label>
+            <label className="label" style={{ fontSize: 15 }}>{t('assocInfo.roiDescription', 'Descriere generală')}</label>
             <textarea className="input" rows={3} style={{ width: '100%', resize: 'vertical' }} value={description} onChange={(e) => setDescription(e.target.value)} />
           </div>
           <div className="stack" style={{ gap: 12 }}>
-            <label className="label" style={{ fontSize: 12 }}>{t('assocInfo.roiRisk', 'Risc Expunere (zile de la scadență)')}</label>
+            <label className="label" style={{ fontSize: 15 }}>{t('assocInfo.roiRisk', 'Risc Expunere (zile de la scadență)')}</label>
             {tiers.map((tier, i) => (
               <div key={i} style={{ border: '1px solid var(--border)', borderRadius: 10, padding: 12 }} className="stack">
                 <div className="row" style={{ gap: 10 }}>
                   <div style={{ flex: 1 }} className="stack">
-                    <label className="label" style={{ fontSize: 11 }}>{t('assocInfo.roiLevel', 'Nivel')}</label>
+                    <label className="label" style={{ fontSize: 14 }}>{t('assocInfo.roiLevel', 'Nivel')}</label>
                     <input className="input" value={tier.label} onChange={(e) => setTiers((arr) => arr.map((x, j) => j === i ? { ...x, label: e.target.value } : x))} />
                   </div>
                   <div style={{ width: 120 }} className="stack">
-                    <label className="label" style={{ fontSize: 11 }}>{t('assocInfo.roiRange', 'Interval')}</label>
+                    <label className="label" style={{ fontSize: 14 }}>{t('assocInfo.roiRange', 'Interval')}</label>
                     <input className="input" value={tier.rangeLabel} onChange={(e) => setTiers((arr) => arr.map((x, j) => j === i ? { ...x, rangeLabel: e.target.value } : x))} />
                   </div>
                 </div>
                 <div className="stack" style={{ gap: 3 }}>
-                  <label className="label" style={{ fontSize: 11 }}>{t('assocInfo.roiActionTitle', 'Acțiune')}</label>
+                  <label className="label" style={{ fontSize: 14 }}>{t('assocInfo.roiActionTitle', 'Acțiune')}</label>
                   <input className="input" value={tier.actionTitle} onChange={(e) => setTiers((arr) => arr.map((x, j) => j === i ? { ...x, actionTitle: e.target.value } : x))} />
                 </div>
                 <div className="stack" style={{ gap: 3 }}>
-                  <label className="label" style={{ fontSize: 11 }}>{t('assocInfo.roiActionDesc', 'Descriere acțiune')}</label>
+                  <label className="label" style={{ fontSize: 14 }}>{t('assocInfo.roiActionDesc', 'Descriere acțiune')}</label>
                   <textarea className="input" rows={2} style={{ width: '100%', resize: 'vertical' }} value={tier.actionDesc}
                     onChange={(e) => setTiers((arr) => arr.map((x, j) => j === i ? { ...x, actionDesc: e.target.value } : x))} />
                 </div>
@@ -1634,7 +1674,7 @@ function AssociationInfoEditModal({ communityId, info, onClose, onSaved }: { com
   const inputStyle: React.CSSProperties = { width: '100%' }
   const field = (label: string, node: React.ReactNode) => (
     <div className="stack" style={{ gap: 3 }}>
-      <label className="label" style={{ fontSize: 12 }}>{label}</label>
+      <label className="label" style={{ fontSize: 15 }}>{label}</label>
       {node}
     </div>
   )
@@ -1688,7 +1728,7 @@ function AssociationInfoEditModal({ communityId, info, onClose, onSaved }: { com
           </div>
 
           <div className="stack" style={{ gap: 8 }}>
-            <label className="label" style={{ fontSize: 12 }}>{t('assocInfo.bankAccounts', 'Conturi Bancare')}</label>
+            <label className="label" style={{ fontSize: 15 }}>{t('assocInfo.bankAccounts', 'Conturi Bancare')}</label>
             {bankAccounts.map((ba, i) => (
               <div key={i} className="row" style={{ gap: 6, alignItems: 'center' }}>
                 <input className="input" placeholder={t('assocInfo.bankName', 'Bancă')} style={{ width: 110 }} value={ba.bank}
@@ -1707,7 +1747,7 @@ function AssociationInfoEditModal({ communityId, info, onClose, onSaved }: { com
           </div>
 
           <div className="stack" style={{ gap: 10 }}>
-            <label className="label" style={{ fontSize: 12 }}>{t('assocInfo.legalRep', 'Reprezentant Legal')}</label>
+            <label className="label" style={{ fontSize: 15 }}>{t('assocInfo.legalRep', 'Reprezentant Legal')}</label>
             <div className="row" style={{ gap: 10 }}>
               <div style={{ flex: 1 }}>{field(t('assocInfo.fullName', 'Nume'), <input className="input" style={inputStyle} value={legalRepName} onChange={(e) => setLegalRepName(e.target.value)} />)}</div>
               <div style={{ flex: 1 }}>{field(t('assocInfo.title', 'Funcție'), <input className="input" style={inputStyle} value={legalRepTitle} onChange={(e) => setLegalRepTitle(e.target.value)} />)}</div>
@@ -1719,7 +1759,7 @@ function AssociationInfoEditModal({ communityId, info, onClose, onSaved }: { com
           </div>
 
           <div className="stack" style={{ gap: 10 }}>
-            <label className="label" style={{ fontSize: 12 }}>{t('assocInfo.aga', 'Adunare Generală (AGA)')}</label>
+            <label className="label" style={{ fontSize: 15 }}>{t('assocInfo.aga', 'Adunare Generală (AGA)')}</label>
             <div className="row" style={{ gap: 10 }}>
               <div style={{ flex: 1 }}>{field(t('assocInfo.lastMeeting', 'Ultima ședință'), <input className="input" type="date" style={inputStyle} value={agaLast} onChange={(e) => setAgaLast(e.target.value)} />)}</div>
               <div style={{ flex: 1 }}>{field(t('assocInfo.nextMeeting', 'Următoarea'), <input className="input" type="date" style={inputStyle} value={agaNext} onChange={(e) => setAgaNext(e.target.value)} />)}</div>
@@ -1727,7 +1767,7 @@ function AssociationInfoEditModal({ communityId, info, onClose, onSaved }: { com
           </div>
 
           <div className="stack" style={{ gap: 8 }}>
-            <label className="label" style={{ fontSize: 12 }}>{t('assocInfo.cex', 'Comitet Executiv (CEX)')}</label>
+            <label className="label" style={{ fontSize: 15 }}>{t('assocInfo.cex', 'Comitet Executiv (CEX)')}</label>
             {boardMembers.map((m, i) => (
               <div key={i} className="row" style={{ gap: 6, alignItems: 'center' }}>
                 <input className="input" placeholder={t('assocInfo.fullName', 'Nume')} style={{ flex: 1 }} value={m.name}
@@ -1744,7 +1784,7 @@ function AssociationInfoEditModal({ communityId, info, onClose, onSaved }: { com
           </div>
 
           <div className="stack" style={{ gap: 10 }}>
-            <label className="label" style={{ fontSize: 12 }}>{t('assocInfo.administrator', 'Administrator')}</label>
+            <label className="label" style={{ fontSize: 15 }}>{t('assocInfo.administrator', 'Administrator')}</label>
             <div className="row" style={{ gap: 10 }}>
               <div style={{ flex: 1 }}>{field(t('assocInfo.company', 'Companie'), <input className="input" style={inputStyle} value={adminCompany} onChange={(e) => setAdminCompany(e.target.value)} />)}</div>
               <div style={{ flex: 1 }}>{field(t('assocInfo.rep', 'Reprezentant'), <input className="input" style={inputStyle} value={adminRep} onChange={(e) => setAdminRep(e.target.value)} />)}</div>
@@ -1823,7 +1863,7 @@ function ServiceConfigEditModal({ communityId, config, catalog, onClose, onSaved
           <h4 style={{ margin: 0 }}>{t('assocInfo.servicesEditTitle', 'Editează configurarea serviciilor')}</h4>
           <button className="btn ghost small" onClick={onClose}>✕</button>
         </div>
-        <div className="muted" style={{ fontSize: 12, marginBottom: 4 }}>{t('assocInfo.serviceOrderHint', 'Ordinea de mai jos este ordinea în care aceste servicii apar ca și coloane în avizier.')}</div>
+        <div className="muted" style={{ fontSize: 15, marginBottom: 4 }}>{t('assocInfo.serviceOrderHint', 'Ordinea de mai jos este ordinea în care aceste servicii apar ca și coloane în avizier.')}</div>
         {error && <div className="badge negative" style={{ marginBottom: 8 }}>{error}</div>}
         <div className="stack" style={{ gap: 14 }}>
           {domains.map((dom, i) => {
@@ -1847,19 +1887,19 @@ function ServiceConfigEditModal({ communityId, config, catalog, onClose, onSaved
                   {rows.map((r, k) => r.kind === 'real' ? (
                     <div key={r.e.code} className="row" style={{ gap: 6, alignItems: 'center' }}>
                       <div className="stack" style={{ gap: 1 }}>
-                        <button type="button" className="btn ghost small" disabled={dom.serviceCodes.indexOf(r.e.code) === 0} onClick={() => moveServiceInDomain(i, dom.serviceCodes.indexOf(r.e.code), -1)} title={t('assocInfo.moveUp', 'Mută sus')} style={{ padding: '0 5px', fontSize: 11, lineHeight: 1.4 }}>↑</button>
-                        <button type="button" className="btn ghost small" disabled={dom.serviceCodes.indexOf(r.e.code) === dom.serviceCodes.length - 1} onClick={() => moveServiceInDomain(i, dom.serviceCodes.indexOf(r.e.code), 1)} title={t('assocInfo.moveDown', 'Mută jos')} style={{ padding: '0 5px', fontSize: 11, lineHeight: 1.4 }}>↓</button>
+                        <button type="button" className="btn ghost small" disabled={dom.serviceCodes.indexOf(r.e.code) === 0} onClick={() => moveServiceInDomain(i, dom.serviceCodes.indexOf(r.e.code), -1)} title={t('assocInfo.moveUp', 'Mută sus')} style={{ padding: '0 5px', fontSize: 14, lineHeight: 1.4 }}>↑</button>
+                        <button type="button" className="btn ghost small" disabled={dom.serviceCodes.indexOf(r.e.code) === dom.serviceCodes.length - 1} onClick={() => moveServiceInDomain(i, dom.serviceCodes.indexOf(r.e.code), 1)} title={t('assocInfo.moveDown', 'Mută jos')} style={{ padding: '0 5px', fontSize: 14, lineHeight: 1.4 }}>↓</button>
                       </div>
-                      <span style={{ flex: 1, fontSize: 13.5 }}>{r.e.name}</span>
+                      <span style={{ flex: 1, fontSize: 16 }}>{r.e.name}</span>
                       <button type="button" className="btn ghost small" onClick={() => unassignFromDomain(i, r.e.code)} title={t('assocInfo.unassign', 'Elimină din domeniu')}><IconTrash /></button>
                     </div>
                   ) : (
                     <div key={r.s.code} className="row" style={{ gap: 6, alignItems: 'center', opacity: 0.7, paddingLeft: 24 }}>
-                      <span style={{ flex: 1, fontSize: 13.5 }}>{r.s.label}</span>
-                      <span className="badge secondary" style={{ fontSize: 10 }}>{t('assocInfo.serviceAutoComputed', 'calculat automat')}</span>
+                      <span style={{ flex: 1, fontSize: 16 }}>{r.s.label}</span>
+                      <span className="badge secondary" style={{ fontSize: 13 }}>{t('assocInfo.serviceAutoComputed', 'calculat automat')}</span>
                     </div>
                   ))}
-                  {rows.length === 0 && <div className="muted" style={{ fontSize: 12.5 }}>—</div>}
+                  {rows.length === 0 && <div className="muted" style={{ fontSize: 15 }}>—</div>}
                 </div>
               </div>
             )
@@ -1870,18 +1910,18 @@ function ServiceConfigEditModal({ communityId, config, catalog, onClose, onSaved
 
           <div className="stack" style={{ gap: 6 }}>
             <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-              <div style={{ fontWeight: 600, fontSize: 13 }}>{t('assocInfo.serviceUnassigned', 'Servicii neasignate')}</div>
+              <div style={{ fontWeight: 600, fontSize: 16 }}>{t('assocInfo.serviceUnassigned', 'Servicii neasignate')}</div>
               {catalog.expenseTypes.length > 0 && (
-                <span className={unassigned.length > 0 ? 'badge negative' : 'badge secondary'} style={{ fontSize: 11 }}>
+                <span className={unassigned.length > 0 ? 'badge negative' : 'badge secondary'} style={{ fontSize: 14 }}>
                   {t('assocInfo.serviceUnassignedCount', '{n} neasignate').replace('{n}', String(unassigned.length))}
                 </span>
               )}
             </div>
-            {catalog.expenseTypes.length === 0 && <div className="muted" style={{ fontSize: 13 }}>{t('assocInfo.serviceCatalogEmpty', 'Niciun serviciu real definit pentru această asociație.')}</div>}
-            {unassigned.length === 0 && catalog.expenseTypes.length > 0 && <div className="muted" style={{ fontSize: 13 }}>—</div>}
+            {catalog.expenseTypes.length === 0 && <div className="muted" style={{ fontSize: 16 }}>{t('assocInfo.serviceCatalogEmpty', 'Niciun serviciu real definit pentru această asociație.')}</div>}
+            {unassigned.length === 0 && catalog.expenseTypes.length > 0 && <div className="muted" style={{ fontSize: 16 }}>—</div>}
             {unassigned.map((e) => (
               <div key={e.code} className="row" style={{ gap: 8, alignItems: 'center' }}>
-                <span style={{ flex: 1, fontSize: 13.5 }}>{e.name}</span>
+                <span style={{ flex: 1, fontSize: 16 }}>{e.name}</span>
                 <select className="input" style={{ width: 200 }} value="" onChange={(ev) => ev.target.value && assignToDomain(e.code, ev.target.value)}>
                   <option value="">{t('assocInfo.domainSelectPlaceholder', '— neasignat —')}</option>
                   {domains.filter((dom) => dom.name.trim()).map((dom) => <option key={dom.key} value={dom.key}>{dom.name}</option>)}

@@ -51,7 +51,7 @@ export function BeDueInvoicesPanel({ communityId }: { communityId: string }) {
         <span className="muted">({data?.count} {t('invoices.count', 'facturi')})</span>
       </div>
       <div className="card" style={{ overflowX: 'auto', padding: 0 }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, fontVariantNumeric: 'tabular-nums' }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 16, fontVariantNumeric: 'tabular-nums' }}>
           <thead>
             <tr style={{ textAlign: 'right', background: 'var(--muted-bg, #f4f4f5)' }}>
               <th style={{ textAlign: 'left', padding: '8px 10px' }}>{t('invoices.vendor', 'Furnizor')}</th>

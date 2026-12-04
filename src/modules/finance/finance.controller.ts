@@ -12,8 +12,18 @@ export class FinanceController {
 
   @Scopes({ role: ['COMMUNITY_ADMIN', 'CENSOR', 'EXECUTIVE_COMITEE_MEMBER'], scopeType: 'COMMUNITY', scopeParam: 'communityId' })
   @Get('receivables')
-  receivables(@Param('communityId') c: string, @Query('period') period?: string) {
-    return this.finance.receivables(c, period)
+  receivables(@Param('communityId') c: string, @Query('period') period?: string, @Query('groupBy') groupBy?: string, @Query('funds') funds?: string) {
+    const fundCodes = (funds ?? '').split(',').map((f) => f.trim()).filter(Boolean)
+    return this.finance.receivables(c, period, groupBy === 'unit' ? 'unit' : 'be', fundCodes.length ? fundCodes : undefined)
+  }
+
+  // Full debtor roster for one fund (default EXPENSES = Cheltuieli Întreținere) — every unit with a
+  // balance, not just the ones already being charged a penalty this period. Powers the unit picker
+  // on the close wizard's penalty-ledger check.
+  @Scopes({ role: ['COMMUNITY_ADMIN', 'CENSOR', 'EXECUTIVE_COMITEE_MEMBER'], scopeType: 'COMMUNITY', scopeParam: 'communityId' })
+  @Get('debtors-by-fund')
+  debtorsByFund(@Param('communityId') c: string, @Query('period') period?: string, @Query('fund') fund?: string) {
+    return this.finance.debtorsByFund(c, period, fund)
   }
 
   @Scopes({ role: ['COMMUNITY_ADMIN', 'CENSOR', 'EXECUTIVE_COMITEE_MEMBER'], scopeType: 'COMMUNITY', scopeParam: 'communityId' })
@@ -146,8 +156,10 @@ export class FinanceController {
     @Query('period') period: string,
     @Query('be') be: string,
     @Query('fund') fund?: string,
+    @Query('all') all?: string,
+    @Query('unit') unit?: string,
   ) {
-    return this.finance.explainPenalty(c, period, be, fund)
+    return this.finance.explainPenalty(c, period, be, fund, all === '1' || all === 'true', unit)
   }
 
   @Scopes({ role: ['COMMUNITY_ADMIN', 'CENSOR', 'EXECUTIVE_COMITEE_MEMBER'], scopeType: 'COMMUNITY', scopeParam: 'communityId' })

@@ -105,16 +105,16 @@ export function CommitteeDecisionsPanel({ communityId }: { communityId: string }
           <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap' }}>
             <div className="stack" style={{ gap: 2 }}>
               <strong>{d.title}{d.amount != null ? ` · ${money(d.amount, d.currency)}` : ''}</strong>
-              {d.description ? <div className="muted" style={{ fontSize: 13 }}>{d.description}</div> : null}
-              <div className="muted" style={{ fontSize: 12 }}>{new Date(d.createdAt).toLocaleDateString('ro-RO')}</div>
+              {d.description ? <div className="muted" style={{ fontSize: 16 }}>{d.description}</div> : null}
+              <div className="muted" style={{ fontSize: 15 }}>{new Date(d.createdAt).toLocaleDateString('ro-RO')}</div>
             </div>
             <span className={`badge ${statusMeta(d.status)?.tone || 'secondary'}`}>{t(`committee.status.${d.status}`, statusMeta(d.status)?.label || d.status)}</span>
           </div>
           <div className="row" style={{ gap: 12, marginTop: 8, alignItems: 'center', flexWrap: 'wrap' }}>
             <span className="badge positive">✓ {d.approveCount}</span>
             <span className="badge negative">✕ {d.rejectCount}</span>
-            <span className="muted" style={{ fontSize: 12 }}>/ {data?.memberCount ?? 0} {t('committee.members', 'membri')}</span>
-            {d.myVote ? <span className="muted" style={{ fontSize: 12 }}>· {t('committee.youVoted', 'Ai votat')}: {t(`committee.vote.${d.myVote}`, d.myVote)}</span> : null}
+            <span className="muted" style={{ fontSize: 15 }}>/ {data?.memberCount ?? 0} {t('committee.members', 'membri')}</span>
+            {d.myVote ? <span className="muted" style={{ fontSize: 15 }}>· {t('committee.youVoted', 'Ai votat')}: {t(`committee.vote.${d.myVote}`, d.myVote)}</span> : null}
             <div style={{ flex: 1 }} />
             {isCommittee && d.status === 'OPEN' && (
               <>

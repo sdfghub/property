@@ -100,8 +100,8 @@ export function BillTemplatesHost({
           onClick={() => setActiveVendor(TOTAL_TAB)}
           style={{
             fontWeight: 700,
-            background: activeVendor === TOTAL_TAB ? 'rgba(43,212,213,0.15)' : undefined,
-            borderColor: activeVendor === TOTAL_TAB ? 'rgba(43,212,213,0.5)' : undefined,
+            background: activeVendor === TOTAL_TAB ? 'var(--accent-soft)' : undefined,
+            borderColor: activeVendor === TOTAL_TAB ? 'var(--accent-border)' : undefined,
           }}
         >
           {t('bill.totalAllVendors', 'Total facturi')}
@@ -121,8 +121,8 @@ export function BillTemplatesHost({
               type="button"
               onClick={() => setActiveVendor(g.vendor)}
               style={{
-                background: activeVendor === g.vendor || (!activeVendor && g === groups[0]) ? 'rgba(43,212,213,0.15)' : undefined,
-                borderColor: activeVendor === g.vendor || (!activeVendor && g === groups[0]) ? 'rgba(43,212,213,0.5)' : undefined,
+                background: activeVendor === g.vendor || (!activeVendor && g === groups[0]) ? 'var(--accent-soft)' : undefined,
+                borderColor: activeVendor === g.vendor || (!activeVendor && g === groups[0]) ? 'var(--accent-border)' : undefined,
               }}
             >
               {g.vendor} <span className={`badge ${tone}`}>{state}</span>
@@ -136,19 +136,19 @@ export function BillTemplatesHost({
           <h2 style={{ margin: 0, fontSize: 24, fontWeight: 700 }}>{t('bill.totalAllVendors', 'Total facturi')}</h2>
           <div className="row" style={{ alignItems: 'baseline', gap: 16, flexWrap: 'wrap', marginTop: 2 }}>
             <div>
-              <div className="muted" style={{ fontSize: 11 }}>{t('bill.totalCurrent', 'Curente')}</div>
+              <div className="muted" style={{ fontSize: 14 }}>{t('bill.totalCurrent', 'Curente')}</div>
               <div style={{ fontSize: 22, fontWeight: 700, lineHeight: 1 }}>{grandCurrent.toFixed(2)} RON</div>
             </div>
             <div>
-              <div className="muted" style={{ fontSize: 11 }}>{t('bill.totalArrears', 'Restanțe')}</div>
+              <div className="muted" style={{ fontSize: 14 }}>{t('bill.totalArrears', 'Restanțe')}</div>
               <div style={{ fontSize: 22, fontWeight: 700, lineHeight: 1, color: 'var(--muted, #666)' }}>{grandArrears.toFixed(2)} RON</div>
             </div>
             <div>
-              <div className="muted" style={{ fontSize: 11 }}>{t('bill.totalGrand', 'Total general')}</div>
+              <div className="muted" style={{ fontSize: 14 }}>{t('bill.totalGrand', 'Total general')}</div>
               <div style={{ fontSize: 22, fontWeight: 700, lineHeight: 1 }}>{(grandCurrent + grandArrears).toFixed(2)} RON</div>
             </div>
           </div>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, marginTop: 12 }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 16, marginTop: 12 }}>
             <thead>
               <tr style={{ textAlign: 'right', color: 'var(--muted, #666)' }}>
                 <th style={{ textAlign: 'left', padding: '4px 8px', fontWeight: 400 }}>{t('unpaid.vendor', 'Furnizor')}</th>

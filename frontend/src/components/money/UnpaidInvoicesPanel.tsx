@@ -65,7 +65,7 @@ export function UnpaidInvoicesPanel({ communityId, onPick }: { communityId: stri
                   title={onPick ? t('paybill.pick', 'Plătește factura') : undefined}>
                   <td style={{ padding: '6px 8px' }}>{inv.number || '—'}</td>
                   <td style={{ padding: '6px 8px' }}>{inv.vendor || '—'}</td>
-                  <td style={{ padding: '6px 8px', color: isOverdue(inv.dueDate) ? 'var(--danger, #dc2626)' : undefined, fontWeight: isOverdue(inv.dueDate) ? 600 : undefined }}
+                  <td style={{ padding: '6px 8px', color: isOverdue(inv.dueDate) ? 'var(--danger, #c62828)' : undefined, fontWeight: isOverdue(inv.dueDate) ? 600 : undefined }}
                     title={isOverdue(inv.dueDate) ? t('unpaid.overdue', 'Scadență depășită') : undefined}>
                     {fmtDate(inv.dueDate)}{isOverdue(inv.dueDate) ? ' ⚠' : ''}
                   </td>

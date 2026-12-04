@@ -36,6 +36,8 @@ export function PeriodSelectorBar() {
 
   return (
     <div className="row" style={{ gap: 8, alignItems: 'center', padding: '4px 0' }}>
+      {/* Apple-style period capsule: ‹ period › in one filled control */}
+      <span className="period-capsule">
       <button
         type="button"
         className="btn ghost small"
@@ -54,11 +56,11 @@ export function PeriodSelectorBar() {
       >
         {periodLabel(selectedCode)}
         {selectedPeriod && (
-          <span className={STATUS_BADGE[selectedPeriod.status] || 'badge'} style={{ fontSize: 10 }}>
+          <span className={STATUS_BADGE[selectedPeriod.status] || 'badge'} style={{ fontSize: 13 }}>
             {t(selectedPeriod.status, selectedPeriod.status)}
           </span>
         )}
-        <span aria-hidden style={{ fontSize: 10 }}>▾</span>
+        <span aria-hidden style={{ fontSize: 13 }}>▾</span>
       </button>
       <button
         type="button"
@@ -70,14 +72,15 @@ export function PeriodSelectorBar() {
       >
         ›
       </button>
+      </span>
       {selectedPeriod?.afisareDate && (
-        <span className="muted" style={{ fontSize: 12, marginLeft: 8 }}>
-          {t('avizier.afisare', 'Data Emiterii')}: <strong style={{ color: 'var(--text, #1d1d1f)' }}>{shortDate(selectedPeriod.afisareDate)}</strong>
+        <span className="muted" style={{ fontSize: 15, marginLeft: 8 }}>
+          {t('avizier.afisare', 'Data Emiterii')}: <strong style={{ color: 'var(--text, #111111)' }}>{shortDate(selectedPeriod.afisareDate)}</strong>
         </span>
       )}
       {selectedPeriod?.dueDate && (
-        <span className="muted" style={{ fontSize: 12 }}>
-          {t('avizier.due', 'Data Scadenței')}: <strong style={{ color: 'var(--text, #1d1d1f)' }}>{shortDate(selectedPeriod.dueDate)}</strong>
+        <span className="muted" style={{ fontSize: 15 }}>
+          {t('avizier.due', 'Data Scadenței')}: <strong style={{ color: 'var(--text, #111111)' }}>{shortDate(selectedPeriod.dueDate)}</strong>
         </span>
       )}
       {pickerOpen && (

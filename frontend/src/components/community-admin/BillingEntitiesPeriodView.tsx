@@ -24,7 +24,7 @@ export function BillingEntitiesPeriodView({ summary }: Props) {
   return (
     <div className="stack" style={{ gap: 4 }}>
       <div className="card soft" style={{ overflowX: 'auto' }}>
-        <table className="table" style={{ width: '100%', fontSize: 13 }}>
+        <table className="table" style={{ width: '100%', fontSize: 16 }}>
           <thead>
             <tr>
               <th style={{ textAlign: 'left' }}>{t('billing.beLabel') || 'Member'}</th>

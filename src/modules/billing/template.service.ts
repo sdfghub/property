@@ -990,7 +990,7 @@ export class TemplateService {
     this.ensureAdmin(roles, communityId)
     const selfReported = !this.isCommunityAdmin(roles, communityId)
     const period = await this.getPeriod(communityId, periodCode)
-    const { template, items, meterById, keyByMeterId, itemLabelByKey } = await this.resolveMeterTemplateItems(
+    const { template, items, meterById, keyByMeterId } = await this.resolveMeterTemplateItems(
       communityId,
       periodCode,
       templateCode,
@@ -1024,8 +1024,6 @@ export class TemplateService {
       valuesByMeterId.set(meterId, valueNum)
     }
     if (!valuesByMeterId.size) throw new BadRequestException('No valid meter values found in CSV')
-    const pmRepo: any = (this.prisma as any).periodMeasure
-    if (!pmRepo) throw new NotFoundException('Meter readings not supported')
     let imported = 0
     for (const [meterId, valueNum] of valuesByMeterId.entries()) {
       const meter = meterById.get(meterId)
@@ -1033,51 +1031,15 @@ export class TemplateService {
         ignored.push({ meterId, reason: 'Meter not found' })
         continue
       }
-      const scopeType = meter.scopeType as any
-      const scopeId = scopeType === 'COMMUNITY' ? communityId : meter.scopeCode
-      const key = keyByMeterId.get(meterId)
-      const provenance = {
-        templateCode,
-        templateName: (template as any)?.template?.name ?? templateCode,
-        itemKey: key || meterId,
-        itemLabel: (key ? itemLabelByKey.get(key) : null) ?? meterId,
-      }
-      const mode = await this.resolveMeasureMode(communityId, meter.typeCode)
-      const prior = mode === 'INDEX'
-        ? await this.priorReadingValue(communityId, scopeType, scopeId, meter.typeCode, (period as any).seq)
-        : null
-      const openingIndex = meter.openingIndex != null ? Number(meter.openingIndex) : null
-      const { reading, value: derivedValue } = this.deriveMeasureValues(mode, valueNum, prior, openingIndex)
-      await pmRepo.upsert({
-        where: {
-          communityId_periodId_scopeType_scopeId_typeCode: {
-            communityId,
-            periodId: period.id,
-            scopeType,
-            scopeId,
-            typeCode: meter.typeCode,
-          },
-        },
-        update: { value: derivedValue, reading, origin: 'METER', estimated: false, meterId, provenance, enteredById: userId ?? null, selfReported },
-        create: {
-          communityId,
-          periodId: period.id,
-          scopeType,
-          scopeId,
-          typeCode: meter.typeCode,
-          origin: 'METER',
-          value: derivedValue,
-          reading,
-          estimated: false,
-          meterId,
-          provenance,
-          enteredById: userId ?? null,
-          selfReported,
-        },
-      })
-      if (mode === 'INDEX') {
-        await this.recomputeNextConsumption(communityId, scopeType, scopeId, meter.typeCode, (period as any).seq, valueNum)
-      }
+      // Route through the same write path as manual entry and the seed scripts: writes the raw
+      // MeterReading row and rolls it up into PeriodMeasure with the correct unit.id-keyed scopeId.
+      // The previous version of this loop upserted PeriodMeasure directly here, keyed by
+      // meter.scopeCode (a unit *code*, e.g. "400191-C1-U10-AP 4A") instead of the unit's real id,
+      // and never wrote MeterReading at all — so the rows it created were both invisible to the
+      // entry form (listMeterTemplates() looks up each item's value via meterReading.findFirst)
+      // and unreachable by billing (which reads PeriodMeasure keyed by unit.id), while silently
+      // leaving a same-typeCode-but-differently-keyed PeriodMeasure row behind on every re-import.
+      await this.upsertMeterReading(communityId, periodCode, roles, { meterId, value: valueNum, origin: 'METER', estimated: false }, userId)
       imported += 1
     }
     const valuesByKey: Record<string, number> = {}
@@ -1357,18 +1319,27 @@ export class TemplateService {
   /**
    * Roll the raw MeterReadings for one (scope, type) up into its single PeriodMeasure — value = Σ readings,
    * which is what allocation/avizier consume. A scope with one meter reproduces that meter's value exactly.
+   *
+   * meterId on the written row: when exactly one physical meter fed this rollup (the common case —
+   * one unit, one meter), stamp its real Meter.meterId, not a synthetic `${typeCode}-${scopeId}`
+   * label. getMeterReading() looks the row up by that exact meterId (`periodMeasure.findFirst({where:
+   * {meterId}})`) to show the currently-saved value back in the entry form — a synthetic label never
+   * matches, so the form (and any other UI reading through getMeterReading) renders as empty even
+   * though the value is saved and already flowing into billing. Multi-meter scopes have no single
+   * meterId to attribute the sum to, so they keep the synthetic label as before.
    */
   async rollupUnitMeasure(communityId: string, periodId: string, scopeType: SeriesScope, scopeId: string, typeCode: string) {
     const rows: any[] = await (this.prisma as any).meterReading.findMany({
       where: { communityId, periodId, scopeType, scopeId, typeCode },
-      select: { value: true, reading: true },
+      select: { value: true, reading: true, meterId: true },
     })
     const value = rows.reduce((s, r) => s + Number(r.value || 0), 0)
     const reading = rows.length === 1 && rows[0].reading != null ? Number(rows[0].reading) : null
+    const meterId = rows.length === 1 ? rows[0].meterId : `${typeCode}-${scopeId}`
     return (this.prisma as any).periodMeasure.upsert({
       where: { communityId_periodId_scopeType_scopeId_typeCode: { communityId, periodId, scopeType, scopeId, typeCode } },
-      update: { value, reading, origin: SeriesOrigin.DERIVED, meterId: `${typeCode}-${scopeId}` },
-      create: { communityId, periodId, scopeType, scopeId, typeCode, origin: SeriesOrigin.DERIVED, value, reading, meterId: `${typeCode}-${scopeId}` },
+      update: { value, reading, origin: SeriesOrigin.DERIVED, meterId },
+      create: { communityId, periodId, scopeType, scopeId, typeCode, origin: SeriesOrigin.DERIVED, value, reading, meterId },
     })
   }
 

@@ -126,7 +126,7 @@ export function CloseBoard({ communityId, onNavigate, readOnly = false }: Props)
       <Step n={1} status={effStat('residents', 'optional')} {...area('residents')} title={t('close.residents', 'Confirmă persoane & cotă / mp')}
         desc={t('close.residentsDesc', 'Confirmă numărul de persoane și cota-parte/mp pe unitate înainte de alocare (determină cotele per-persoană și pe cotă-parte).')}>
         <UnitAttributesTable communityId={communityId} periodCode={code as string} editable={!readOnly && st === 'OPEN' && !isMarked('residents')} />
-        {isMarked('residents') && !readOnly && st === 'OPEN' ? <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>🔒 {t('close.locked', 'Finalizat — doar citire. Anulează pentru a edita.')}</div> : null}
+        {isMarked('residents') && !readOnly && st === 'OPEN' ? <div className="muted" style={{ fontSize: 15, marginTop: 6 }}>🔒 {t('close.locked', 'Finalizat — doar citire. Anulează pentru a edita.')}</div> : null}
       </Step>
 
       <Step n={2} status={effStat('meters', stat('meters', metersDone))} {...area('meters')} title={t('close.readings', 'Meter readings')}
@@ -146,20 +146,20 @@ export function CloseBoard({ communityId, onNavigate, readOnly = false }: Props)
           <button className="btn secondary small" disabled={busy === 'recompute'} onClick={() => act('recompute', () => post('recompute'))}>{busy === 'recompute' ? '…' : t('close.recompute', 'Recompute')}</button>
           <input type="date" className="input" value={dueInput} disabled={isMarked('allocate')} onChange={(e) => setDueInput(e.target.value)} style={{ width: 160 }} />
           <button className="btn secondary small" disabled={busy === 'due' || !dueInput || isMarked('allocate')} onClick={() => act('due', () => post('due-date', { dueDate: dueInput }))}>{busy === 'due' ? '…' : t('close.saveDue', 'Save scadență')}</button>
-          {isMarked('allocate') ? <span className="muted" style={{ fontSize: 12 }}>🔒 {t('close.locked', 'Finalizat — doar citire. Anulează pentru a edita.')}</span> : null}
+          {isMarked('allocate') ? <span className="muted" style={{ fontSize: 15 }}>🔒 {t('close.locked', 'Finalizat — doar citire. Anulează pentru a edita.')}</span> : null}
         </div>
         )}
         {!readOnly && (
         <div className="row" style={{ gap: 8, flexWrap: 'wrap', alignItems: 'center', marginTop: 8 }}>
-          <span className="muted" style={{ fontSize: 12 }}>{t('close.waterMethod', 'Alocare apă rece')}:</span>
+          <span className="muted" style={{ fontSize: 15 }}>{t('close.waterMethod', 'Alocare apă rece')}:</span>
           <select className="input" value={waterMethod} disabled={busy === 'water' || st !== 'OPEN' || isMarked('allocate')} style={{ width: 260 }}
             onChange={(e) => { const v = e.target.value as 'PROPORTIONAL' | 'APA_DIF'; setWaterMethod(v); act('water', () => post('settings', { waterDifferenceMethod: v })) }}>
             {(meta?.waterMethods ?? []).map((m) => (
               <option key={m.key} value={m.key}>{m.hint || m.label}</option>
             ))}
           </select>
-          {busy === 'water' ? <span className="muted" style={{ fontSize: 12 }}>…</span>
-            : <span className="muted" style={{ fontSize: 12 }}>{t('close.waterMethodHint', 'se aplică la salvarea facturii de apă rece')}</span>}
+          {busy === 'water' ? <span className="muted" style={{ fontSize: 15 }}>…</span>
+            : <span className="muted" style={{ fontSize: 15 }}>{t('close.waterMethodHint', 'se aplică la salvarea facturii de apă rece')}</span>}
         </div>
         )}
       </Step>
@@ -215,7 +215,7 @@ function Step({ n, status, title, desc, children, areaKey, completed, canComplet
             <strong>{title}</strong>
             <span className={`badge ${tone[status]}`}>{status}</span>
           </div>
-          {desc ? <div className="muted" style={{ fontSize: 13 }}>{desc}</div> : null}
+          {desc ? <div className="muted" style={{ fontSize: 16 }}>{desc}</div> : null}
           {children ? <div style={{ marginTop: 2 }}>{children}</div> : null}
           {areaKey ? (
             <div className="row" style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap', marginTop: 6, paddingTop: 8, borderTop: '1px solid var(--border, #ececec)' }}>
@@ -223,7 +223,7 @@ function Step({ n, status, title, desc, children, areaKey, completed, canComplet
                 <>
                   <span className="badge secondary">✓ {tr('close.marked', 'Marcat finalizat')}</span>
                   {(completed.by || completed.at) ? (
-                    <span className="muted" style={{ fontSize: 12 }}>
+                    <span className="muted" style={{ fontSize: 15 }}>
                       {completed.by || ''}{completed.by && completed.at ? ' · ' : ''}{completed.at ? new Date(completed.at).toLocaleDateString() : ''}
                     </span>
                   ) : null}

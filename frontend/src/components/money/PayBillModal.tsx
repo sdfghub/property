@@ -165,7 +165,7 @@ export function PayBillModal({
             )}
             {inv && <div className="muted">{t('paybill.outstanding', 'Rest de plată')}: {money(outstanding, currency)}</div>}
             {inv?.dueDate && (
-              <div className="muted" style={{ color: isOverdue(inv.dueDate) ? 'var(--danger, #dc2626)' : undefined, fontWeight: isOverdue(inv.dueDate) ? 600 : undefined }}>
+              <div className="muted" style={{ color: isOverdue(inv.dueDate) ? 'var(--danger, #c62828)' : undefined, fontWeight: isOverdue(inv.dueDate) ? 600 : undefined }}>
                 {t('paybill.due', 'Scadență')}: {fmtDate(inv.dueDate)}{isOverdue(inv.dueDate) ? ` — ${t('unpaid.overdue', 'depășită')}` : ''}
               </div>
             )}
@@ -173,7 +173,7 @@ export function PayBillModal({
           </div>
 
           {isOpening && (
-            <div className="card soft" style={{ fontSize: 13, display: 'grid', gap: 8 }}>
+            <div className="card soft" style={{ fontSize: 16, display: 'grid', gap: 8 }}>
               <div className="muted">{t('paybill.openingHint', 'Plata unei facturi emise înainte ca evidența să înceapă: se creează o factură virtuală pentru suma plătită (fără cheltuială — aceasta e deja în istoric) și se achită.')}</div>
               <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
                 <div className="stack" style={{ gap: 4, flex: '1 1 160px' }}>
@@ -226,7 +226,7 @@ export function PayBillModal({
                 </div>
               </div>
 
-              <div className="card soft muted" style={{ fontSize: 13 }}>
+              <div className="card soft muted" style={{ fontSize: 16 }}>
                 {t('paybill.previewLead', 'Se plătește')} {money(amt, currency)}{inv ? ` ${t('paybill.previewOf', 'din')} ${money(outstanding, currency)}` : ''}
                 {inv?.vendor ? ` ${t('paybill.previewTo', 'către')} ${inv.vendor}` : isOpening && openingVendor ? ` ${t('paybill.previewTo', 'către')} ${openingVendor}` : ''}
                 {accountName ? ` · ${t('paybill.previewFrom', 'din')} ${accountName}` : ''}.

@@ -68,7 +68,7 @@ export function MyMeterReadings({ communityId }: { communityId: string }) {
   return (
     <div className="card" style={{ marginTop: 12 }}>
       <h4 style={{ marginTop: 0 }}>{t('meter.myReadings', 'Citirile mele de contoare')}</h4>
-      <div className="muted" style={{ fontSize: 12, marginBottom: 8 }}>
+      <div className="muted" style={{ fontSize: 15, marginBottom: 8 }}>
         {period ? `${t('meter.currentPeriod', 'Perioada curentă')}: ${period.code}` : t('meter.noOpenPeriod', 'Nicio perioadă deschisă pentru citiri.')}
       </div>
       {msg && <div className="badge">{msg}</div>}
@@ -101,7 +101,7 @@ export function MyMeterReadings({ communityId }: { communityId: string }) {
                 </button>
               </div>
               {isIndex && (
-                <div className="muted" style={{ fontSize: 12, paddingLeft: 4 }}>
+                <div className="muted" style={{ fontSize: 15, paddingLeft: 4 }}>
                   {m.previousReading != null ? `${t('meter.previousReading', 'citire anterioară')}: ${m.previousReading} → ` : `${t('meter.firstReading', 'prima citire')} → `}
                   consum: <strong>{consumption != null ? Number(consumption.toFixed(3)) : '—'}</strong>
                 </div>

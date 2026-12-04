@@ -1,33 +1,66 @@
-/* Global styling for the console. Apple-inspired: system font, neutral palette, soft depth. */
+/* Global styling for the console. VICUSIA identity (Manual de identitate vizuală 0.2): black for identity
+   and text, white and light grey for surfaces, petrol blue for actions; Inter; status colours used sparingly,
+   always with a label. Apple-like: airy, hairline separators, full-screen layout. */
 
 :root {
-  /* Theme tokens; keep colors centralized to align components and allow easy tweaking. */
   color-scheme: light;
-  --font-body: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Helvetica Neue',
-    Helvetica, Arial, sans-serif;
-  --bg: #f5f5f7;
+  --font-body: 'Inter Variable', Inter, -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Arial,
+    sans-serif;
+  /* Brand palette */
+  --brand-black: #111111;
+  --brand-white: #ffffff;
+  --brand-petrol: #0e4d6b;
+  --brand-grey: #f5f7f8;
+  --brand-green: #22a06b;
+  --brand-yellow: #f5b400;
+  --brand-orange: #f28c28;
+  --brand-red: #e53935;
+
+  /* App Store Connect look (Apple) in VICUSIA colours: white page, light grey cards and top bar,
+     petrol for actions/selection/charts, near-black text, Inter. */
+  --bg: #ffffff;
+  --surface: var(--brand-grey);
+  --surface-strong: #e9eef1;
   --panel: #ffffff;
-  --border: rgba(0, 0, 0, 0.08);
-  --divider: rgba(0, 0, 0, 0.06);
-  --muted: #6e6e73;
-  --accent: #0071e3;
-  --accent-2: #34c759;
-  --accent-border: rgba(0, 113, 227, 0.3);
-  --accent-soft: rgba(0, 113, 227, 0.08);
-  --text: #1d1d1f;
-  --text-strong: #1d1d1f;
-  --success: #248a3d;
-  --danger: #d70015;
-  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 10px 30px rgba(0, 0, 0, 0.06);
-  --card-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 14px rgba(0, 0, 0, 0.05);
-  --hero-bg: #ffffff;
-  --btn-bg: #0071e3;
+  --border: rgba(17, 17, 17, 0.09);
+  --divider: rgba(17, 17, 17, 0.08);
+  --muted: #56626a;
+  --accent: var(--brand-petrol);
+  --accent-hover: #0b3f58;
+  --accent-2: var(--brand-green);
+  --accent-border: rgba(14, 77, 107, 0.28);
+  --accent-soft: rgba(14, 77, 107, 0.08);
+  --text: var(--brand-black);
+  --text-strong: var(--brand-black);
+  --success: #1a7f54;
+  --danger: #c62828;
+  --warning-text: #8a5a00;
+  /* Budget purposes (Run / Maintain / Transform) — the Vicusia service-level scale. */
+  --purpose-run: var(--brand-green);
+  --purpose-maintain: var(--brand-yellow);
+  --purpose-transform: var(--brand-red);
+  /* Service status (services dashboard): red / orange / yellow / green / grey / black. */
+  --svc-red: var(--brand-red);
+  --svc-orange: var(--brand-orange);
+  --svc-yellow: var(--brand-yellow);
+  --svc-green: var(--brand-green);
+  --svc-grey: #a7b0b6;
+  --svc-black: var(--brand-black);
+  --card-shadow: none;
+  --card-shadow-sm: none;
+  --float-shadow: 0 1px 2px rgba(17, 17, 17, 0.04), 0 12px 32px rgba(17, 17, 17, 0.1);
+  --hero-bg: rgba(255, 255, 255, 0.82);
+  --btn-bg: var(--brand-petrol);
   --btn-text: #ffffff;
-  --chip-bg: rgba(0, 113, 227, 0.1);
-  --chip-text: #0071e3;
-  --chip-warn-bg: rgba(255, 159, 10, 0.16);
+  --chip-bg: var(--accent-soft);
+  --chip-text: var(--brand-petrol);
+  --chip-warn-bg: rgba(245, 180, 0, 0.16);
   --field-bg: #ffffff;
-  --field-text: #1d1d1f;
+  --field-text: var(--brand-black);
+  --radius: 14px;
+  --sidebar-w: 248px;
+  --topbar-h: 60px;
+  --gutter: clamp(16px, 3vw, 40px);
 }
 
 *,
@@ -40,12 +73,21 @@ body {
   margin: 0;
   min-height: 100vh;
   font-family: var(--font-body);
-  font-size: 14px;
+  font-size: 17px;
   line-height: 1.5;
   background: var(--bg);
   color: var(--text);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  letter-spacing: -0.006em;
+}
+
+/* Figures line up in tables and comparisons (manual: tabular figures for indicators). */
+table,
+.tabular,
+.cmd-value,
+.svr-kpi-value {
+  font-variant-numeric: tabular-nums;
 }
 
 ::selection {
@@ -82,32 +124,80 @@ h2,
 h3,
 h4 {
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
   color: var(--text-strong);
 }
 
 .app-shell {
-  /* Main content wrapper to center the dashboard. */
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 36px 24px 72px;
+  /* Full-screen shell: a translucent top bar, then the content (sidebar + page) edge to edge. */
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .hero {
+  /* Top bar: logo left, context in the middle, language + profile right. */
+  position: sticky;
+  top: 0;
+  z-index: 40;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 14px 20px;
-  border-radius: 16px;
+  gap: 16px;
+  height: var(--topbar-h);
+  padding: 0 var(--gutter);
   background: var(--hero-bg);
-  border: 1px solid var(--border);
-  box-shadow: var(--card-shadow-sm);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 1px solid var(--divider);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  color: var(--text);
+}
+
+.brand img.brand-symbol {
+  height: 26px;
+  width: auto;
+  display: block;
+}
+
+.brand img.brand-wordmark {
+  height: 11px;
+  width: auto;
+  display: block;
+}
+
+.hero-context {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
 }
 
 .hero h1 {
   margin: 0;
-  font-size: 19px;
-  letter-spacing: -0.02em;
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
 }
 
 .hero .pill {
@@ -120,7 +210,7 @@ h4 {
   border: 1px solid var(--accent-border);
   border-radius: 999px;
   padding: 6px 12px;
-  font-size: 12px;
+  font-size: 15px;
 }
 
 .grid {
@@ -164,7 +254,7 @@ h4 {
 }
 
 .ops-title {
-  font-size: 12px;
+  font-size: 15px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--muted);
@@ -177,9 +267,9 @@ h4 {
   gap: 6px;
   padding: 6px 11px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: 15px;
   font-weight: 600;
-  background: #f5f5f7;
+  background: #f5f7f8;
   color: var(--text);
 }
 
@@ -246,7 +336,7 @@ h4 {
 }
 
 .cmd-finance .cmd-kicker {
-  font-size: 11px;
+  font-size: 14px;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--muted);
@@ -358,7 +448,7 @@ h4 {
 }
 
 .cmd-alert-body {
-  font-size: 12px;
+  font-size: 15px;
   color: var(--muted);
 }
 
@@ -369,7 +459,7 @@ h4 {
 }
 
 .cmd-alert-label {
-  font-size: 11px;
+  font-size: 14px;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--muted);
@@ -387,9 +477,9 @@ h4 {
   align-items: center;
   padding: 4px 11px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 600;
-  background: #f5f5f7;
+  background: #f5f7f8;
   color: var(--text);
 }
 
@@ -431,7 +521,7 @@ h4 {
 }
 
 .cmd-label {
-  font-size: 13px;
+  font-size: 16px;
   color: var(--muted);
 }
 
@@ -456,7 +546,7 @@ h4 {
 }
 
 .cmd-sub {
-  font-size: 12px;
+  font-size: 15px;
   color: #a1a1a6;
 }
 
@@ -499,15 +589,22 @@ h4 {
 .card {
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: 18px 20px;
-  box-shadow: var(--card-shadow);
+  border-radius: var(--radius);
+  padding: 24px;
+  box-shadow: none;
+}
+
+.card.soft {
+  background: var(--surface);
+  border-color: transparent;
 }
 
 .card h2,
 .card h3 {
-  margin: 0 0 10px;
-  font-size: 16px;
+  margin: 0 0 14px;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
 
 .muted {
@@ -520,28 +617,43 @@ h4 {
   font-weight: 600;
   font-family: inherit;
   border-radius: 8px;
-  padding: 6px 12px;
-  font-size: 12px;
+  padding: 8px 16px;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.3;
   color: var(--btn-text);
   background: var(--btn-bg);
   box-shadow: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   transition: opacity 120ms ease, transform 80ms ease, background 160ms ease;
 }
 
 .btn:hover {
-  opacity: 0.88;
+  background: var(--accent-hover);
+}
+
+.btn:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 
 .btn.small {
-  padding: 4px 8px;
-  font-size: 11px;
+  padding: 5px 10px;
+  font-size: 15px;
   border-radius: 7px;
 }
 
 .btn.secondary {
-  background: #f5f5f7;
+  background: var(--surface);
   color: var(--text);
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
+}
+
+.btn.secondary:hover {
+  background: #eaeef0;
 }
 
 .btn.tertiary,
@@ -550,6 +662,11 @@ h4 {
   color: var(--accent);
   border: 1px solid transparent;
   box-shadow: none;
+}
+
+.btn.tertiary:hover,
+.btn.ghost:hover {
+  background: var(--accent-soft);
 }
 
 .btn:active {
@@ -574,7 +691,7 @@ textarea:focus-visible {
   background: var(--field-bg);
   color: var(--field-text);
   outline: none;
-  font-size: 13px;
+  font-size: 16px;
   font-family: inherit;
   transition: border-color 120ms ease, box-shadow 120ms ease;
 }
@@ -599,7 +716,7 @@ select option {
 .label {
   display: flex;
   justify-content: space-between;
-  font-size: 12px;
+  font-size: 15px;
   color: var(--muted);
   margin-bottom: 6px;
 }
@@ -630,7 +747,7 @@ select option {
 
 .scope-option {
   padding: 6px 11px;
-  font-size: 12px;
+  font-size: 15px;
 }
 
 .scope-drawer {
@@ -694,7 +811,7 @@ select option {
 
 .scope-drawer-close {
   padding: 6px 11px;
-  font-size: 12px;
+  font-size: 15px;
 }
 
 .list {
@@ -726,7 +843,7 @@ select option {
   gap: 6px;
   padding: 6px 10px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: 15px;
   font-weight: 500;
   color: var(--chip-text);
   background: var(--chip-bg);
@@ -734,7 +851,7 @@ select option {
 
 .chip.warn {
   background: var(--chip-warn-bg);
-  color: #8a5300;
+  color: var(--warning-text);
 }
 
 .table {
@@ -744,23 +861,23 @@ select option {
 
 .table th,
 .table td {
-  padding: 11px 8px;
+  padding: 12px 12px;
   text-align: left;
   border-bottom: 1px solid var(--divider);
 }
 
 .table th {
   color: var(--muted);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 500;
 }
 
 .table td {
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .table tbody tr:hover {
-  background: rgba(0, 0, 0, 0.015);
+  background: var(--surface);
 }
 
 .empty {
@@ -777,13 +894,13 @@ select option {
   border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--panel);
-  font-size: 13px;
+  font-size: 16px;
 }
 
 .badge {
   padding: 4px 9px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 500;
   border: 1px solid var(--border);
   color: var(--muted);
@@ -791,25 +908,25 @@ select option {
 
 .scope-badge {
   border: none;
-  font-size: 14px;
+  font-size: 17px;
 }
 
 .badge.positive {
   color: var(--success);
-  border-color: rgba(52, 199, 89, 0.35);
-  background: rgba(52, 199, 89, 0.08);
+  border-color: transparent;
+  background: rgba(34, 160, 107, 0.1);
 }
 
 .badge.warning {
-  color: #8a5300;
-  border-color: rgba(255, 159, 10, 0.35);
+  color: var(--warning-text);
+  border-color: transparent;
   background: var(--chip-warn-bg);
 }
 
 .badge.negative {
   color: var(--danger);
-  border-color: rgba(255, 59, 48, 0.3);
-  background: rgba(255, 59, 48, 0.06);
+  border-color: transparent;
+  background: rgba(229, 57, 53, 0.08);
 }
 
 /* #16 Avizier configurator — toggle switch + drag-to-reorder grouping cards */
@@ -871,7 +988,7 @@ select option {
 .cfg-group-handle {
   cursor: grab;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 16px;
   user-select: none;
   touch-action: none;
 }
@@ -887,7 +1004,7 @@ select option {
   border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--bg);
-  font-size: 12.5px;
+  font-size: 15px;
   cursor: grab;
   transition: opacity 0.12s ease, box-shadow 0.12s ease;
 }
@@ -899,7 +1016,7 @@ select option {
 }
 .fund-chip .grip {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 14px;
 }
 .fund-drop-zone {
   min-height: 40px;
@@ -920,3 +1037,637 @@ select option {
   transform: translateY(0);
   transition: opacity 200ms ease, transform 200ms ease;
 }
+
+/* Default print paper for the whole app: A3 landscape (the avizier table is wide — many fund
+   columns — and this is the only place today with a dedicated "Printează" action). @page can't
+   be scoped to a DOM subtree, so this is necessarily app-wide. */
+@page {
+  size: A3 landscape;
+  margin: 10mm;
+}
+
+/* AvizierPanel portals a hidden `.avizier-print-root` (React `createPortal`, straight to
+   `document.body`) containing one fully static page (the on-screen zoom level) purpose-built for paper —
+   see AvizierPanel.tsx's `printPages`. Printing must show ONLY that content, not the app chrome
+   around it (sidebar/header/toolbar) or the on-screen interactive table.
+
+   This used to be done with `body * { visibility: hidden }` plus `position:absolute` on the print
+   root to pull it out of the (still layout-occupying, since visibility:hidden doesn't collapse
+   like display:none does) space its hidden ancestors left behind. That broke pagination: Chrome's
+   print engine only paginates elements participating in normal document flow, and an absolutely
+   positioned element sized taller than one page doesn't get split page-by-page the way
+   `page-break-after`/`break-after` on its in-flow children would suggest — it just renders as one
+   tall, unpaginated block, however many physical pages that spills across. Since the portal makes
+   `.avizier-print-root` a direct child of <body>, this instead `display:none`s every OTHER direct
+   child of <body> (collapsing the rest of the app out of the layout entirely, not just hiding it)
+   so the print root is the only thing left in the document AND stays in normal flow — letting
+   `page-break-after`/`break-after` on its own children (one per zoom level) actually paginate. */
+@media print {
+  body > *:not(.avizier-print-root):not(.services-print-root) {
+    display: none !important;
+  }
+  /* The print root's own default is `display:none` (kept invisible outside of print) — override
+     it here rather than in a screen rule, so nothing else has to know it exists. */
+  .avizier-print-root,
+  .services-print-root {
+    display: block !important;
+  }
+}
+
+/* ServicesReport — paper-first service catalog report (A4 portrait). Shown on screen inside the
+   Services tab and portalled into `.services-print-root` for printing (same mechanism as the
+   avizier print root above). Fixed light palette: it is a document, not app chrome. */
+.svr {
+  --svr-ink: #111111;
+  --svr-dim: #5f6b73;
+  --svr-line: #e5e5ea;
+  --svr-soft: #f5f7f8;
+  --svr-l0: #e53935;
+  --svr-l1: #f28c28;
+  --svr-l2: #f5b400;
+  --svr-l3: #9bb53a;
+  --svr-l4: #22a06b;
+  --svr-l5: #1e6f3a;
+  --svr-lna: #a1a1a6;
+  color: var(--svr-ink);
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  line-height: 1.45;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.svr-page {
+  background: #fff;
+  max-width: 210mm;
+  margin: 0 auto 24px;
+  padding: 16mm 15mm;
+  box-shadow: var(--card-shadow-sm);
+  border-radius: 6px;
+}
+.svr h1 { font-size: 22px; margin: 4px 0 6px; letter-spacing: -0.01em; }
+.svr h2 { font-size: 15px; margin: 14px 0 6px; padding-bottom: 6px; border-bottom: 2px solid var(--svr-ink); }
+.svr h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--svr-dim); margin: 18px 0 8px; }
+.svr h4 { font-size: 14px; margin: 0; }
+.svr-eyebrow { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--svr-dim); font-weight: 600; }
+.svr-meta { color: var(--svr-dim); font-size: 11.5px; }
+.svr-lead { margin: 8px 0 0; color: #3a3a3c; max-width: 160mm; }
+.svr-dim { color: var(--svr-lna); }
+
+.svr-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 14px; }
+.svr-kpi { border: 1px solid var(--svr-line); border-radius: 8px; padding: 6px 12px; }
+.svr-kpi-label { font-size: 10.5px; color: var(--svr-dim); text-transform: uppercase; letter-spacing: 0.04em; }
+.svr-kpi-value { font-size: 20px; font-weight: 700; margin-top: 2px; }
+.svr-kpi-value small { font-size: 13px; font-weight: 500; color: var(--svr-dim); }
+.svr-kpi-alert .svr-kpi-value { color: var(--svr-l0); }
+
+.svr-dist { margin-top: 12px; }
+.svr-dist-bar { display: flex; gap: 2px; height: 22px; border-radius: 6px; overflow: hidden; }
+.svr-dist-bar span { display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 11px; min-width: 18px; }
+.svr-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: 10.5px; color: var(--svr-dim); }
+.svr-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+
+.svr .svr-l0 { background: var(--svr-l0); }
+.svr .svr-l1 { background: var(--svr-l1); }
+.svr .svr-l2 { background: var(--svr-l2); }
+.svr .svr-l3 { background: var(--svr-l3); }
+.svr .svr-l4 { background: var(--svr-l4); }
+.svr .svr-l5 { background: var(--svr-l5); }
+.svr .svr-lna { background: var(--svr-lna); }
+
+.svr-table { width: 100%; border-collapse: collapse; }
+.svr-table th { text-align: left; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--svr-dim); font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--svr-line); }
+.svr-table td { padding: 2px 8px; border-bottom: 1px solid var(--svr-line); vertical-align: middle; }
+.svr-table tr { break-inside: avoid; }
+.svr-domain-row td { background: var(--svr-soft); font-weight: 700; font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: #3a3a3c; padding: 3px 8px; }
+.svr-name { font-weight: 600; }
+.svr-level-cell { display: inline-flex; align-items: center; gap: 8px; }
+
+.svr-meter { display: inline-flex; gap: 2px; }
+.svr-meter i { width: 9px; height: 9px; border-radius: 2px; background: var(--svr-line); }
+
+.svr-badge { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 1px 9px 1px 2px; font-size: 11px; color: #fff; white-space: nowrap; }
+.svr-badge b { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.25); font-size: 11px; }
+.svr-badge:not(:has(span)) { padding: 2px 3px; }
+.svr .svr-badge.svr-l2, .svr .svr-badge.svr-l3 { color: #111111; }
+
+.svr-prio { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 4px; border: 1px solid var(--svr-line); }
+.svr-prio-critical { color: var(--svr-l0); border-color: var(--svr-l0); background: #fdecea; }
+.svr-prio-high { color: #a14600; border-color: var(--svr-l1); background: #fff1e6; }
+.svr-tag { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 4px; background: var(--svr-soft); border: 1px solid var(--svr-line); }
+
+.svr-card { border: 1px solid var(--svr-line); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; break-inside: avoid; }
+/* Domain heading + its first card travel together, so a heading never ends a page alone. */
+.svr-keep { break-inside: avoid; }
+.svr-card-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.svr-card-tags { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.svr-card-body { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 8px; }
+.svr-card-body p { margin: 2px 0 0; white-space: pre-line; }
+.svr-field { font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--svr-dim); font-weight: 600; }
+
+.svr-ladder { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-top: 10px; }
+.svr-step { border: 1px solid var(--svr-line); border-radius: 5px; padding: 5px 6px; font-size: 10px; line-height: 1.3; color: var(--svr-dim); background: #fff; }
+.svr-step b { display: block; font-size: 11px; color: var(--svr-ink); margin-bottom: 2px; }
+.svr .svr-step.svr-current { color: #fff; border-color: transparent; }
+.svr .svr-step.svr-current b { color: #fff; }
+.svr .svr-step.svr-current.svr-l2, .svr .svr-step.svr-current.svr-l3,
+.svr .svr-step.svr-current.svr-l2 b, .svr .svr-step.svr-current.svr-l3 b { color: #111111; }
+
+.svr-scale td:first-child { width: 44px; }
+.svr-scale td:nth-child(2) { width: 170px; }
+.svr-note { margin-top: 16px; padding: 10px 12px; border-left: 3px solid var(--svr-ink); background: var(--svr-soft); font-size: 11.5px; }
+
+@media (max-width: 700px) {
+  .svr-page { padding: 16px; }
+  .svr-kpis { grid-template-columns: repeat(2, 1fr); }
+  .svr-card-body { grid-template-columns: 1fr; }
+  .svr-ladder { grid-template-columns: repeat(3, 1fr); }
+}
+
+/* Named page: the app-wide @page above is A3 landscape (avizier); the report prints on A4. */
+@page svr { size: A4 portrait; margin: 10mm 12mm; }
+.services-print-root { page: svr; }
+@media print {
+  html, body { background: #fff !important; }
+  .svr-page { box-shadow: none; border-radius: 6px; margin: 0; padding: 0; max-width: none; }
+  .svr-break { break-before: page; }
+}
+
+/* Avizier "fit to page" (fullscreen): the whole table is scaled with CSS `zoom` (AvizierPanel's
+   fitScale) so every row and column is visible at once, no scrolling. Here the cells get a larger
+   base font and tight padding, so the zoom that fits them leaves the text as large as possible;
+   sticky columns/headers and the repeated trailing identity column only matter when scrolling, so
+   they are switched off. Inline px sizes in the table are overridden in em of the base font. */
+.avz-fit { font-size: 19px !important; width: auto !important; margin: 0 auto; }
+.avz-fit th, .avz-fit td {
+  padding: 0.16em 0.32em !important;
+  position: static !important;
+  width: auto !important; max-width: none !important;
+  line-height: 1.25;
+}
+.avz-fit thead { position: static !important; }
+.avz-fit th { font-size: 0.82em !important; }
+.avz-fit [style*="font-size: 15px"], .avz-fit [style*="font-size: 16px"] { font-size: 0.78em !important; }
+.avz-fit .avz-trailing { display: none !important; }
+/* Avizier cells: drill-down buttons take the table's font (browser default for <button> is 13.33px,
+   smaller than the surrounding figures). */
+.avz-table td button { font-size: inherit; font-family: inherit; }
+.avz-fit td [style*="font-size"] { font-size: inherit !important; }
+
+/* ── Workspace: Apple-style sidebar + page, edge to edge ─────────────────────────────── */
+.workspace {
+  flex: 1;
+  display: grid;
+  grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+  min-height: calc(100vh - var(--topbar-h));
+}
+
+.workspace.nav-collapsed {
+  grid-template-columns: 64px minmax(0, 1fr);
+}
+
+.sidebar {
+  position: sticky;
+  top: var(--topbar-h);
+  align-self: start;
+  height: calc(100vh - var(--topbar-h));
+  overflow-y: auto;
+  background: var(--surface);
+  border-right: 1px solid var(--divider);
+  padding: 20px 12px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  scrollbar-width: thin;
+}
+
+.sidebar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 8px;
+}
+
+.sidebar-title {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar-sub {
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.sidebar-toggle {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 17px;
+  flex: none;
+}
+
+.sidebar-toggle:hover {
+  background: rgba(17, 17, 17, 0.05);
+  color: var(--text);
+}
+
+.sidebar-group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.sidebar-group-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+  padding: 0 10px 6px;
+}
+
+.sidebar-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 34px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.sidebar-item:hover {
+  background: rgba(17, 17, 17, 0.045);
+}
+
+.sidebar-item.active {
+  background: var(--accent);
+  color: #fff;
+  font-weight: 500;
+}
+
+.sidebar-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.page {
+  min-width: 0;
+  padding: 28px var(--gutter) 72px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.page-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.page-eyebrow {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+
+.page-title {
+  margin: 0;
+  font-size: clamp(26px, 2.4vw, 34px);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+/* Pages without the sidebar (owner view, sign-in, system admin) get the same gutters. */
+.page-solo {
+  padding: 32px var(--gutter) 72px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+@media (max-width: 900px) {
+  :root {
+    --topbar-h: 56px;
+  }
+  .workspace,
+  .workspace.nav-collapsed {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sidebar {
+    position: static;
+    height: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--divider);
+    padding: 12px;
+  }
+  .workspace.nav-collapsed .sidebar .sidebar-group {
+    display: none;
+  }
+  .brand img.brand-wordmark {
+    display: none;
+  }
+  .page {
+    padding-top: 20px;
+  }
+}
+
+@media print {
+  .hero,
+  .sidebar {
+    display: none !important;
+  }
+  .workspace {
+    display: block;
+  }
+  .page {
+    padding: 0;
+  }
+}
+
+/* Role / scope switcher in the top bar: one quiet control, truncates on narrow screens. */
+.scope-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.scope-trigger:hover {
+  background: rgba(17, 17, 17, 0.05);
+}
+
+.scope-trigger-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.scope-trigger-chevron {
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1;
+  transform: translateY(-2px);
+}
+
+@media (max-width: 900px) {
+  .hero {
+    gap: 8px;
+  }
+  .hero-context {
+    overflow: hidden;
+  }
+}
+
+/* Segmented control (Apple style): grey track, white raised pill for the active option. */
+.seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 9px;
+  background: rgba(118, 118, 128, 0.12);
+}
+
+.seg-btn {
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.seg-btn.active {
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(17, 17, 17, 0.12), 0 0 0 0.5px rgba(17, 17, 17, 0.04);
+}
+
+/* Folded sidebar: on desktop only the toggle stays (64px rail); on phones the association name stays too. */
+@media (min-width: 901px) {
+  .workspace.nav-collapsed .sidebar-ident {
+    display: none;
+  }
+  .workspace.nav-collapsed .sidebar-head {
+    justify-content: center;
+    padding: 0;
+  }
+}
+
+/* ── App Store Connect layer (Apple) in VICUSIA colours ────────────────────────────────────
+   Light grey top bar; white page; content cards are light grey rounded panels without borders;
+   bold large titles; white sidebar with hairline-separated groups and a grey rounded selection. */
+.hero {
+  background: var(--surface);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-bottom: 1px solid var(--divider);
+}
+
+.card {
+  background: var(--surface);
+  border: 0;
+  border-radius: 14px;
+}
+
+/* a card inside a card goes back to white so it still reads as a panel */
+.card .card,
+.card .cfg-group-card {
+  background: #fff;
+}
+
+.card > h2,
+.card > h3,
+.card > .stack > h3 {
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.page-title {
+  font-size: clamp(30px, 2.6vw, 38px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.page-eyebrow {
+  color: var(--muted);
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.sidebar {
+  background: #fff;
+  border-right: 0;
+  padding: 24px 16px 40px 24px;
+  gap: 0;
+}
+
+.sidebar-head {
+  padding: 0 4px 16px;
+}
+
+.sidebar-group {
+  padding: 12px 0;
+  border-top: 1px solid var(--divider);
+}
+
+.sidebar-group-label {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+  letter-spacing: -0.01em;
+  padding: 2px 4px 8px;
+}
+
+.sidebar-item {
+  padding: 6px 12px 6px 16px;
+  min-height: 32px;
+  font-size: 15px;
+}
+
+.sidebar-item:hover {
+  background: var(--surface);
+}
+
+.sidebar-item.active {
+  background: var(--surface-strong);
+  color: var(--text);
+  font-weight: 500;
+}
+
+.page {
+  padding-left: clamp(16px, 2vw, 32px);
+}
+
+.table th {
+  font-weight: 500;
+}
+
+.seg {
+  background: var(--surface-strong);
+}
+
+.btn {
+  border-radius: 980px;
+  padding: 8px 18px;
+}
+
+.btn.small {
+  border-radius: 980px;
+  padding: 5px 12px;
+}
+
+.card .btn.secondary {
+  background: #fff;
+}
+
+/* Period selector as an App Store Connect date capsule: ‹ Sep 2026 › in one petrol pill. */
+.period-capsule {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 980px;
+  background: var(--accent);
+}
+
+.period-capsule .btn,
+.period-capsule .btn.secondary,
+.period-capsule .btn.ghost {
+  background: transparent;
+  color: #fff;
+  border: 0;
+}
+
+.period-capsule .btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.period-capsule .btn:disabled {
+  opacity: 0.35;
+}
+
+.period-capsule .badge {
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+  border-color: transparent;
+}
+
+/* Collapsible sidebar categories (SidebarNav) */
+.sidebar-fold {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 4px 4px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+  letter-spacing: -0.01em;
+  text-align: left;
+  cursor: pointer;
+}
+.sidebar-fold:hover { background: var(--surface); }
+.sidebar-fold:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sidebar-fold[aria-expanded="true"] { margin-bottom: 4px; }
+.sidebar-fold.sub { font-size: 15px; padding: 5px 4px 5px 12px; color: var(--text); }
+.sidebar-fold.here { color: var(--accent); }
+.sidebar-fold.here > span:first-child::after {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 8px;
+  border-radius: 6px;
+  background: var(--accent);
+  vertical-align: middle;
+}
+.sidebar-chevron { color: var(--muted); font-size: 15px; width: 16px; text-align: center; }
+.sidebar-subgroup { display: flex; flex-direction: column; gap: 1px; }
+.sidebar-subgroup .sidebar-item { padding-left: 28px; }
+
+.sidebar-nested { display: flex; flex-direction: column; gap: 1px; padding-left: 12px; }
+.sidebar-nested .sidebar-item { padding-left: 28px; }
+.sidebar-flat { display: flex; flex-direction: column; gap: 1px; }
+.sidebar-nested > .sidebar-flat .sidebar-item { padding-left: 12px; font-weight: 600; }

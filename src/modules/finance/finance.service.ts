@@ -1,7 +1,9 @@
 import { Injectable, NotFoundException } from '@nestjs/common'
 import { PrismaService } from '../user/prisma.service'
-import { AVIZIER_FUND_GROUP_META } from '../../common/enums-meta'
+import { AVIZIER_DIMENSION_META, AVIZIER_FUND_GROUP_META } from '../../common/enums-meta'
 import { resolveBeName as resolveBeNameShared } from '../../common/billing-entity-name.util'
+import { isUnitSplitTrusted } from './split-trusted'
+import { PenaltyReconciliationService, penaltyAccrualWindow, penaltyAsOf, slicePenaltyInWindow, type ReconciledAging } from '../period/penalty-reconciliation.service'
 
 // #8 Avizier configurator — per-community display config, persisted under Community.features.avizierConfig.
 type AvizierConfig = {
@@ -33,12 +35,12 @@ const normalizeAvizierConfig = (raw: any): AvizierConfig => {
  */
 @Injectable()
 export class FinanceService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, private readonly reconciliation: PenaltyReconciliationService) {}
 
   /** Latest period that has computed be_statement rows (prefers CLOSED, else the newest prepared). */
-  private async latestStatementPeriod(communityId: string): Promise<{ id: string; code: string } | null> {
+  private async latestStatementPeriod(communityId: string): Promise<{ id: string; code: string; seq: number } | null> {
     const rows: any[] = await (this.prisma as any).$queryRawUnsafe(
-      `select p.id, p.code
+      `select p.id, p.code, p.seq
          from period p
         where p.community_id = $1
           and exists (select 1 from be_statement bs where bs.period_id = p.id)
@@ -52,12 +54,64 @@ export class FinanceService {
   private async resolvePeriod(communityId: string, periodCode?: string) {
     if (periodCode) {
       const rows: any[] = await (this.prisma as any).$queryRawUnsafe(
-        `select id, code from period where community_id=$1 and code=$2 limit 1`,
+        `select id, code, seq from period where community_id=$1 and code=$2 limit 1`,
         communityId, periodCode,
       )
       return rows?.[0] ?? null
     }
     return this.latestStatementPeriod(communityId)
+  }
+
+  /**
+   * Per billing-entity CPI (cotă-parte indiviză), summed across its member units — same shape as
+   * `ReportsService.cpiByBe` (unit's own latest-at-or-before-P SQM measure, membership resolved via
+   * the temporal window at seq P), duplicated here rather than cross-module-injected since it's a
+   * small, self-contained query and this service otherwise has no ReportsService dependency.
+   */
+  private async cpiByBe(communityId: string, seq: number): Promise<Map<string, number>> {
+    const rows: any[] = await (this.prisma as any).$queryRawUnsafe(
+      `with latest as (
+         select distinct on (pm.scope_id) pm.scope_id as unit_id, pm.value
+           from period_measure pm
+           join period p on p.id = pm.period_id
+          where pm.community_id = $1 and pm.type_code = 'SQM'
+            and pm.scope_type = 'UNIT'
+          order by pm.scope_id,
+                   (p.seq <= $2) desc,
+                   case when p.seq <= $2 then -p.seq else p.seq end asc
+       ),
+       mem as (
+         select distinct on (bem.unit_id) bem.unit_id, bem.billing_entity_id
+           from billing_entity_member bem
+           join billing_entity be on be.id = bem.billing_entity_id
+          where be.community_id = $1
+          order by bem.unit_id,
+                   (bem.start_seq <= $2 and (bem.end_seq is null or bem.end_seq >= $2)) desc,
+                   bem.start_seq asc
+       )
+       select mem.billing_entity_id as be_id, sum(latest.value)::float8 as cpi
+         from latest
+         join mem on mem.unit_id = latest.unit_id
+        group by mem.billing_entity_id`,
+      communityId, seq,
+    )
+    return new Map(rows.map((r) => [r.be_id, Number(r.cpi ?? 0)]))
+  }
+
+  /** Same as `cpiByBe` but per unit, not summed across a BE's members — powers `receivables()`'s
+   * `groupBy: 'unit'` heatmap/list (tile size) and its CPI-proportional fallback split. */
+  private async cpiByUnit(communityId: string, seq: number): Promise<Map<string, number>> {
+    const rows: any[] = await (this.prisma as any).$queryRawUnsafe(
+      `select distinct on (pm.scope_id) pm.scope_id as unit_id, pm.value::float8 as cpi
+         from period_measure pm
+         join period p on p.id = pm.period_id
+        where pm.community_id = $1 and pm.type_code = 'SQM' and pm.scope_type = 'UNIT'
+        order by pm.scope_id,
+                 (p.seq <= $2) desc,
+                 case when p.seq <= $2 then -p.seq else p.seq end asc`,
+      communityId, seq,
+    )
+    return new Map(rows.map((r) => [r.unit_id, Number(r.cpi ?? 0)]))
   }
 
   /**
@@ -71,21 +125,64 @@ export class FinanceService {
    * that have NO statement yet (uncommitted — e.g. the open period).
    *
    * totalDebt is the NET sum across every billing entity (credits from BEs in advance offset
-   * others' arrears), matching the avizier grand-total band exactly; debtors/debtorCount then
-   * filter to just the entities actually in arrears, since listing a credit balance in a "debtors"
-   * table wouldn't make sense. Each debtor's pctOfTotal is its share of the GROSS sum of listed
-   * debtors (not the netted totalDebt above) — "what fraction of the money owed to the
+   * others' arrears), matching the avizier grand-total band exactly; debtorCount counts just the
+   * entities actually in arrears (for the "Units with debt" KPI). `debtors` itself lists EVERY
+   * billing entity, including those at 0 or in credit (paid in advance) — the heatmap/list views
+   * want the full roster so a unit's good standing is visible, not just an absence from the list.
+   * Each row's pctOfTotal is its share of the GROSS sum of actual arrears only (not the netted
+   * totalDebt above, and 0 for a non-debtor row) — "what fraction of the money owed to the
    * association is owed by this owner," which is what a restanțieri list actually wants; it isn't
    * diluted by unrelated BEs sitting in credit.
+   *
+   * A BE with no CURRENTLY active unit membership at this period (a former owner whose
+   * BeStatement/ledger rows still carry a stale figure from before an ownership transfer, e.g. an
+   * owner who no longer holds any CPI) never appears in the roster — a former owner "no longer has
+   * property," so listing them as a debtor/paid-up row would misattribute a balance that in truth
+   * belongs to whoever holds the unit now. `totalDebt` is left as the raw, unfiltered net sum
+   * across every billing entity (unaffected), so it can disagree with the sum of listed rows by
+   * exactly such an orphaned balance — the real fix for that belongs in a `Correction` moving the
+   * balance to the current owner, not in silently hiding money from the community-wide total here.
+   *
+   * `groupBy: 'unit'` re-expresses the same `debtors` roster at unit grain instead of billing-
+   * entity grain, for a single-owner-multiple-units BE (see `splitTrustedForBe` elsewhere in this
+   * file). A single-unit BE's figure carries over exactly. A multi-unit BE's is split per unit
+   * from its own `be_unit_statement` rows when they're trustworthy (sum back to the BE's own
+   * total, `isUnitSplitTrusted`); otherwise — same spirit as the CPI fallback on a missing measure
+   * elsewhere in this method — it's ESTIMATED proportionally by each unit's own CPI share, since a
+   * visual roster showing a confident 0 for a unit whose owner demonstrably owes money would be
+   * more misleading than a labelled estimate. Do not treat `groupBy: 'unit'` figures as a ledger
+   * source of truth for per-unit collections — `debtors-by-fund`/`riskExposureDetail` are.
    */
-  async receivables(communityId: string, periodCode?: string) {
+  async receivables(communityId: string, periodCode?: string, groupBy: 'be' | 'unit' = 'be', fundCodes?: string[]) {
+    // Every fund with its effective avizier super-group (config override, else domain-derived — same
+    // rule as avizierConfigContext), so the panel can offer a fund / fund-group filter.
+    const [fundRows, avizierCfg] = await Promise.all([
+      this.prisma.fund.findMany({ where: { communityId }, select: { id: true, code: true, name: true, allocation: true }, orderBy: { code: 'asc' } }),
+      this.getAvizierConfig(communityId),
+    ])
+    const superGroupMeta = new Map(AVIZIER_FUND_GROUP_META.map((g) => [g.key, g]))
+    const superGroupOf = (f: { code: string; allocation: any }) =>
+      avizierCfg.fundGroupOverrides[f.code]
+        ?? (f.code === 'EXPENSES' || f.code === 'PENALIZARI' ? 'intretinere'
+          : String((f.allocation as any)?.type ?? '').trim().toLowerCase() === 'strategic' ? 'reabilitare'
+            : 'operational')
+    const funds = fundRows.map((f) => {
+      const key = superGroupOf(f)
+      return { code: f.code, name: f.name, superGroup: { key, label: avizierCfg.fundGroupLabels[key] ?? superGroupMeta.get(key)?.label ?? key, sortOrder: superGroupMeta.get(key)?.sortOrder ?? 99 } }
+    })
+    // Optional fund filter: restricts every figure below (debt, payments, unit split, byFund) to
+    // these funds. Unknown codes are ignored; none left = no filter (all funds).
+    const selectedFundIds = fundCodes?.length ? fundRows.filter((f) => fundCodes.includes(f.code)).map((f) => f.id) : []
+    const fundFilter = selectedFundIds.length ? selectedFundIds : null
+    const selectedFunds = fundFilter ? fundRows.filter((f) => selectedFundIds.includes(f.id)).map((f) => f.code) : null
     const period = await this.resolvePeriod(communityId, periodCode)
-    if (!period) return { periodCode: null, totalDebt: 0, debtorCount: 0, debtors: [], byFund: [] }
+    if (!period) return { periodCode: null, totalDebt: 0, debtorCount: 0, debtors: [], byFund: [], funds, selectedFunds }
     const rows: any[] = await (this.prisma as any).$queryRawUnsafe(
       `with stmt as (
          select bs.billing_entity_id as be_id, sum(bs.due_start) as due_start, sum(bs.payments) as payments
            from be_statement bs
           where bs.community_id = $1 and bs.period_id = $2
+            and ($3::text[] is null or bs.fund_id = any($3::text[]))
           group by bs.billing_entity_id
        ),
        uncommitted_pay as (
@@ -93,20 +190,103 @@ export class FinanceService {
            from be_ledger_entry le
           where le.community_id = $1 and le.kind = 'PAYMENT' and le.lane = 'CASH'
             and not exists (select 1 from be_statement bs2 where bs2.period_id = le.period_id)
+            and ($3::text[] is null or le.fund_id = any($3::text[]))
           group by le.billing_entity_id
        )
-       select be.code as "beCode", be.name as "beName",
-              (coalesce(stmt.due_start,0) - coalesce(stmt.payments,0) - coalesce(uncommitted_pay.paid,0))::float8 as debt
+       select be.id as "beId", be.code as "beCode", be.name as "beName", be.display_name as "displayName",
+              (coalesce(stmt.due_start,0) - coalesce(stmt.payments,0) - coalesce(uncommitted_pay.paid,0))::float8 as debt,
+              (coalesce(stmt.payments,0) + coalesce(uncommitted_pay.paid,0))::float8 as payments
          from billing_entity be
          left join stmt on stmt.be_id = be.id
          left join uncommitted_pay on uncommitted_pay.be_id = be.id
         where be.community_id = $1
         order by debt desc`,
-      communityId, period.id,
+      communityId, period.id, fundFilter,
     )
     const totalDebt = rows.reduce((s, r) => s + Number(r.debt), 0)
-    const debtors = rows.filter((r) => Number(r.debt) > 0.005)
-    const debtorsGrossTotal = debtors.reduce((s, r) => s + Number(r.debt), 0)
+    // Only a BE with a CURRENTLY active unit membership counts as a real debtor/roster row — see
+    // the method's own doc on why a former owner's stale balance must not surface here.
+    const activeBeRows: any[] = await (this.prisma as any).$queryRawUnsafe(
+      `select distinct bem.billing_entity_id as "beId"
+         from billing_entity_member bem
+         join billing_entity be on be.id = bem.billing_entity_id
+        where be.community_id = $1
+          and bem.start_seq <= $2 and (bem.end_seq is null or bem.end_seq >= $2)`,
+      communityId, period.seq,
+    )
+    const activeBeIds = new Set(activeBeRows.map((r) => r.beId))
+    const arrears = rows.filter((r) => Number(r.debt) > 0.005 && activeBeIds.has(r.beId))
+    const debtorsGrossTotal = arrears.reduce((s, r) => s + Number(r.debt), 0)
+    // CPI (cotă-parte indiviză) per BE — powers the heatmap view's square size on the frontend;
+    // null when a debtor's units have no SQM measure recorded, so the UI can fall back gracefully.
+    const cpiMap = await this.cpiByBe(communityId, period.seq)
+
+    // Active unit membership, computed once regardless of groupBy: the unit-grain split (below)
+    // needs full member rows; the BE-grain roster only needs each BE's own unit code list, so a
+    // multi-unit owner's row can say which units they cover (e.g. "AP 11, AP 11A").
+    const memberRows: any[] = await (this.prisma as any).$queryRawUnsafe(
+      `select bem.unit_id as "unitId", u.code as "unitCode", bem.billing_entity_id as "beId",
+              be.code as "beCode", be.name as "beName"
+         from billing_entity_member bem
+         join unit u on u.id = bem.unit_id
+         join billing_entity be on be.id = bem.billing_entity_id
+        where be.community_id = $1
+          and bem.start_seq <= $2 and (bem.end_seq is null or bem.end_seq >= $2)`,
+      communityId, period.seq,
+    )
+    const unitCodesByBe = new Map<string, string[]>()
+    for (const m of memberRows) unitCodesByBe.set(m.beId, [...(unitCodesByBe.get(m.beId) ?? []), m.unitCode])
+    // Name/displayName as of THIS period (same resolution as the avizier), so the roster's label
+    // (admin displayName, e.g. "AP 12" for a 3-unit entity) matches the avizier row for the period.
+    const nameHistory = await this.prisma.billingEntityNameHistory.findMany({
+      where: { billingEntity: { communityId } },
+      select: { billingEntityId: true, name: true, displayName: true, startSeq: true, endSeq: true },
+    })
+    const nameHistoryByBe = new Map<string, { name: string; displayName: string | null; startSeq: number; endSeq: number | null }[]>()
+    for (const h of nameHistory) nameHistoryByBe.set(h.billingEntityId, [...(nameHistoryByBe.get(h.billingEntityId) ?? []), h])
+
+    // groupBy: 'unit' — split each BE's already-computed `debt` (above) across its member units.
+    // See the method's own doc for the trusted-split-else-CPI-estimate rule.
+    let unitDebtors: { unitCode: string; beCode: string | null; beName: string | null; debt: number; payments: number; cpi: number | null }[] = []
+    if (groupBy === 'unit') {
+      const debtByBe = new Map(rows.map((r) => [r.beId, Number(r.debt)]))
+      const paymentsByBe = new Map(rows.map((r) => [r.beId, Number(r.payments)]))
+      const unitStmtRows: any[] = await (this.prisma as any).$queryRawUnsafe(
+        `select unit_id as "unitId", sum(due_start - payments)::float8 as raw, sum(payments)::float8 as pay
+           from be_unit_statement
+          where community_id = $1 and period_id = $2
+            and ($3::text[] is null or fund_id = any($3::text[]))
+          group by unit_id`,
+        communityId, period.id, fundFilter,
+      )
+      const rawByUnit = new Map(unitStmtRows.map((r) => [r.unitId, Number(r.raw)]))
+      const payByUnit = new Map(unitStmtRows.map((r) => [r.unitId, Number(r.pay)]))
+      const cpiByUnit = await this.cpiByUnit(communityId, period.seq)
+      const unitsByBe = new Map<string, any[]>()
+      for (const m of memberRows) unitsByBe.set(m.beId, [...(unitsByBe.get(m.beId) ?? []), m])
+
+      for (const [beId, units] of unitsByBe) {
+        const beDebt = debtByBe.get(beId) ?? 0
+        const bePay = paymentsByBe.get(beId) ?? 0
+        const cpiOf = (unitId: string) => (cpiByUnit.has(unitId) ? round2(cpiByUnit.get(unitId)!) : null)
+        if (units.length === 1) {
+          const m = units[0]
+          unitDebtors.push({ unitCode: m.unitCode, beCode: m.beCode, beName: m.beName, debt: round2(beDebt), payments: round2(bePay), cpi: cpiOf(m.unitId) })
+          continue
+        }
+        const sumRaw = units.reduce((s, m) => s + (rawByUnit.get(m.unitId) ?? 0), 0)
+        if (isUnitSplitTrusted(sumRaw, beDebt)) {
+          for (const m of units) unitDebtors.push({ unitCode: m.unitCode, beCode: m.beCode, beName: m.beName, debt: round2(rawByUnit.get(m.unitId) ?? 0), payments: round2(payByUnit.get(m.unitId) ?? 0), cpi: cpiOf(m.unitId) })
+        } else {
+          const cpiSum = units.reduce((s, m) => s + (cpiByUnit.get(m.unitId) ?? 0), 0)
+          for (const m of units) {
+            const share = cpiSum > 0 ? (cpiByUnit.get(m.unitId) ?? 0) / cpiSum : 1 / units.length
+            unitDebtors.push({ unitCode: m.unitCode, beCode: m.beCode, beName: m.beName, debt: round2(beDebt * share), payments: round2(bePay * share), cpi: cpiOf(m.unitId) })
+          }
+        }
+      }
+    }
+    const unitGrossTotal = unitDebtors.filter((r) => r.debt > 0.005).reduce((s, r) => s + r.debt, 0)
 
     // Per-fund breakdown for the Dashboard's "Restanțe" card expander — summed directly from
     // be_statement's own (billing entity, fund) rows, not re-derived from the entity-level CTE
@@ -118,23 +298,211 @@ export class FinanceService {
               coalesce(sum(bs.due_start - bs.payments),0)::float8 as amount
          from be_statement bs join fund f on f.id = bs.fund_id
         where bs.community_id = $1 and bs.period_id = $2
+          and ($3::text[] is null or bs.fund_id = any($3::text[]))
         group by f.code, f.name
        having coalesce(sum(bs.due_start - bs.payments),0) <> 0
         order by f.code`,
-      communityId, period.id,
+      communityId, period.id, fundFilter,
     )
 
     return {
       periodCode: period.code,
       totalDebt: round2(totalDebt),
-      debtorCount: debtors.length,
-      debtors: debtors.map((r) => ({
-        ...r,
-        debt: round2(r.debt),
-        pctOfTotal: debtorsGrossTotal > 0 ? round2((Number(r.debt) / debtorsGrossTotal) * 100) : 0,
-      })),
+      debtorCount: arrears.length,
+      debtors: groupBy === 'unit'
+        ? unitDebtors.map((r) => ({
+            unitCode: r.unitCode, beCode: r.beCode, beName: r.beName,
+            debt: r.debt,
+            payments: r.payments,
+            pctOfTotal: r.debt > 0.005 && unitGrossTotal > 0 ? round2((r.debt / unitGrossTotal) * 100) : 0,
+            cpi: r.cpi,
+          }))
+        : rows.filter((r) => activeBeIds.has(r.beId)).map((r) => ({
+            beCode: r.beCode,
+            ...(({ name, displayName }) => ({ beName: name, displayName }))(
+              resolveBeNameShared({ id: r.beId, name: r.beName, displayName: r.displayName ?? null }, period.seq, nameHistoryByBe),
+            ),
+            debt: round2(r.debt),
+            payments: round2(Number(r.payments)),
+            pctOfTotal: Number(r.debt) > 0.005 && debtorsGrossTotal > 0 ? round2((Number(r.debt) / debtorsGrossTotal) * 100) : 0,
+            cpi: cpiMap.has(r.beId) ? round2(cpiMap.get(r.beId)!) : null,
+            unitCodes: unitCodesByBe.get(r.beId) ?? [],
+          })),
       byFund: byFundRows.map((r) => ({ ...r, amount: round2(Number(r.amount)) })),
+      funds,
+      selectedFunds,
     }
+  }
+
+  /**
+   * Full debtor roster for ONE fund (default EXPENSES = Cheltuieli Întreținere — the only fund with
+   * a real, nonzero penalty rate today; see the comment on `penaltyReview` about PENALIZARI pairing
+   * with EXPENSES only). Unlike `penaltyReview`, this lists every unit with an outstanding balance on
+   * the fund, whether or not a penalty has started accruing yet — the roster to pick a unit from
+   * before drilling into `explainPenalty`, not just the ones already being charged this period.
+   *
+   * One row per UNIT, not per billing entity — a multi-unit BE (e.g. Ap 11 + Ap 11A sharing one
+   * owner) must not have its debt (or the penalty engine's per-bucket aging) blended across units.
+   *
+   * A unit qualifies for the roster if EITHER is true:
+   *  - its BE carries live principal debt (be_statement due_start − payments), or
+   *  - it holds an OPEN PenaltyBucket with real remaining principal — this surfaces a unit whose
+   *    principal is already paid off (live debt ≈ 0) but which still owes accrued penalty from a
+   *    debt now cleared, or a legacy centralizator/historical backfill the live ledger never
+   *    reflects (e.g. an owner who settled the principal well after the penalty accrued). Without
+   *    this a real, verified restanță (per the association's own CentralizatorPenalizari report)
+   *    would silently vanish from this screen.
+   *
+   * Labels always resolve to the BE's real, currently-active unit code(s) — from
+   * BillingEntityMember, never `billing_entity_id`'s raw code — so nothing ever falls back to
+   * showing a "BE_..." code. Per-unit live-debt SPLIT still follows the avizier's "trust a
+   * multi-unit BE's split only when its BeUnitStatement rows sum back to the BE total" rule
+   * (splitTrustedForBe); an untrusted BE's units are still listed individually (each showing its
+   * own bucket-only debt, if any) rather than collapsed into one blended row — the one exception
+   * is a BE where NEITHER the live split NOR any bucket resolves a single unit's share, which
+   * still falls back to one combined row (labelled with all its units) sooner than fabricate a
+   * split.
+   */
+  async debtorsByFund(communityId: string, periodCode: string | undefined, fundCode = 'EXPENSES') {
+    const period = await this.resolvePeriod(communityId, periodCode)
+    if (!period) return { periodCode: null, fundCode, fundName: null, debtors: [] }
+    const fund = await this.prisma.fund.findFirst({ where: { communityId, code: fundCode }, select: { id: true, name: true } })
+    if (!fund) return { periodCode: period.code, fundCode, fundName: null, debtors: [] }
+    // Same "as of" boundary the drilldown (explainPenalty/PenaltyLedgerPanel) uses: a bucket whose
+    // own due date hasn't been reached yet is this period's freshly-issued charge, not overdue debt.
+    const pRow = await this.prisma.period.findUnique({ where: { id: period.id }, select: { afisareDate: true, penaltyAsOfDate: true, endDate: true } })
+    const asOf = pRow ? penaltyAsOf(pRow) : new Date()
+
+    const beRows: any[] = await (this.prisma as any).$queryRawUnsafe(
+      `select be.id as "beId", be.code as "beCode", be.name as "beName", be.display_name as "displayName",
+              coalesce(sum(bs.due_start - bs.payments),0)::float8 as debt, coalesce(sum(bs.due_end),0)::float8 as "dueEndTotal"
+         from billing_entity be
+         left join be_statement bs
+           on bs.billing_entity_id = be.id and bs.community_id = be.community_id
+          and bs.period_id = $2 and bs.fund_id = $3
+        where be.community_id = $1
+        group by be.id, be.code, be.name, be.display_name`,
+      communityId, period.id, fund.id,
+    )
+    const beById = new Map(beRows.map((r) => [r.beId, r]))
+
+    const unitRows: any[] = await (this.prisma as any).$queryRawUnsafe(
+      `select bus.billing_entity_id as "beId", bus.unit_id as "unitId", u.code as "unitCode",
+              sum(bus.due_start - bus.payments)::float8 as debt, sum(bus.due_end)::float8 as "dueEndSum"
+         from be_unit_statement bus join unit u on u.id = bus.unit_id
+        where bus.community_id = $1 and bus.period_id = $2 and bus.fund_id = $3
+        group by bus.billing_entity_id, bus.unit_id, u.code`,
+      communityId, period.id, fund.id,
+    )
+    const unitsByBe = new Map<string, any[]>()
+    for (const r of unitRows) unitsByBe.set(r.beId, [...(unitsByBe.get(r.beId) ?? []), r])
+
+    // Real remaining principal per (BE, unit) from OPEN buckets on this fund — the latest
+    // PenaltyBucketPeriod row if the bucket has ever been advanced, else its full original
+    // principal (never advanced yet, e.g. a fresh centralizator import).
+    const bucketRows: any[] = await (this.prisma as any).$queryRawUnsafe(
+      `select pb.billing_entity_id as "beId", pb.unit_id as "unitId",
+              sum(coalesce(latest.principal_remaining, pb.principal_original))::float8 as remaining
+         from penalty_bucket pb
+         left join lateral (
+           select pbp.principal_remaining from penalty_bucket_period pbp
+            where pbp.bucket_id = pb.id order by pbp.period_seq desc limit 1
+         ) latest on true
+        where pb.community_id = $1 and pb.fund_id = $2 and pb.status = 'OPEN'
+          and (pb.due_date is null or pb.due_date <= $3)
+        group by pb.billing_entity_id, pb.unit_id
+       having sum(coalesce(latest.principal_remaining, pb.principal_original)) > 0.005`,
+      communityId, fund.id, asOf,
+    )
+    const bucketByBe = new Map<string, Map<string, number>>() // beId -> (unitId|'' -> remaining)
+    let bucketBeTotal = new Map<string, number>()
+    for (const r of bucketRows) {
+      const m = bucketByBe.get(r.beId) ?? new Map<string, number>()
+      m.set(r.unitId ?? '', Number(r.remaining))
+      bucketByBe.set(r.beId, m)
+      bucketBeTotal.set(r.beId, (bucketBeTotal.get(r.beId) ?? 0) + Number(r.remaining))
+    }
+
+    // Real, currently-active unit(s) per BE — the single source of truth for labels, independent
+    // of whether BeUnitStatement/PenaltyBucket happen to carry per-unit data this period.
+    const beIdsAll = Array.from(new Set([...beRows.map((r) => r.beId), ...bucketByBe.keys()]))
+    const members = beIdsAll.length ? await this.prisma.billingEntityMember.findMany({
+      where: { billingEntityId: { in: beIdsAll }, startSeq: { lte: period.seq }, OR: [{ endSeq: null }, { endSeq: { gte: period.seq } }] },
+      select: { billingEntityId: true, unit: { select: { id: true, code: true } } },
+    }) : []
+    const activeUnitsByBe = new Map<string, Array<{ unitId: string; unitCode: string }>>()
+    for (const m of members) {
+      if (!m.unit) continue
+      const arr = activeUnitsByBe.get(m.billingEntityId) ?? []
+      arr.push({ unitId: m.unit.id, unitCode: m.unit.code })
+      activeUnitsByBe.set(m.billingEntityId, arr)
+    }
+    // A BE with no CURRENTLY active unit (its membership ended — e.g. an ownership transfer) but
+    // real debt/penalty still on the books: fall back to the unit it most recently held, so the
+    // label still names a real apartment instead of nothing. Purely cosmetic — never changes which
+    // debt/bucket is shown, only what the row is labelled with.
+    const stillUnlabelled = beIdsAll.filter((id) => !(activeUnitsByBe.get(id)?.length))
+    if (stillUnlabelled.length) {
+      const past = await this.prisma.billingEntityMember.findMany({
+        where: { billingEntityId: { in: stillUnlabelled } },
+        orderBy: { startSeq: 'desc' },
+        select: { billingEntityId: true, unit: { select: { id: true, code: true } } },
+      })
+      for (const m of past) {
+        if (!m.unit || activeUnitsByBe.get(m.billingEntityId)?.length) continue
+        activeUnitsByBe.set(m.billingEntityId, [{ unitId: m.unit.id, unitCode: m.unit.code }])
+      }
+    }
+
+    const beIds = beIdsAll.filter((id) => {
+      const be = beById.get(id)
+      const liveDebt = be ? Number(be.debt) : 0
+      const bucketTotal = bucketBeTotal.get(id) ?? 0
+      return liveDebt > 0.005 || bucketTotal > 0.005
+    })
+
+    const debtors: any[] = []
+    for (const beId of beIds) {
+      const be = beById.get(beId) ?? { beCode: null, beName: null, displayName: null, debt: 0, dueEndTotal: 0 }
+      const activeUnits = activeUnitsByBe.get(beId) ?? []
+      const liveUnits = unitsByBe.get(beId) ?? []
+      const bucketByUnit = bucketByBe.get(beId) ?? new Map<string, number>()
+
+      if (activeUnits.length <= 1) {
+        const unitCodes = activeUnits.length ? [activeUnits[0].unitCode] : []
+        const liveDebt = round2(Number(be.debt ?? 0))
+        const bucketOnly = bucketByUnit.get(activeUnits[0]?.unitId ?? '') ?? bucketByUnit.get('') ?? (bucketBeTotal.get(beId) ?? 0)
+        debtors.push({ beCode: be.beCode, beName: be.beName, unitCodes, unitCode: unitCodes[0] ?? null, debt: liveDebt > 0.005 ? liveDebt : round2(bucketOnly) })
+        continue
+      }
+
+      // Multi-unit BE: trust the live per-unit split only when it foots to the BE's own total —
+      // same rule as the avizier's splitTrustedForBe, scoped to this one fund.
+      const unitDueEndSum = liveUnits.reduce((s, u) => s + Number(u.dueEndSum ?? 0), 0)
+      const liveTrusted = liveUnits.length > 0 && isUnitSplitTrusted(unitDueEndSum, Number(be.dueEndTotal ?? 0))
+      const liveByUnitId = new Map(liveUnits.map((u) => [u.unitId, Number(u.debt)]))
+
+      const resolved = activeUnits.map((u) => {
+        const live = liveTrusted ? liveByUnitId.get(u.unitId) : undefined
+        const bucket = bucketByUnit.get(u.unitId) ?? 0
+        const debt = live != null ? live : bucket > 0.005 ? bucket : null
+        return { u, debt }
+      })
+
+      if (resolved.every((r) => r.debt == null)) {
+        const liveDebt = round2(Number(be.debt ?? 0))
+        const bucketTotal = round2(bucketBeTotal.get(beId) ?? 0)
+        debtors.push({ beCode: be.beCode, beName: be.beName, unitCodes: activeUnits.map((u) => u.unitCode), unitCode: null, debt: liveDebt > 0.005 ? liveDebt : bucketTotal })
+      } else {
+        for (const r of resolved) {
+          debtors.push({ beCode: be.beCode, beName: be.beName, unitCodes: [r.u.unitCode], unitCode: r.u.unitCode, debt: round2(r.debt ?? 0) })
+        }
+      }
+    }
+    const withDebt = debtors.filter((d) => d.debt > 0.005)
+    withDebt.sort((a, b) => b.debt - a.debt)
+
+    return { periodCode: period.code, fundCode, fundName: fund.name, debtors: withDebt }
   }
 
   /** Vendor invoices with outstanding balance (gross − applied payments) > 0. */
@@ -442,23 +810,39 @@ export class FinanceService {
     )
     const stmt = new Map(stmtRows.map((r) => [r.beId, r]))
 
-    // penalties from the aging ledger, per (BE, source fund): this period's posted (month) and
-    // cumulative-to-date (total). Grouped by the SOURCE fund (pb.fund_id) so each fund's penalties can
-    // be shown next to that fund's own column.
+    // Penalties per (BE, source fund): `month` = the penalty actually posted this period (the
+    // `penalty:<sourceFund>` community charges — the same figure PenaltyLedgerService.postFromReconciliation
+    // bills), `total` = what is still owed on that source's penalty fund at the end of the period
+    // (be_statement.due_end of the target fund: carried-over penalties + this month's − payments, with
+    // manual overrides and write-offs / scutiri included). Grouped by the SOURCE fund so each fund's
+    // penalties sit next to that fund's own column. A target fund maps to one source (the one with the
+    // highest configured rate) so a balance is never shown twice.
+    const penFundRows = await this.prisma.fund.findMany({ where: { communityId }, select: { code: true, allocation: true } })
+    const penSourceByTarget = new Map<string, { code: string; rate: number }>()
+    for (const f of penFundRows) {
+      const a = (f.allocation as any) || {}
+      if (a.penaltyPerDayPct == null) continue
+      const target = a.penaltyFundCode || 'PENALIZARI'
+      if (target === f.code) continue // self-targeted: no separate penalty balance to show
+      const rate = Math.max(Number(a.penaltyPerDayPct) || 0, ...((a.penaltyRateHistory ?? []) as any[]).map((h) => Number(h?.ratePerDayPct) || 0))
+      const cur = penSourceByTarget.get(target)
+      if (!cur || rate > cur.rate || (rate === cur.rate && f.code < cur.code)) penSourceByTarget.set(target, { code: f.code, rate })
+    }
+    const penTargets = [...penSourceByTarget.keys()]
     const penMonthRows: any[] = await (this.prisma as any).$queryRawUnsafe(
-      `select pb.billing_entity_id as "beId", sf.code as fund, coalesce(sum(pbp.penalty_posted),0)::float8 as amt
-         from penalty_bucket_period pbp join penalty_bucket pb on pb.id = pbp.bucket_id join fund sf on sf.id = pb.fund_id
-        where pb.community_id = $1 and pbp.period_id = $2
-        group by pb.billing_entity_id, sf.code`,
+      `select l.billing_entity_id as "beId", split_part(cc.source_key, ':', 2) as fund, coalesce(sum(l.amount),0)::float8 as amt
+         from community_charge_line l join community_charge cc on cc.id = l.charge_id
+        where cc.community_id = $1 and cc.period_id = $2 and cc.source_key like 'penalty:%'
+        group by l.billing_entity_id, split_part(cc.source_key, ':', 2)`,
       communityId, period.id,
     )
-    const penTotalRows: any[] = await (this.prisma as any).$queryRawUnsafe(
-      `select pb.billing_entity_id as "beId", sf.code as fund, coalesce(sum(pbp.penalty_posted),0)::float8 as amt
-         from penalty_bucket_period pbp join penalty_bucket pb on pb.id = pbp.bucket_id join fund sf on sf.id = pb.fund_id
-        where pb.community_id = $1 and pbp.period_seq <= $2
-        group by pb.billing_entity_id, sf.code`,
-      communityId, p?.seq ?? 0,
-    )
+    const penTotalRows: any[] = penTargets.length ? (await (this.prisma as any).$queryRawUnsafe(
+      `select bs.billing_entity_id as "beId", tf.code as target, coalesce(sum(bs.due_end),0)::float8 as amt
+         from be_statement bs join fund tf on tf.id = bs.fund_id
+        where bs.community_id = $1 and bs.period_id = $2 and tf.code = any($3::text[])
+        group by bs.billing_entity_id, tf.code`,
+      communityId, period.id, penTargets,
+    )).map((r: any) => ({ beId: r.beId, fund: penSourceByTarget.get(r.target)!.code, amt: r.amt })) : []
     // penaltyByFund: beId -> fundCode -> { month, total }; penaltyFundSet: funds that ever accrued.
     const penaltyByFund = new Map<string, Map<string, { month: number; total: number }>>()
     const penaltyFundSet = new Set<string>()
@@ -554,7 +938,7 @@ export class FinanceService {
     const splitTrustedForBe = new Set<string>()
     for (const [beId, sum] of unitDueEndSumByBe) {
       const beTotal = Number(stmt.get(beId)?.total ?? 0)
-      if (Math.abs(round2(sum) - round2(beTotal)) < 0.015) splitTrustedForBe.add(beId)
+      if (isUnitSplitTrusted(sum, beTotal)) splitTrustedForBe.add(beId)
     }
     const unitSoldFundRows: any[] = await (this.prisma as any).$queryRawUnsafe(
       `select bus.unit_id as "unitId", coalesce(f.code, 'ALTELE') as "fundCode",
@@ -574,23 +958,29 @@ export class FinanceService {
       pm[r.fundCode] = round2((pm[r.fundCode] ?? 0) + Number(r.payments))
       paymentsByFundByUnit.set(r.unitId, pm)
     }
-    // PenaltyBucket already carries a real unitId (per-unit by construction, see
-    // PeriodService/PenaltyLedgerService) — same aging-ledger source as the BE-level
-    // penMonthRows/penTotalRows above, just grouped by unit instead.
+    // Same sources as the BE-level penMonthRows/penTotalRows above, per unit: posted penalty charge
+    // lines (+ this unit's share of a manual override, whose legs are unit-split) and the penalty
+    // fund's be_unit_statement.due_end.
     const unitPenMonthRows: any[] = await (this.prisma as any).$queryRawUnsafe(
-      `select pb.unit_id as "unitId", sf.code as fund, coalesce(sum(pbp.penalty_posted),0)::float8 as amt
-         from penalty_bucket_period pbp join penalty_bucket pb on pb.id = pbp.bucket_id join fund sf on sf.id = pb.fund_id
-        where pb.community_id = $1 and pbp.period_id = $2 and pb.unit_id is not null
-        group by pb.unit_id, sf.code`,
-      communityId, period.id,
+      `select x."unitId", x.fund, sum(x.amt)::float8 as amt from (
+         select l.unit_id as "unitId", split_part(cc.source_key, ':', 2) as fund, l.amount as amt
+           from community_charge_line l join community_charge cc on cc.id = l.charge_id
+          where cc.community_id = $1 and cc.period_id = $2 and cc.source_key like 'penalty:%' and l.unit_id is not null
+         union all
+         select d.unit_id, $3::text, d.amount
+           from be_ledger_entry_detail d join fund f on f.id = d.fund_id
+          where d.community_id = $1 and d.period_id = $2 and d.ref_type in ('CHG_OVR_REV','CHG_OVR_SET')
+            and f.code = $4 and d.unit_id is not null
+       ) x group by x."unitId", x.fund`,
+      communityId, period.id, penSourceByTarget.get('PENALIZARI')?.code ?? 'EXPENSES', 'PENALIZARI',
     )
-    const unitPenTotalRows: any[] = await (this.prisma as any).$queryRawUnsafe(
-      `select pb.unit_id as "unitId", sf.code as fund, coalesce(sum(pbp.penalty_posted),0)::float8 as amt
-         from penalty_bucket_period pbp join penalty_bucket pb on pb.id = pbp.bucket_id join fund sf on sf.id = pb.fund_id
-        where pb.community_id = $1 and pbp.period_seq <= $2 and pb.unit_id is not null
-        group by pb.unit_id, sf.code`,
-      communityId, p?.seq ?? 0,
-    )
+    const unitPenTotalRows: any[] = penTargets.length ? (await (this.prisma as any).$queryRawUnsafe(
+      `select us.unit_id as "unitId", tf.code as target, coalesce(sum(us.due_end),0)::float8 as amt
+         from be_unit_statement us join fund tf on tf.id = us.fund_id
+        where us.community_id = $1 and us.period_id = $2 and tf.code = any($3::text[])
+        group by us.unit_id, tf.code`,
+      communityId, period.id, penTargets,
+    )).map((r: any) => ({ unitId: r.unitId, fund: penSourceByTarget.get(r.target)!.code, amt: r.amt })) : []
     const penaltyByFundByUnit = new Map<string, Map<string, { month: number; total: number }>>()
     const bumpPenUnit = (unitId: string, fund: string, key: 'month' | 'total', amt: number) => {
       const m = penaltyByFundByUnit.get(unitId) ?? new Map<string, { month: number; total: number }>()
@@ -700,7 +1090,7 @@ export class FinanceService {
     // expand/collapse drilldown).
     const allUnits = await this.prisma.unit.findMany({
       where: { communityId },
-      select: { id: true, code: true, name: true, type: true, floorNumber: true, staircase: true },
+      select: { id: true, code: true, name: true, type: true, floorNumber: true, staircase: true, order: true },
     })
     const unitById = new Map(allUnits.map((u) => [u.id, u]))
     const unitIdByCode = new Map(allUnits.map((u) => [u.code, u.id]))
@@ -800,13 +1190,25 @@ export class FinanceService {
         consumption: r.consumption == null ? null : round2(Number(r.consumption)),
       }]),
     )
+    // Accumulate raw (unrounded) sums per BE and round only once at the end — rounding at every
+    // step (as this used to) compounds: e.g. a 3-unit BE with CPI 2.297+2.297+2.296=6.890 rounded
+    // incrementally goes 2.30 -> 4.60 -> 6.90, a 0.01 excess that then propagates into the
+    // avizier's CPI-sum Total row (which itself just adds up these already-rounded per-row values).
     const infoByBe = new Map<string, { cpi: number | null; residents: number | null; consumption: number | null }>()
+    const rawByBe = new Map<string, { cpi: number; hasCpi: boolean; residents: number; hasResidents: boolean; consumption: number; hasConsumption: boolean }>()
     for (const r of infoRows) {
-      const cur = infoByBe.get(r.beId) ?? { cpi: null, residents: null, consumption: null }
-      if (r.cpi != null) cur.cpi = round2((cur.cpi ?? 0) + Number(r.cpi))
-      if (r.residents != null) cur.residents = (cur.residents ?? 0) + Number(r.residents)
-      if (r.consumption != null) cur.consumption = round2((cur.consumption ?? 0) + Number(r.consumption))
-      infoByBe.set(r.beId, cur)
+      const cur = rawByBe.get(r.beId) ?? { cpi: 0, hasCpi: false, residents: 0, hasResidents: false, consumption: 0, hasConsumption: false }
+      if (r.cpi != null) { cur.cpi += Number(r.cpi); cur.hasCpi = true }
+      if (r.residents != null) { cur.residents += Number(r.residents); cur.hasResidents = true }
+      if (r.consumption != null) { cur.consumption += Number(r.consumption); cur.hasConsumption = true }
+      rawByBe.set(r.beId, cur)
+    }
+    for (const [beId, cur] of rawByBe) {
+      infoByBe.set(beId, {
+        cpi: cur.hasCpi ? round2(cur.cpi) : null,
+        residents: cur.hasResidents ? cur.residents : null,
+        consumption: cur.hasConsumption ? round2(cur.consumption) : null,
+      })
     }
     // Column display labels come from the data (expense-type / fund names) — the frontend renders these
     // rather than hardcoding a code→label map. APA_DIF is the synthetic water-difference column.
@@ -871,12 +1273,19 @@ export class FinanceService {
             : fundDomain.get(groupKey) === 'strategic' ? 'reabilitare'
               : 'operational')
     const sgLabelOf = (sgKey: string, fallback: string) => cfg.fundGroupLabels[sgKey] ?? superGroupMeta.get(sgKey)?.label ?? fallback
-    const groupMap = new Map<string, { key: string; label: string; superGroup: { key: string; label: string }; categories: string[] }>()
+    // Alternative banding by management dimension (see AVIZIER_DIMENSION_META) — the UI offers it as a
+    // second view; same per-fund derivation, ignoring the admin's fund-group overrides.
+    const dimMeta = new Map(AVIZIER_DIMENSION_META.map((g) => [g.key, g]))
+    const dimensionOf = (groupKey: string) => {
+      const key = groupKey === 'EXPENSES' || groupKey === 'PENALIZARI' ? 'OPERATIONAL' : fundDomain.get(groupKey) === 'strategic' ? 'STRATEGIC' : 'TACTIC'
+      return { key, label: dimMeta.get(key)?.label ?? key }
+    }
+    const groupMap = new Map<string, { key: string; label: string; superGroup: { key: string; label: string }; dimension: { key: string; label: string }; categories: string[] }>()
     for (const c of categories) {
       const g = catToGroup.get(c) || { key: 'ALTELE', label: 'Altele' }
       const sgKey = superGroupKeyOf(g.key)
       const entry = groupMap.get(g.key)
-        ?? { key: g.key, label: g.label, superGroup: { key: sgKey, label: sgLabelOf(sgKey, g.label) }, categories: [] }
+        ?? { key: g.key, label: g.label, superGroup: { key: sgKey, label: sgLabelOf(sgKey, g.label) }, dimension: dimensionOf(g.key), categories: [] }
       entry.categories.push(c)
       groupMap.set(g.key, entry)
     }
@@ -889,7 +1298,7 @@ export class FinanceService {
       const fundRow = funds.find((f) => f.code === code)
       const label = code === 'PENALIZARI' ? 'Penalizări' : (fundRow?.name ?? (code === 'ALTELE' ? 'Altele' : code))
       const sgKey = superGroupKeyOf(code)
-      groupMap.set(code, { key: code, label, superGroup: { key: sgKey, label: sgLabelOf(sgKey, label) }, categories: [] })
+      groupMap.set(code, { key: code, label, superGroup: { key: sgKey, label: sgLabelOf(sgKey, label) }, dimension: dimensionOf(code), categories: [] })
     }
     // #16 explicit admin order (config.groupOrder / config.fundOrder) wins; anything not listed keeps
     // the old default rank but sorts after every explicitly-ordered entry.
@@ -912,9 +1321,10 @@ export class FinanceService {
       if (pbf) for (const [f, v] of pbf) penByFundOut[f] = { month: v.month, total: v.total }
       // The override's delta always belongs on EXPENSES (see the penaltyFundSet note above) — never
       // split across whichever funds happen to have a (zero-rate, unrelated) penalty_bucket row.
+      // Only `month` needs it: `total` is the penalty fund's due_end, which already nets the override legs.
       if (delta !== 0) {
         const cur = penByFundOut.EXPENSES ?? { month: 0, total: 0 }
-        penByFundOut.EXPENSES = { month: round2(cur.month + delta), total: round2(cur.total + delta) }
+        penByFundOut.EXPENSES = { month: round2(cur.month + delta), total: cur.total }
       }
       const soldPrecedent = round2(Number(s?.sold ?? 0))
       const payments = round2(Number(s?.pay ?? 0))
@@ -934,7 +1344,7 @@ export class FinanceService {
         soldByFund: soldByFundByBe.get(beId) ?? {},
         paymentsByFund: paymentsByFundByBe.get(beId) ?? {},
         penaltyMonth: round2(grossMonth + delta),
-        penaltyTotal: round2((penTotal.get(beId) ?? 0) + delta),
+        penaltyTotal: round2(penTotal.get(beId) ?? 0),
         penaltyByFund: penByFundOut,
         payments,
         adjustments: round2(rawAdjustments - delta),
@@ -1087,12 +1497,15 @@ export class FinanceService {
           consumption: infoByUnit.get(u.id)?.consumption ?? null,
           charges, curentTotal: curTotal, contactMismatch: false, sharedWithUnits,
           ...fin,
-          _sortFloor: u.floorNumber ?? 999, _sortName: u.name || shortUnitLabel(u.code),
+          // Same row sequence as the association's own official "Lista de plată" table —
+          // Unit.order (synced from data/Kralik/def.json's structure[].order via
+          // sync-kralik-display-order.ts), not the old floor+name heuristic, which didn't match.
+          _sortOrder: u.order || 999, _sortName: u.name || shortUnitLabel(u.code),
         }
       })
       .filter((r) => r.curentTotal !== 0 || r.cpi != null)
-      .sort((a, b) => a._sortFloor - b._sortFloor || a._sortName.localeCompare(b._sortName, 'ro', { numeric: true }))
-      .map(({ _sortFloor, _sortName, ...r }) => r)
+      .sort((a, b) => a._sortOrder - b._sortOrder || a._sortName.localeCompare(b._sortName, 'ro', { numeric: true }))
+      .map(({ _sortOrder, _sortName, ...r }) => r)
 
     const groupRowsAgg = new Map<string, { name: string; unitIds: string[] }>()
     for (const [unitId, groupId] of groupIdByUnitId) {
@@ -1182,7 +1595,7 @@ export class FinanceService {
     const groupOrder = new Map(groups.map((g, i) => [g.key, i]))
     const penaltyFunds = [...penaltyFundSet].sort((a, b) => (groupOrder.get(a) ?? 99) - (groupOrder.get(b) ?? 99))
 
-    return { period: { code: p?.code, status: p?.status, dueDate: p?.dueDate, afisareDate: p?.afisareDate }, groupBy: mode, categories, categoryLabels, groups, fundGroups: AVIZIER_FUND_GROUP_META, config: cfg, penaltyFunds, rows, totals }
+    return { period: { code: p?.code, status: p?.status, dueDate: p?.dueDate, afisareDate: p?.afisareDate }, groupBy: mode, categories, categoryLabels, groups, fundGroups: AVIZIER_FUND_GROUP_META, dimensions: AVIZIER_DIMENSION_META, config: cfg, penaltyFunds, rows, totals }
   }
 
   /**
@@ -1510,7 +1923,8 @@ export class FinanceService {
       m === 'BY_RESIDENTS' ? 'după număr de persoane' :
       m === 'EQUAL' || m === 'equal-fallback' ? 'egal pe unitate' :
       (m === 'BY_SQM' || m === 'EXPLICIT') ? 'după cota-parte indiviză' :
-      m === 'PENALTY' ? 'penalizare de întârziere' : (m || '—')
+      m === 'PENALTY' ? 'penalizare de întârziere' :
+      m === 'FIXED' ? 'sumă fixă pe unitate' : (m || '—')
 
     // group this BE's lines by underlying charge
     const byCharge = new Map<string, any[]>()
@@ -1528,7 +1942,9 @@ export class FinanceService {
         const a = l.meta?.allocation || {}
         const base = a.base ?? c0.chargeTotal
         let formula: string
-        if (method === 'PENALTY') {
+        if (a.detail) {
+          formula = `${a.detail} = ${fmt(l.amt)}`
+        } else if (method === 'PENALTY') {
           formula = `${num(a.ratePerDayPct)}%/zi pe sold restant ${fmt(a.principal)} → acumulat ${fmt(a.base)}; cotă unitate ${num(a.unitMeasure)}/${num(a.totalMeasure)} = ${fmt(l.amt)}`
         } else if (method === 'BY_CONSUMPTION') {
           formula = `${num(a.unitMeasure)} / ${num(a.totalMeasure)} × ${fmt(base)} = ${fmt(l.amt)}`
@@ -1557,117 +1973,100 @@ export class FinanceService {
   }
 
   /**
-   * Detailed penalty drilldown for one billing entity, up to a period. Reads the per-bucket aging
-   * ledger (`PenaltyBucket` + `PenaltyBucketPeriod`) — one "bucket" per penalizable due (the migrated
-   * opening arrears, and each period's charge) — and reconstructs, per due: the principal, its daily
-   * rate, the exact penalizable days in each period, the penalty posted that period, the cumulative
-   * accrued, and the per-bucket cap. Returns both this month's total and the cumulative total.
+   * Detailed penalty drilldown for one billing entity (or one of its units) for a period, from the
+   * same FIFO aging slices the posted avizier penalty is computed from (`PenaltyReconciliationService`,
+   * see `PenaltyLedgerService.postFromReconciliation`): per overdue month, the principal still owed,
+   * its daily rate, the penalized days in this afișare window, this period's penalty and the
+   * cumulative penalty since its first penal day. Returns this month's total and the cumulative total.
    */
-  async explainPenalty(communityId: string, periodCode: string, beCode: string, sourceFund?: string) {
+  async explainPenalty(communityId: string, periodCode: string, beCode: string, sourceFund?: string, includeAll = false, unitCode?: string) {
     const period = await this.resolvePeriod(communityId, periodCode)
     if (!period) return { buckets: [], monthTotal: 0, grandTotal: 0 }
     const p = await this.prisma.period.findUnique({ where: { id: period.id }, select: { code: true, seq: true } })
     const be = await this.prisma.billingEntity.findFirst({ where: { communityId, code: beCode }, select: { id: true, name: true } })
     if (!be || !p) return { buckets: [], monthTotal: 0, grandTotal: 0 }
+    // Scope to one physical unit within the BE when given (a multi-unit BE's buckets must not be
+    // blended) — resolved to its id since PenaltyBucket keys on unitId, not the unit's code.
+    const unit = unitCode ? await this.prisma.unit.findFirst({ where: { communityId, code: unitCode }, select: { id: true } }) : null
+    // A still-unmigrated legacy bucket (unitId=null, pre-dating the per-unit rework) is only safe
+    // to fold into a single-unit query — for a genuinely multi-unit BE a null-unit bucket would be
+    // ambiguous. Single-unit BEs are the overwhelming majority and are never migrated (per-BE ==
+    // per-unit there), so without this a unit-scoped query would silently exclude their history.
+    const per = await this.prisma.period.findUnique({ where: { id: period.id }, select: { seq: true, status: true, startDate: true, endDate: true, afisareDate: true, penaltyAsOfDate: true } })
+    if (!per) return { buckets: [], monthTotal: 0, grandTotal: 0 }
+    const { start: windowStart, end: asOf } = await penaltyAccrualWindow(this.prisma as any, communityId, per)
+    const members = await this.prisma.billingEntityMember.findMany({
+      where: { billingEntityId: be.id, startSeq: { lte: per.seq }, OR: [{ endSeq: null }, { endSeq: { gte: per.seq } }] },
+      select: { unitId: true },
+    })
+    const unitIds = unit ? [unit.id] : members.map((m) => m.unitId)
+    // Penalty-bearing source funds (penaltyPerDayPct configured, rate may be 0 today), optionally one.
+    const fundRows = await this.prisma.fund.findMany({ where: { communityId }, select: { id: true, code: true, allocation: true } })
+    const sourceFunds = fundRows.filter((f) => (f.allocation as any)?.penaltyPerDayPct != null && (!sourceFund || f.code === sourceFund))
+    const codeById = new Map(fundRows.map((f) => [f.id, f.code]))
 
-    const bucketRows: any[] = await (this.prisma as any).$queryRawUnsafe(
-      `select pb.id as "bucketId", pb.origin_key as "originKey", pb.principal_original::float8 as "principalOriginal",
-              pb.due_date as "dueDate", pb.first_penal_day as "firstPenalDay", pb.status as "bucketStatus",
-              pb.rate_per_day_pct::float8 as "bucketRate",
-              sf.code as "sourceFund", sf.name as "sourceFundName", tf.code as "targetFund", sf.allocation as "srcAlloc"
-         from penalty_bucket pb
-         join fund sf on sf.id = pb.fund_id
-         left join fund tf on tf.id = pb.target_fund_id
-        where pb.community_id = $1 and pb.billing_entity_id = $2
-          and ($3::text is null or sf.code = $3)
-        order by pb.created_at asc, pb.first_penal_day asc`,
-      communityId, be.id, sourceFund ?? null,
-    )
-    const periodRows: any[] = await (this.prisma as any).$queryRawUnsafe(
-      `select pbp.bucket_id as "bucketId", pr.code as "periodCode", pr.seq as "seq",
-              pr.start_date as "startDate", pr.end_date as "endDate",
-              pbp.principal_remaining::float8 as "principalRemaining",
-              pbp.penalty_accrued::float8 as "penaltyAccrued", pbp.penalty_posted::float8 as "penaltyPosted", pbp.status as status
-         from penalty_bucket_period pbp
-         join penalty_bucket pb on pb.id = pbp.bucket_id
-         join period pr on pr.id = pbp.period_id
-        where pb.community_id = $1 and pb.billing_entity_id = $2 and pr.seq <= $3
-        order by pbp.bucket_id, pr.seq`,
-      communityId, be.id, p.seq,
-    )
-    const periodsByBucket = new Map<string, any[]>()
-    for (const r of periodRows) {
-      const arr = periodsByBucket.get(r.bucketId) ?? []
-      arr.push(r)
-      periodsByBucket.set(r.bucketId, arr)
+    // The same FIFO slices the avizier's posted penalty, the risk report and Restanțe are built from
+    // (PenaltyReconciliationService) — so this drilldown always explains the billed figure. A
+    // multi-unit BE whose per-unit split isn't trusted is explained at BE grain, as it is posted.
+    const agings: ReconciledAging[] = []
+    for (const f of sourceFunds) {
+      const rs: ReconciledAging[] = []
+      for (const uid of unitIds) {
+        const r = await this.reconciliation.reconcileUnitFund(this.prisma as any, communityId, uid, f.id, period.id)
+        if (r) rs.push(r)
+      }
+      if (!unit && members.length > 1 && rs.some((r) => !r.anchorTrusted)) {
+        const r = await this.reconciliation.reconcileBeFund(this.prisma as any, communityId, be.id, f.id, period.id)
+        if (r) agings.push(r)
+      } else agings.push(...rs)
     }
 
     const DAY = 24 * 60 * 60 * 1000
     const countDays = (from: Date, to: Date) => (from > to ? 0 : Math.floor((to.getTime() - from.getTime()) / DAY) + 1)
-
     let monthTotal = 0
     let grandTotal = 0
-    const buckets = bucketRows.map((b) => {
-      // The bucket carries the rate stamped at its creation; only fall back to the fund's current rate
-      // for legacy buckets with no stamped rate. (Showing the fund rate made rate-stamped buckets read 0%.)
-      const ratePerDayPct = b.bucketRate != null ? Number(b.bucketRate) : Number((b.srcAlloc as any)?.penaltyPerDayPct ?? 0)
-      const rate = ratePerDayPct / 100
-      const firstPenal = new Date(b.firstPenalDay)
-      const due = b.dueDate ? new Date(b.dueDate) : null
-      let penalDaysToDate = 0 // cumulative days actually penalized (after grace), across periods
-      const hist = (periodsByBucket.get(b.bucketId) ?? []).map((pr) => {
-        // Zile: days actually penalized in THIS period (counted from firstPenalDay, i.e. after grace).
-        const lo = firstPenal > new Date(pr.startDate) ? firstPenal : new Date(pr.startDate)
-        const days = countDays(lo, new Date(pr.endDate))
-        penalDaysToDate += days
-        // Total zile: total AGE of the debt = days overdue since scadența through this period's end
-        // (the grace month included). Falls back to penalized-days when the bucket has no due date.
-        const daysToDate = due ? countDays(new Date(due.getTime() + DAY), new Date(pr.endDate)) : penalDaysToDate
-        return {
-          periodCode: pr.periodCode,
-          principalRemaining: round2(pr.principalRemaining),
-          days,
-          daysToDate,
-          penaltyPosted: round2(pr.penaltyPosted),
-          penaltyAccrued: round2(pr.penaltyAccrued),
-          status: pr.status,
-          current: pr.periodCode === p.code,
-        }
-      })
-      const totalDays = hist.length ? hist[hist.length - 1].daysToDate : 0 // total age through latest period
-      const cur = hist.find((h) => h.current)
-      const last = hist[hist.length - 1]
-      const postedThis = cur?.penaltyPosted ?? 0
-      const accruedToDate = last?.penaltyAccrued ?? round2(b.principalOriginal && 0)
-      monthTotal += postedThis
-      grandTotal += accruedToDate
-      const isOpening = b.originKey === 'opening'
-      // Migrated buckets carry no real "original principal" — they use a 1e9 sentinel to disable the
-      // legal cap (the penalty was already accrued in the source system). Flag them so the UI omits the
-      // meaningless "Datorie" figure and never claims the cap was reached.
-      const uncapped = b.originKey === 'migrated' || Number(b.principalOriginal) >= 1e9
+    const buckets = agings.flatMap((a) => a.slices.map((s) => {
+      const isOpening = /:opening$/.test(s.originKey)
+      const due = s.dueDate ? new Date(s.dueDate) : null
+      const first = new Date(s.firstPenalDay)
+      const days = countDays(first > windowStart ? first : windowStart, asOf) // penalized days in THIS window
+      const totalDays = due ? countDays(new Date(due.getTime() + DAY), asOf) : Math.max(0, s.ageDays) // age since scadență
+      const rawThisPeriod = slicePenaltyInWindow(s, windowStart)
+      const penaltyThisPeriod = round2(rawThisPeriod)
+      const penaltyToDate = round2(s.penaltyProjected)
+      monthTotal += rawThisPeriod // unrounded, as posted — per-slice rounding would drift from the avizier
+      grandTotal += penaltyToDate
+      const fund = codeById.get(a.fundId) ?? a.fundCode
       return {
         label: isOpening
-          ? `Restanță reportată (${b.sourceFund})`
-          : `Cotă ${b.sourceFund}${b.dueDate ? ` · scadentă ${new Date(b.dueDate).toLocaleDateString('ro-RO')}` : ''}`,
-        sourceFund: b.sourceFund,
-        targetFund: b.targetFund,
-        dueDate: b.dueDate,
-        firstPenalDay: b.firstPenalDay,
-        ratePerDayPct,
-        uncapped,
-        principalOriginal: uncapped ? null : round2(b.principalOriginal),
-        principalRemaining: round2(cur?.principalRemaining ?? last?.principalRemaining ?? b.principalOriginal),
-        penaltyThisPeriod: round2(postedThis),
-        penaltyToDate: round2(accruedToDate),
+          ? `Restanță reportată (${fund})`
+          : `Cotă ${fund}${due ? ` · scadentă ${due.toLocaleDateString('ro-RO')}` : ''}`,
+        originPeriodCode: s.originPeriodCode,
+        sourceFund: fund,
+        targetFund: 'PENALIZARI',
+        dueDate: s.dueDate,
+        firstPenalDay: s.firstPenalDay,
+        ratePerDayPct: s.ratePerDayPct,
+        uncapped: false,
+        principalOriginal: round2(s.principal),
+        principalRemaining: round2(s.principal),
+        penaltyThisPeriod,
+        penaltyToDate,
         totalDays,
-        capReached: !uncapped && accruedToDate + 0.005 >= Number(b.principalOriginal),
-        status: b.bucketStatus,
-        history: hist,
+        penalDaysTotal: Math.max(0, s.ageDays), // penalized days since firstPenalDay — the risk report's "Zile"
+        penalDaysCurrent: days, // penalized days inside this afișare window
+        capReached: penaltyToDate + 0.005 >= s.principal,
+        status: 'OPEN',
+        history: [{
+          periodCode: p.code, principalRemaining: round2(s.principal), days, daysToDate: totalDays,
+          penaltyPosted: penaltyThisPeriod, penaltyAccrued: penaltyToDate, status: per.status, current: true,
+        }],
       }
-    })
-      // hide buckets that never accrued anything up to this period; keep creation-date order (SQL)
-      .filter((b) => b.penaltyToDate > 0.0001 || b.penaltyThisPeriod > 0.0001)
+    }))
+      // Default: only debts that accrue penalty; includeAll also lists every restanță slice (0% era,
+      // still in grace…) so the "Verificare Penalități" ledger's own sum matches the current total.
+      .filter((b) => b.penaltyToDate > 0.0001 || b.penaltyThisPeriod > 0.0001 || (includeAll && b.principalRemaining > 0.0001))
+      .sort((a, b) => (includeAll ? b.totalDays - a.totalDays : 0))
 
     // Manual correction (if any) applied to this BE's penalty for the period — shown as a banner so the
     // drilldown reconciles with the (net) avizier figure.
@@ -1680,7 +2079,7 @@ export class FinanceService {
       : null
 
     return {
-      beCode, beName: be.name, periodCode: p.code, sourceFund: sourceFund ?? null,
+      beCode, beName: be.name, unitCode: unitCode ?? null, periodCode: p.code, sourceFund: sourceFund ?? null,
       monthTotal: round2(monthTotal), grandTotal: round2(grandTotal),
       override,
       buckets,

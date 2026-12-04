@@ -1,0 +1,168 @@
+{
+ "_note": "Schmidt – interfon: posturi interioare și cartele pe unitate, din Google Sheet 1WMwGy2NqM0pRFWLke5mhOg4By15jSDQBY12U19725Fw tab 'Internfon - Posturi' (citit 2026-11-25). Total livrabil 2.1 = 22.110 lei (post exterior 7.070 + 25 posturi 12.540 + 100 cartele 2.500); plătit 22.110 + 253.",
+ "exterior": {
+  "name": "Post exterior (centrală)",
+  "model": "Electra VPE.0BF03.ELWTL",
+  "description": "Unitate centrală Electra audio & video cu acces pe cartelă (RFID), sursă cu acumulator (autonomie 24h), yală electromagnetică, amortizor hidraulic, senzori interblocare poartă/ușă, buton ieșire manual, montaj",
+  "price": 7070
+ },
+ "associationCards": 23,
+ "cardPrice": 25,
+ "units": [
+  {
+   "unit": "AP 1",
+   "post": "Audio (sticla) - Negru",
+   "cards": 3
+  },
+  {
+   "unit": "AP 1/B",
+   "post": "Audio (sticla) - Negru",
+   "cards": 1
+  },
+  {
+   "unit": "AP 2/1",
+   "post": "Video 3.5\" - Alb",
+   "cards": 0
+  },
+  {
+   "unit": "AP 2/2",
+   "post": "Video 3.5\" - Alb",
+   "cards": 3
+  },
+  {
+   "unit": "AP 3",
+   "post": "Audio (sticla) - Alb",
+   "cards": 3
+  },
+  {
+   "unit": "AP 4 (I)",
+   "post": "Video 7\" - Alb",
+   "cards": 3
+  },
+  {
+   "unit": "AP 4A",
+   "post": "Audio (sticla) - Alb",
+   "cards": 3
+  },
+  {
+   "unit": "AP 5 (I-A)",
+   "post": "Audio (sticla) - Alb",
+   "cards": 3
+  },
+  {
+   "unit": "AP 5 (I-B)",
+   "post": "Audio (sticla) - Alb",
+   "cards": 3
+  },
+  {
+   "unit": "AP 6",
+   "post": "Video 3.5\" - Alb",
+   "cards": 3
+  },
+  {
+   "unit": "AP 6A",
+   "post": "Video 3.5\" - Alb",
+   "cards": 3
+  },
+  {
+   "unit": "AP 8",
+   "post": "Video 3.5\" - Alb",
+   "cards": 3
+  },
+  {
+   "unit": "AP 9",
+   "post": "Video 7\" - Alb",
+   "cards": 3
+  },
+  {
+   "unit": "AP 10A",
+   "post": "Video 3.5\" - Alb",
+   "cards": 3
+  },
+  {
+   "unit": "AP 10B",
+   "post": "Audio (sticla) - Alb",
+   "cards": 3
+  },
+  {
+   "unit": "AP 31",
+   "post": "Video 3.5\" - Alb",
+   "cards": 3
+  },
+  {
+   "unit": "AP 32",
+   "post": "Video 7\" - Negru",
+   "cards": 3
+  },
+  {
+   "unit": "AP 4 (III)",
+   "post": "Video 3.5\" - Alb",
+   "cards": 3
+  },
+  {
+   "unit": "AP 5 (III)",
+   "post": "Audio (sticla) - Alb",
+   "cards": 3
+  },
+  {
+   "unit": "AP 11",
+   "post": "Audio (sticla) - Negru",
+   "cards": 2
+  },
+  {
+   "unit": "AP 11A",
+   "post": "Audio (sticla) - Negru",
+   "cards": 2
+  },
+  {
+   "unit": "AP 11B",
+   "post": "Audio (sticla) - Alb",
+   "cards": 3
+  },
+  {
+   "unit": "AP 12 (SAD 4/A)",
+   "post": "Audio (sticla) - Negru",
+   "cards": 0
+  },
+  {
+   "unit": "AP 12 (SAD 4/B)",
+   "post": null,
+   "cards": 0
+  },
+  {
+   "unit": "AP 12 (SAD 4/C)",
+   "post": null,
+   "cards": 3
+  },
+  {
+   "unit": "AP 14A",
+   "post": "Audio (sticla) - Alb",
+   "cards": 2
+  },
+  {
+   "unit": "AP 14B",
+   "post": "Video 3.5\" - Alb",
+   "cards": 6
+  },
+  {
+   "unit": "SPAȚIU COMERCIAL",
+   "post": null,
+   "cards": 2
+  },
+  {
+   "unit": "SAD 2/1",
+   "post": null,
+   "cards": 3
+  },
+  {
+   "unit": "SAD 2/2",
+   "post": null,
+   "cards": 1
+  },
+  {
+   "unit": "SAD 1",
+   "post": null,
+   "cards": 1
+  }
+ ]
+}

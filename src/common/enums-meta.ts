@@ -112,6 +112,24 @@ export const TICKET_REQUEST_KIND_META: EnumMeta[] = [
   { key: 'ALTELE', label: 'Altele', labelEn: 'Other' },
 ]
 
+// Incidente (Ticket.type = 'INCIDENT') — the action reported on the affected service; a subset of
+// enum ServiceOperationalStatus, so an incident can also lower the service's own status.
+export const INCIDENT_SERVICE_ACTION_META: EnumMeta[] = [
+  { key: 'NOT_FUNCTIONAL', label: 'Nefuncțional', labelEn: 'Not functional', tone: 'red' },
+  { key: 'PARTIAL', label: 'Funcțional parțial', labelEn: 'Partially functional', tone: 'yellow' },
+]
+
+// Ticket lifecycle — enum TicketStatus. `open` = counts as an open incident/request.
+export const TICKET_STATUS_META: Array<EnumMeta & { open: boolean }> = [
+  { key: 'NEW', label: 'Nou', labelEn: 'New', open: true },
+  { key: 'IN_PROGRESS', label: 'În lucru', labelEn: 'In progress', open: true },
+  { key: 'REOPENED', label: 'Redeschis', labelEn: 'Reopened', open: true },
+  { key: 'RESOLVED', label: 'Rezolvat', labelEn: 'Resolved', open: false },
+  { key: 'CLOSED', label: 'Închis', labelEn: 'Closed', open: false },
+  { key: 'CANCELED', label: 'Anulat', labelEn: 'Canceled', open: false },
+]
+export const OPEN_TICKET_STATUSES = TICKET_STATUS_META.filter((s) => s.open).map((s) => s.key)
+
 // Announcement audience types — enum AnnouncementAudienceType.
 export const AUDIENCE_TYPE_META: EnumMeta[] = [
   { key: 'COMMUNITY', label: 'Toată asociația' },
@@ -167,6 +185,17 @@ export const AVIZIER_FUND_GROUP_META: (EnumMeta & { sortOrder: number })[] = [
   { key: 'operational', label: 'Fond Operațional', hint: 'Rulment, reparații', sortOrder: 1 },
   { key: 'reabilitare', label: 'Fond Reabilitare', hint: 'Proiectare + reabilitare, pod + fațadă, reabilitare 3', sortOrder: 2 },
   { key: 'penalizari', label: 'Penalizări', hint: 'Penalizări de întârziere, pe fond', sortOrder: 9 },
+]
+
+// Alternative avizier banding by management dimension (the same Operațional / Tactic / Strategic the
+// budget and the mobile app use): Operațional = Întreținere + Penalizări (the monthly services and
+// their late fees), Tactic = the other contribution funds (Rulment, Reparații, …), Strategic = the
+// strategic-domain funds (Reabilitare 1–3). Derived per fund like AVIZIER_FUND_GROUP_META, so a new
+// fund lands in the right band without code changes.
+export const AVIZIER_DIMENSION_META: (EnumMeta & { sortOrder: number })[] = [
+  { key: 'OPERATIONAL', label: 'Operațional', hint: 'Întreținere + Penalizări', sortOrder: 0 },
+  { key: 'TACTIC', label: 'Tactic', hint: 'Rulment, Reparații', sortOrder: 1 },
+  { key: 'STRATEGIC', label: 'Strategic', hint: 'Reabilitare 1, 2, 3', sortOrder: 2 },
 ]
 
 // Risk-exposure tiers (#13) — the escalation an arrears reaches by age, measured in days overdue
@@ -266,12 +295,15 @@ export const COMMUNITY_METADATA = {
   impactTags: IMPACT_TAG_META,
   requestImpacts: TICKET_IMPACT_META,
   requestKinds: TICKET_REQUEST_KIND_META,
+  incidentActions: INCIDENT_SERVICE_ACTION_META,
+  ticketStatuses: TICKET_STATUS_META,
   audienceTypes: AUDIENCE_TYPE_META,
   meterModes: MEASURE_MODE_META,
   waterMethods: WATER_METHOD_META,
   allocationMethods: ALLOCATION_METHOD_META,
   fundDomains: FUND_DOMAIN_META,
   avizierFundGroups: AVIZIER_FUND_GROUP_META,
+  avizierDimensions: AVIZIER_DIMENSION_META,
   riskTiers: RISK_TIER_META,
   intakeBatchStatuses: INTAKE_BATCH_STATUS_META,
   intakeRecordKinds: INTAKE_RECORD_KIND_META,

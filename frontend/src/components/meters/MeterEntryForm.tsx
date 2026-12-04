@@ -217,9 +217,9 @@ export function MeterEntryForm({
   const renderGroup = ([unitCode, groupItems]: [string, MeterItem[]]) => (
     <div key={unitCode || '__community'} className="stack" style={{ gap: 4, borderTop: '2px solid var(--border,#e5e5e5)', paddingTop: 8 }}>
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
-        <strong style={{ fontSize: 13 }}>{unitCode ? `${t('meter.unit', 'Unitate')} ${prettyUnit(unitCode)}` : t('meter.community', 'Contoare comunitate')}</strong>
+        <strong style={{ fontSize: 16 }}>{unitCode ? `${t('meter.unit', 'Unitate')} ${prettyUnit(unitCode)}` : t('meter.community', 'Contoare comunitate')}</strong>
         {groupItems.filter((i) => i.kind === 'meter').length > 1 && (
-          <span className="muted" style={{ fontSize: 12 }}>{t('meter.unitTotal', 'total unitate')}: <strong>{Number(groupItems.filter((i) => i.kind === 'meter').reduce((s, i) => s + effectiveValue(i), 0).toFixed(3))}</strong></span>
+          <span className="muted" style={{ fontSize: 15 }}>{t('meter.unitTotal', 'total unitate')}: <strong>{Number(groupItems.filter((i) => i.kind === 'meter').reduce((s, i) => s + effectiveValue(i), 0).toFixed(3))}</strong></span>
         )}
       </div>
       {groupItems.map((item) => {
@@ -265,23 +265,23 @@ export function MeterEntryForm({
             )}
           </div>
           {mode === 'INDEX' && (
-            <div className="muted" style={{ fontSize: 12, paddingLeft: 4 }}>
+            <div className="muted" style={{ fontSize: 15, paddingLeft: 4 }}>
               {prev != null ? `${t('meter.previousReading', 'citire anterioară')}: ${prev} → ` : `${t('meter.firstReading', 'prima citire')} → `}
               consum: <strong>{consumption != null ? Number(consumption.toFixed(3)) : '—'}</strong>
             </div>
           )}
           {mode === 'CONSUMPTION' && mid && prevValueByMeter[mid] != null && (
-            <div className="muted" style={{ fontSize: 12, paddingLeft: 4 }}>
+            <div className="muted" style={{ fontSize: 15, paddingLeft: 4 }}>
               {t('meter.previousConsumption', 'consum luna trecută')}: {prevValueByMeter[mid]}
             </div>
           )}
           {mid && (
-            <div className="muted" style={{ fontSize: 11, paddingLeft: 4 }}>
+            <div className="muted" style={{ fontSize: 14, paddingLeft: 4 }}>
               {t('meter.meterId', 'MeterID')}: {mid}
             </div>
           )}
           {mid && openHistory.has(mid) && (
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12, margin: '4px 0 6px' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 15, margin: '4px 0 6px' }}>
               <thead>
                 <tr style={{ textAlign: 'right', color: 'var(--muted,#666)' }}>
                   <th style={{ textAlign: 'left', padding: '2px 6px' }}>{t('meter.period', 'Perioadă')}</th>
@@ -385,7 +385,7 @@ export function MeterEntryForm({
           <div className="muted">{t('meter.digest', 'Digest')}</div>
           {groupedItems.map(([unitCode, groupItems]) => (
             <div key={unitCode || '__community'} style={{ marginBottom: 4 }}>
-              <div className="muted" style={{ fontSize: 12 }}><strong>{unitCode ? `${t('meter.unit', 'Unitate')} ${prettyUnit(unitCode)}` : t('meter.community', 'Contoare comunitate')}</strong></div>
+              <div className="muted" style={{ fontSize: 15 }}><strong>{unitCode ? `${t('meter.unit', 'Unitate')} ${prettyUnit(unitCode)}` : t('meter.community', 'Contoare comunitate')}</strong></div>
               <ul className="muted" style={{ margin: 0, paddingLeft: 12 }}>
                 {groupItems.map((item) => (
                   <li key={item.key}>{shortMeterLabel(item.label)}: {values[item.key] ?? '—'}</li>
@@ -408,8 +408,8 @@ export function MeterEntryForm({
                 <button type="button" onClick={() => setUnitsExpanded((v) => !v)}
                   style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', width: '100%', textAlign: 'left' }}>
                   <div className="row" style={{ justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
-                    <strong style={{ fontSize: 13 }}>{unitsExpanded ? '▾' : '▸'} {t('meter.calculatedUnits', 'Unități (Calculat)')}</strong>
-                    <span className="muted" style={{ fontSize: 12 }}>{t('meter.unitTotal', 'total unitate')}: <strong>{Number(grandTotal.toFixed(3))}</strong></span>
+                    <strong style={{ fontSize: 16 }}>{unitsExpanded ? '▾' : '▸'} {t('meter.calculatedUnits', 'Unități (Calculat)')}</strong>
+                    <span className="muted" style={{ fontSize: 15 }}>{t('meter.unitTotal', 'total unitate')}: <strong>{Number(grandTotal.toFixed(3))}</strong></span>
                   </div>
                 </button>
                 {unitsExpanded && (

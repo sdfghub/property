@@ -158,7 +158,7 @@ export function NotificationsTab({ readOnly = false }: Props) {
                     <div className="muted" style={{ marginTop: 4 }}>
                       {item.body}
                     </div>
-                    <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>
+                    <div className="muted" style={{ fontSize: 15, marginTop: 6 }}>
                       {new Date(item.createdAt).toLocaleString()} · {item.source || 'SYSTEM'}
                     </div>
                   </div>

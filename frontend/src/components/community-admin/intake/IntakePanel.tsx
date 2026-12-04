@@ -179,7 +179,7 @@ export function IntakePanel({ communityId }: { communityId: string }) {
         <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
           <div>
             <h2 style={{ margin: 0 }}>{t('intake.title', 'AI intake')}</h2>
-            <div className="muted" style={{ fontSize: 13 }}>{t('intake.subtitle', 'Prompt for an external agent → import its JSON → review → apply as invoices and expenses')}</div>
+            <div className="muted" style={{ fontSize: 16 }}>{t('intake.subtitle', 'Prompt for an external agent → import its JSON → review → apply as invoices and expenses')}</div>
           </div>
           <label className="row" style={{ gap: 8, alignItems: 'center' }}>
             <span className="label" style={{ margin: 0 }}>{t('intake.period', 'Period')}</span>
@@ -210,39 +210,39 @@ export function IntakePanel({ communityId }: { communityId: string }) {
       <div className="row" style={{ gap: 16, alignItems: 'stretch', flexWrap: 'wrap' }}>
         <div className="card" style={{ flex: '1 1 320px', minWidth: 0 }}>
           <h3>{t('intake.prompt.title', '1 · Prompt pack')}</h3>
-          <p className="muted" style={{ fontSize: 13 }}>{t('intake.prompt.hint', 'Give this prompt to an agent (Claude Code, claude.ai…) together with the month\'s zip of invoices and statements. It contains this association\'s templates, vendors and the exact JSON format to produce.')}</p>
+          <p className="muted" style={{ fontSize: 16 }}>{t('intake.prompt.hint', 'Give this prompt to an agent (Claude Code, claude.ai…) together with the month\'s zip of invoices and statements. It contains this association\'s templates, vendors and the exact JSON format to produce.')}</p>
           <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
             <button className="btn" disabled={!periodCode || busy === 'prompt'} onClick={copyPrompt}>{t('intake.prompt.copy', 'Copy prompt')}</button>
             <button className="btn secondary" disabled={!periodCode || busy === 'prompt'} onClick={downloadPrompt}>{t('intake.prompt.download', 'Download .md')}</button>
             <button className="btn tertiary" disabled={!periodCode || busy === 'prompt'} onClick={previewPrompt}>{showPrompt ? t('intake.prompt.hide', 'Hide') : t('intake.prompt.preview', 'Preview')}</button>
           </div>
-          {prompt && <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>{t('intake.prompt.version', 'Prompt version')}: {prompt.promptVersion}</div>}
+          {prompt && <div className="muted" style={{ fontSize: 15, marginTop: 6 }}>{t('intake.prompt.version', 'Prompt version')}: {prompt.promptVersion}</div>}
           <div style={{ marginTop: 10 }}>
             <button className="btn tertiary small" onClick={() => setHintsOpen((v) => !v)}>
               {hintsOpen ? t('intake.hints.hide', 'Hide hints') : t('intake.hints.show', { n: hints.split('\n').filter((l) => l.trim()).length })}
             </button>
             {hintsOpen && (
               <div className="stack" style={{ gap: 6, marginTop: 8 }}>
-                <div className="muted" style={{ fontSize: 12 }}>{t('intake.hints.hint', 'One hint per line. These are appended to the prompt as "association-specific hints" — everything the agent should know about this association\'s suppliers and documents that it cannot guess (vendor name aliases, which template a supplier\'s lines go to, how prior balances appear, monthly quirks).')}</div>
-                <textarea className="input" rows={8} value={hints} onChange={(e) => { setHints(e.target.value); setHintsDirty(true) }} style={{ fontSize: 12 }} />
+                <div className="muted" style={{ fontSize: 15 }}>{t('intake.hints.hint', 'One hint per line. These are appended to the prompt as "association-specific hints" — everything the agent should know about this association\'s suppliers and documents that it cannot guess (vendor name aliases, which template a supplier\'s lines go to, how prior balances appear, monthly quirks).')}</div>
+                <textarea className="input" rows={8} value={hints} onChange={(e) => { setHints(e.target.value); setHintsDirty(true) }} style={{ fontSize: 15 }} />
                 <div><button className="btn small" disabled={!hintsDirty || busy === 'hints'} onClick={saveHints}>{t('intake.hints.save', 'Save hints')}</button></div>
               </div>
             )}
           </div>
-          {showPrompt && prompt && <pre style={{ maxHeight: 320, overflow: 'auto', fontSize: 11, background: 'var(--field-bg)', padding: 10, borderRadius: 8, whiteSpace: 'pre-wrap', wordBreak: 'break-word', maxWidth: '100%' }}>{prompt.prompt}</pre>}
+          {showPrompt && prompt && <pre style={{ maxHeight: 320, overflow: 'auto', fontSize: 14, background: 'var(--field-bg)', padding: 10, borderRadius: 8, whiteSpace: 'pre-wrap', wordBreak: 'break-word', maxWidth: '100%' }}>{prompt.prompt}</pre>}
         </div>
 
         <div className="card" style={{ flex: '1 1 320px', minWidth: 0 }}>
           <h3>{t('intake.import.title', '2 · Import the agent\'s JSON')}</h3>
-          <p className="muted" style={{ fontSize: 13 }}>{t('intake.import.hint', 'Upload the file the agent produced (or paste it). Records are checked against the live templates, vendors and existing invoices — nothing is written yet.')}</p>
+          <p className="muted" style={{ fontSize: 16 }}>{t('intake.import.hint', 'Upload the file the agent produced (or paste it). Records are checked against the live templates, vendors and existing invoices — nothing is written yet.')}</p>
           <div className="row" style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
             <label className="btn secondary" style={{ cursor: 'pointer' }}>
               {busy === 'import' ? t('intake.import.uploading', 'Importing…') : t('intake.import.upload', 'Upload .json')}
               <input type="file" accept=".json,application/json" style={{ display: 'none' }} disabled={busy === 'import'} onChange={(e) => { importFile(e.target.files?.[0] ?? null); e.currentTarget.value = '' }} />
             </label>
-            <span className="muted" style={{ fontSize: 12 }}>{t('intake.import.or', 'or paste below')}</span>
+            <span className="muted" style={{ fontSize: 15 }}>{t('intake.import.or', 'or paste below')}</span>
           </div>
-          <textarea className="input" rows={4} placeholder='{ "contractVersion": "intake-import/v2", … }' value={pasted} onChange={(e) => setPasted(e.target.value)} style={{ marginTop: 8, fontFamily: 'monospace', fontSize: 12 }} />
+          <textarea className="input" rows={4} placeholder='{ "contractVersion": "intake-import/v2", … }' value={pasted} onChange={(e) => setPasted(e.target.value)} style={{ marginTop: 8, fontFamily: 'monospace', fontSize: 15 }} />
           <div style={{ marginTop: 8 }}>
             <button className="btn small" disabled={!pasted.trim() || busy === 'import'} onClick={importPasted}>{t('intake.import.submit', 'Import pasted JSON')}</button>
           </div>
@@ -286,7 +286,7 @@ export function IntakePanel({ communityId }: { communityId: string }) {
               </button>
             </div>
           </div>
-          <p className="muted" style={{ fontSize: 13 }}>{t('intake.records.hint', 'Open a record to correct its mapping. Approve what is right, skip the rest, then Apply — invoices and expense lines are created only then, through the normal template submission.')}</p>
+          <p className="muted" style={{ fontSize: 16 }}>{t('intake.records.hint', 'Open a record to correct its mapping. Approve what is right, skip the rest, then Apply — invoices and expense lines are created only then, through the normal template submission.')}</p>
           {notice && <div className="badge positive" style={{ marginBottom: 8, display: 'block' }}>{notice}</div>}
           <div className="row" style={{ gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
             {([
@@ -298,9 +298,9 @@ export function IntakePanel({ communityId }: { communityId: string }) {
               <button key={k} type="button" className={`btn small ${filter === k ? 'primary' : 'secondary'}`} onClick={() => setFilter(k)}>{label} ({n})</button>
             ))}
           </div>
-          {selected.records.filter(inFilter).length === 0 && <div className="muted" style={{ fontSize: 13, padding: '8px 0' }}>{filter === 'todo' ? t('intake.filter.emptyTodo', 'Nothing left to review — approved records are waiting for Apply.') : t('intake.filter.empty', 'No records in this view.')}</div>}
+          {selected.records.filter(inFilter).length === 0 && <div className="muted" style={{ fontSize: 16, padding: '8px 0' }}>{filter === 'todo' ? t('intake.filter.emptyTodo', 'Nothing left to review — approved records are waiting for Apply.') : t('intake.filter.empty', 'No records in this view.')}</div>}
           <div style={{ overflowX: 'auto' }}>
-            <table className="table" style={{ fontSize: 12 }}>
+            <table className="table" style={{ fontSize: 15 }}>
               <thead><tr>
                 <th>#</th><th>{t('intake.col.file', 'File')}</th><th>{t('intake.col.vendor', 'Vendor')}</th><th>{t('intake.col.number', 'Number')}</th><th style={{ textAlign: 'right' }}>{t('intake.col.gross', 'Gross')}</th><th>{t('intake.col.mapping', 'Mapping')}</th><th>{t('intake.col.confidence', 'Conf.')}</th><th>{t('intake.col.status', 'Status')} · {t('intake.col.blockers', 'Checks')}</th>
               </tr></thead>
@@ -315,14 +315,14 @@ export function IntakePanel({ communityId }: { communityId: string }) {
                       <td>{r.index}</td>
                       <td title={r.sourceFile ?? ''} style={{ maxWidth: 130 }}>
                         <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.sourceFile ?? '—'}</div>
-                        <div className="muted" style={{ fontSize: 11 }}>{localized(meta?.intakeRecordKinds?.find((m) => m.key === r.kind)) || r.kind}</div>
+                        <div className="muted" style={{ fontSize: 14 }}>{localized(meta?.intakeRecordKinds?.find((m) => m.key === r.kind)) || r.kind}</div>
                       </td>
                       <td style={{ maxWidth: 120 }}>{inv?.vendorName ?? r.extracted?.counterpartyName ?? '—'}</td>
                       <td style={{ maxWidth: 100, wordBreak: 'break-word' }}>{inv?.number ?? r.extracted?.reference ?? '—'}</td>
                       <td style={{ textAlign: 'right', color: r.kind === 'BANK_LINE' ? (lineAmt < 0 ? 'var(--danger)' : 'var(--success, inherit)') : undefined }}>{inv ? money(inv.gross, inv.currency ?? 'RON') : r.kind === 'BANK_LINE' ? money(lineAmt, r.extracted?.currency ?? 'RON') : ''}</td>
                       <td style={{ maxWidth: 200 }}>{summary(r)}</td>
                       <td>{r.confidence != null && <span className={`badge ${confidenceTone(r.confidence)}`}>{Math.round(r.confidence * 100)}%</span>}</td>
-                      <td style={{ fontSize: 12, minWidth: 180 }}>
+                      <td style={{ fontSize: 15, minWidth: 180 }}>
                         <div style={{ marginBottom: 4 }}><span className={`badge ${statusMeta(r.status)?.tone || ''}`} title={localizedHint(statusMeta(r.status)) || ''}>{localized(statusMeta(r.status)) || r.status}</span></div>
                         {r.blockers.map((b, i) => (
                           <span key={i} className={`badge ${r.remaining.some((x) => x.code === b.code) ? (b.overridable ? 'warning' : 'negative') : ''}`} title={`${b.message}${localizedHint(blockerMeta(b.code)) ? ` — ${localizedHint(blockerMeta(b.code))}` : ''}`} style={{ marginRight: 4, marginBottom: 2 }}>
