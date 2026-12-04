@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common'
-import { anchorOffset, checkpointsOf, fxRatesOf, rateAt } from './cash-balance.util'
+import { anchorOffset, checkpointsOf, fundCheckpointOf, fundOffsets, fxRatesOf, rateAt } from './cash-balance.util'
 import { PrismaService } from '../user/prisma.service'
 
 const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100
@@ -111,7 +111,72 @@ export class CashService {
       select: { ts: true },
     })
 
-    return { accounts: withFx, totals, totalRon, lastActivityDate: lastTx?.ts ?? null }
+    // Solduri pe fonduri (Disponibil pe fonduri): every POSTED movement per (fund, account), non-RON
+    // accounts at the same rate as their ronEquivalent. The statement-anchored part of an account's
+    // balance (its opening before the first recorded movement) carries no fund: it is `unassignedRon`,
+    // so Σ byFund + unassignedRon = totalRon.
+    const [fundSums, funds, community] = await Promise.all([
+      (this.prisma as any).cashTx.groupBy({ by: ['fundId', 'accountId', 'direction'], where: { communityId, status: 'POSTED' }, _sum: { amount: true } }),
+      this.prisma.fund.findMany({ where: { communityId }, select: { id: true, code: true, name: true, allocation: true } }),
+      this.prisma.community.findFirst({ where: { id: communityId }, select: { features: true } }),
+    ])
+    const accById = new Map(withFx.map((a) => [a.id, a]))
+    const ronOf = (a: (typeof withFx)[number], v: number) => (a.currency === 'RON' ? v : a.fxRateEstimate != null ? v * a.fxRateEstimate : null)
+    const fundAgg = new Map<string, { ron: number; byCurrency: Map<string, number> }>()
+    for (const r of fundSums as any[]) {
+      const a = accById.get(r.accountId)
+      if (!a) continue
+      const v = Number(r._sum.amount || 0) * (r.direction === 'IN' ? 1 : -1)
+      const f = fundAgg.get(r.fundId) ?? { ron: 0, byCurrency: new Map() }
+      f.ron += ronOf(a, v) ?? 0
+      f.byCurrency.set(a.currency, (f.byCurrency.get(a.currency) ?? 0) + v)
+      fundAgg.set(r.fundId, f)
+    }
+    const order: string[] = (community?.features as any)?.associationInfo?.fundConfig?.order ?? []
+    const rank = (code: string) => { const i = order.indexOf(code); return i < 0 ? Number.MAX_SAFE_INTEGER : i }
+    const byFund = funds
+      .filter((f) => fundAgg.has(f.id))
+      .map((f) => {
+        const g = fundAgg.get(f.id)!
+        const al: any = f.allocation ?? {}
+        return {
+          fundCode: f.code, fundName: f.name, short: al.abbrev || al.shortName || null, amount: round2(g.ron),
+          byCurrency: [...g.byCurrency.entries()].map(([currency, balance]) => ({ currency, balance: round2(balance) })),
+        }
+      })
+    // Fund registers' balances (fundBalanceCheckpoint) anchor the funds; the remainder fund closes the total.
+    const cp = fundCheckpointOf(community?.features)
+    if (cp) {
+      const codeOf = new Map(funds.map((f) => [f.id, f.code]))
+      const rateOn = new Map(withFx.map((a) => [a.id, a.currency === 'RON' ? 1 : rateAt(fxOf.get(a.id) ?? [], cp.date)?.rate ?? a.fxRateEstimate ?? 0]))
+      const moves = await this.prisma.cashTx.findMany({ where: { communityId, status: 'POSTED' }, select: { fundId: true, accountId: true, ts: true, amount: true, direction: true } })
+      const offs = fundOffsets(cp, moves.filter((m) => accById.has(m.accountId)).map((m) => ({
+        fundCode: codeOf.get(m.fundId) ?? '', ts: m.ts, lei: Number(m.amount) * (m.direction === 'IN' ? 1 : -1) * (rateOn.get(m.accountId) ?? 0),
+      })))
+      const ensure = (code: string) => {
+        let row = byFund.find((x) => x.fundCode === code)
+        const f = funds.find((x) => x.code === code)
+        if (!row && f) {
+          const al: any = f.allocation ?? {}
+          row = { fundCode: f.code, fundName: f.name, short: al.abbrev || al.shortName || null, amount: 0, byCurrency: [] }
+          byFund.push(row)
+        }
+        return row
+      }
+      const addLei = (row: (typeof byFund)[number], v: number) => {
+        row.amount = round2(row.amount + v)
+        const ron = row.byCurrency.find((c) => c.currency === 'RON')
+        if (ron) ron.balance = round2(ron.balance + v)
+        else row.byCurrency.push({ currency: 'RON', balance: round2(v) })
+      }
+      for (const [code, off] of offs) { const row = ensure(code); if (row) addLei(row, off) }
+      const rest = cp.remainder ? ensure(cp.remainder) : undefined
+      if (rest) addLei(rest, totalRon - byFund.reduce((s, f) => s + f.amount, 0))
+    }
+    byFund.sort((a, b) => rank(a.fundCode) - rank(b.fundCode) || a.fundCode.localeCompare(b.fundCode))
+    const unassignedRon = round2(totalRon - byFund.reduce((s, f) => s + f.amount, 0))
+
+    return { accounts: withFx, totals, totalRon, byFund, unassignedRon, lastActivityDate: lastTx?.ts ?? null }
   }
 
   async createAccount(communityRef: string, body: any) {

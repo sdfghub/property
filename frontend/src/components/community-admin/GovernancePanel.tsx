@@ -92,7 +92,7 @@ export function GovernancePanel({ communityId, features }: { communityId: string
           {busy === 'invite' ? t('common.loading', '…') : t('gov.invite', 'Invită / atribuie')}
         </button>
       </form>
-      <div className="muted" style={{ fontSize: 12, marginTop: -8 }}>
+      <div className="muted" style={{ fontSize: 15, marginTop: -8 }}>
         {t('gov.inviteHint', 'Dacă utilizatorul există deja, rolul se aplică imediat; altfel primește o invitație pe email.')}
       </div>
 
@@ -111,7 +111,7 @@ export function GovernancePanel({ communityId, features }: { communityId: string
                   <div key={m.assignmentId} className="row" style={{ justifyContent: 'space-between', alignItems: 'center', gap: 10, borderTop: '1px solid var(--border,#eee)', paddingTop: 6 }}>
                     <div className="stack" style={{ gap: 0 }}>
                       <span>{m.name || m.email}{m.userId === (user?.id) ? ` · ${t('gov.you', 'tu')}` : ''}</span>
-                      {m.name ? <span className="muted" style={{ fontSize: 12 }}>{m.email}</span> : null}
+                      {m.name ? <span className="muted" style={{ fontSize: 15 }}>{m.email}</span> : null}
                     </div>
                     <button className="btn ghost small" type="button" disabled={busy === m.assignmentId}
                       onClick={() => remove(m)}>{t('gov.remove', 'Revocă')}</button>

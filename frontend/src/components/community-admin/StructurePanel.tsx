@@ -85,7 +85,7 @@ export function StructurePanel({ communityId }: { communityId: string }) {
   return (
     <div className="card" style={{ marginTop: 12 }}>
       <h4 style={{ marginTop: 0 }}>{t('structure.title', 'Unități & grupuri de unități')}</h4>
-      <div className="muted" style={{ fontSize: 12, marginBottom: 8 }}>
+      <div className="muted" style={{ fontSize: 15, marginBottom: 8 }}>
         {t('structure.hint', 'Gestionează unitățile clădirii și grupurile de unități (partiții/etichete pe intervale de perioade).')}
       </div>
       {error && <div className="badge negative">{error}</div>}
@@ -96,8 +96,8 @@ export function StructurePanel({ communityId }: { communityId: string }) {
         <div className="stack" style={{ gap: 6 }}>
           <label className="label">{t('structure.units', 'Unități')} <span className="muted">({units.length})</span></label>
           <div className="card soft" style={{ maxHeight: 220, overflow: 'auto', padding: 8 }}>
-            {units.length === 0 ? <span className="muted" style={{ fontSize: 12 }}>{t('structure.noUnits', 'Nicio unitate.')}</span> : (
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+            {units.length === 0 ? <span className="muted" style={{ fontSize: 15 }}>{t('structure.noUnits', 'Nicio unitate.')}</span> : (
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 16 }}>
                 <tbody>
                   {units.map((u) => (
                     <tr key={u.id} style={{ borderTop: '1px solid var(--border, #eee)' }}>
@@ -119,13 +119,13 @@ export function StructurePanel({ communityId }: { communityId: string }) {
         {/* ── Unit groups ── */}
         <div className="stack" style={{ gap: 6 }}>
           <label className="label">{t('structure.groups', 'Grupuri de unități')} <span className="muted">({groups.length})</span></label>
-          {groups.length === 0 ? <span className="muted" style={{ fontSize: 12 }}>{t('structure.noGroups', 'Niciun grup.')}</span> : (
+          {groups.length === 0 ? <span className="muted" style={{ fontSize: 15 }}>{t('structure.noGroups', 'Niciun grup.')}</span> : (
             <div className="stack" style={{ gap: 6 }}>
               {groups.map((g) => {
                 const m = member[g.id] || { unitCode: '', startPeriodCode: '', endPeriodCode: '' }
                 return (
                   <div key={g.id} className="card soft" style={{ padding: 8 }}>
-                    <div><strong>{g.name}</strong> <span className="muted" style={{ fontSize: 11 }}>({g.code})</span></div>
+                    <div><strong>{g.name}</strong> <span className="muted" style={{ fontSize: 14 }}>({g.code})</span></div>
                     <div className="row" style={{ gap: 6, flexWrap: 'wrap', alignItems: 'center', marginTop: 6 }}>
                       <select className="input" value={m.unitCode} onChange={(e) => setM(g.id, { unitCode: e.target.value })} style={{ minWidth: 160 }}>
                         <option value="">{t('structure.pickUnit', 'Unitate…')}</option>
@@ -151,7 +151,7 @@ export function StructurePanel({ communityId }: { communityId: string }) {
             <input className="input" style={{ minWidth: 200 }} placeholder={t('structure.groupName', 'Nume grup')} value={newGroup.name} onChange={(e) => setNewGroup((s) => ({ ...s, name: e.target.value }))} required />
             <button className="btn primary small" type="submit" disabled={busy}>{t('structure.addGroup', 'Adaugă grup')}</button>
           </form>
-          <span className="muted" style={{ fontSize: 11 }}>{t('structure.membersNote', 'Membrii existenți nu sunt listați încă (fără endpoint de citire); adăugarea confirmă succesul.')}</span>
+          <span className="muted" style={{ fontSize: 14 }}>{t('structure.membersNote', 'Membrii existenți nu sunt listați încă (fără endpoint de citire); adăugarea confirmă succesul.')}</span>
         </div>
       </div>
     </div>

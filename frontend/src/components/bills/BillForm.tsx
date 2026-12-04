@@ -255,7 +255,7 @@ export function BillForm({
           style={{ maxWidth: 160, height: 30, padding: '4px 8px' }}
           disabled={!canEdit}
         />
-        <div className="muted" style={{ fontSize: 12 }}>{t('bill.dueDate', 'due date')}</div>
+        <div className="muted" style={{ fontSize: 15 }}>{t('bill.dueDate', 'due date')}</div>
       </div>
     </>
   )
@@ -275,14 +275,14 @@ export function BillForm({
         {hasArrears ? (
           <>
             <div>
-              <div className="muted" style={{ fontSize: 11 }}>{t('bill.totalCurrent', 'Curente')}</div>
+              <div className="muted" style={{ fontSize: 14 }}>{t('bill.totalCurrent', 'Curente')}</div>
               <div style={{ fontSize: 22, fontWeight: 700, lineHeight: 1 }}>{currentTotal.toFixed(2)} {currency}</div>
             </div>
             {/* Restanțe are visually distinguished (grayed) from the current total everywhere in the
                 app (see AvizierPanel) — different money, different treatment, so it must never read
                 as more of the same due amount. */}
             <div>
-              <div className="muted" style={{ fontSize: 11 }}>{t('bill.totalArrears', 'Restanțe')}</div>
+              <div className="muted" style={{ fontSize: 14 }}>{t('bill.totalArrears', 'Restanțe')}</div>
               <div style={{ fontSize: 22, fontWeight: 700, lineHeight: 1, color: 'var(--muted, #666)' }}>{arrearsTotal.toFixed(2)} {currency}</div>
             </div>
           </>
@@ -342,7 +342,7 @@ export function BillForm({
                     style={{ maxWidth: 160, height: 30, padding: '4px 8px' }}
                     disabled={!canEdit || billState === 'CLOSED'}
                   />
-                  <div className="muted" style={{ fontSize: 12, minWidth: 28 }}>{(item as any).unit || currency}</div>
+                  <div className="muted" style={{ fontSize: 15, minWidth: 28 }}>{(item as any).unit || currency}</div>
                   {item.kind === 'meter' && selfByKey[item.key]?.selfReported && (
                     <span className="badge warn" title={t('bill.selfReportedTitle', 'Valoare introdusă de proprietar, nu de administrator')}>
                       {t('bill.readByOwner', '⚠ citit de proprietar')}{selfByKey[item.key]?.enteredByName ? ` (${selfByKey[item.key]?.enteredByName})` : ''}

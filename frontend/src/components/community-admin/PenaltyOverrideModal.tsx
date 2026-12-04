@@ -42,18 +42,18 @@ export function PenaltyOverrideModal({ communityId, period, be, beName, computed
           <h4 style={{ margin: 0 }}>{t('avizier.ovrTitle', 'Ajustează manual penalizarea')}</h4>
           <button className="btn ghost small" onClick={onClose}>✕</button>
         </div>
-        <div className="muted" style={{ fontSize: 12, marginBottom: 8 }}>{beName || be} · {period}</div>
+        <div className="muted" style={{ fontSize: 15, marginBottom: 8 }}>{beName || be} · {period}</div>
         <div className="stack" style={{ gap: 8 }}>
           <div className="row" style={{ justifyContent: 'space-between' }}>
             <span className="muted">{t('avizier.ovrComputed', 'Penalizare calculată')}</span>
             <strong style={{ fontVariantNumeric: 'tabular-nums' }}>{money(computed)}</strong>
           </div>
           <label className="stack" style={{ gap: 4 }}>
-            <span className="muted" style={{ fontSize: 12 }}>{t('avizier.ovrAmount', 'Penalizare aprobată (RON)')}</span>
+            <span className="muted" style={{ fontSize: 15 }}>{t('avizier.ovrAmount', 'Penalizare aprobată (RON)')}</span>
             <input className="input" type="number" step="0.01" value={amount} placeholder={String(computed)} onChange={(e) => setAmount(e.target.value)} />
           </label>
           <label className="stack" style={{ gap: 4 }}>
-            <span className="muted" style={{ fontSize: 12 }}>{t('avizier.ovrComment', 'Motiv (obligatoriu)')}</span>
+            <span className="muted" style={{ fontSize: 15 }}>{t('avizier.ovrComment', 'Motiv (obligatoriu)')}</span>
             <textarea className="input" rows={2} value={comment} onChange={(e) => setComment(e.target.value)} />
           </label>
           {err ? <div className="badge negative">{err}</div> : null}
@@ -61,12 +61,12 @@ export function PenaltyOverrideModal({ communityId, period, be, beName, computed
             {active?.override != null ? <button className="btn ghost small" disabled={busy} onClick={() => submit(true)}>{busy ? '…' : t('avizier.ovrClear', 'Revino la calculat')}</button> : null}
             <button className="btn primary small" disabled={busy} onClick={() => submit(false)}>{busy ? '…' : t('avizier.ovrSave', 'Salvează ajustarea')}</button>
           </div>
-          <div className="muted" style={{ fontSize: 11 }}>{t('avizier.ovrHint', 'Se înregistrează ca două ajustări (−calculat, +aprobat) cu urmă de audit.')}</div>
+          <div className="muted" style={{ fontSize: 14 }}>{t('avizier.ovrHint', 'Se înregistrează ca două ajustări (−calculat, +aprobat) cu urmă de audit.')}</div>
           {history.length ? (
             <div style={{ marginTop: 2, borderTop: '1px solid var(--border,#eee)', paddingTop: 6 }}>
-              <div className="muted" style={{ fontSize: 11, marginBottom: 4 }}>{t('avizier.ovrHistory', 'Istoric ajustări')}</div>
+              <div className="muted" style={{ fontSize: 14, marginBottom: 4 }}>{t('avizier.ovrHistory', 'Istoric ajustări')}</div>
               {history.map((h: any, i: number) => (
-                <div key={i} style={{ fontSize: 12, padding: '3px 0', borderTop: i ? '1px dotted var(--border,#eee)' : undefined }}>
+                <div key={i} style={{ fontSize: 15, padding: '3px 0', borderTop: i ? '1px dotted var(--border,#eee)' : undefined }}>
                   <span style={{ fontVariantNumeric: 'tabular-nums' }}>{money(h.computed)} → {h.override == null ? t('avizier.ovrCleared', 'calculat') : money(h.override)}</span>
                   <span className="muted"> · {h.actor} · {new Date(h.at).toLocaleString('ro-RO')}</span>
                   {h.comment ? <div className="muted" style={{ fontStyle: 'italic' }}>“{h.comment}”</div> : null}

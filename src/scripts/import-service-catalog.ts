@@ -23,6 +23,9 @@ type CatalogItem = {
   previousNames?: string[]
   /** e.g. MUNICIPALITY: a service the city hall provides (SERVICE_PROVIDERS). */
   providedBy?: string | null
+  /** One line: what the service ensures (RO / EN). */
+  description?: string | null
+  descriptionEn?: string | null
 }
 
 function usage(msg?: string): never {
@@ -37,7 +40,7 @@ Examples:
 
 Upserts by (domain, name). An item whose current evaluation differs from the file gets its
 values replaced and a new history row; re-running with the same file changes nothing.
---meta-only: for existing items update only names, English labels, class, level definitions and
+--meta-only: for existing items update only names, English labels, descriptions, class, level definitions and
 order — never the evaluation (keeps what was assessed in the app). New items are still created.
 `)
   process.exit(msg ? 1 : 0)
@@ -97,6 +100,8 @@ async function main() {
       levelDefs: it.levelDefs,
       levelDefsEn: it.levelDefsEn,
       providedBy: it.providedBy ?? null,
+      description: it.description ?? null,
+      descriptionEn: it.descriptionEn ?? null,
     }
     // Full import: the file sets the order. Meta-only keeps the order set in the app (Servicii →
     // Editează ordinea) and slots a new item right after the last service of its domain.

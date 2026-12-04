@@ -154,14 +154,14 @@ export function FundEditor({ communityCode, fund, onSaved }: { communityCode: st
 
           <div className="stack" style={{ gap: 6, padding: '8px 10px', border: '1px solid var(--border,#e0e0e0)', borderRadius: 8 }}>
             <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: 13, fontWeight: 600 }}>{t('fundEdit.rateHistory', 'Istoric rată penalizare')}</span>
+              <span style={{ fontSize: 16, fontWeight: 600 }}>{t('fundEdit.rateHistory', 'Istoric rată penalizare')}</span>
               <button type="button" className="btn ghost small" onClick={addRateRow}>+ {t('fundEdit.rateHistoryAdd', 'Adaugă schimbare de rată')}</button>
             </div>
-            <div className="muted" style={{ fontSize: 11 }}>
+            <div className="muted" style={{ fontSize: 14 }}>
               {t('fundEdit.rateHistoryHint', 'Opțional. O restanță păstrează rata în vigoare la data ei de scadență — util când asociația a schimbat procentul de penalizare în timp (ex. istoricul din fișele vechi). Fără niciun rând aici, se folosește doar câmpul „Penaliz. %/zi” de mai sus, ca până acum.')}
             </div>
             {rateHistory.length === 0 ? (
-              <div className="muted" style={{ fontSize: 12 }}>{t('fundEdit.rateHistoryEmpty', 'Nicio schimbare de rată configurată.')}</div>
+              <div className="muted" style={{ fontSize: 15 }}>{t('fundEdit.rateHistoryEmpty', 'Nicio schimbare de rată configurată.')}</div>
             ) : rateHistory.map((row, i) => (
               <div key={i} className="row" style={{ gap: 8, alignItems: 'center' }}>
                 <input className="input" type="date" style={{ width: 150 }} value={row.from}

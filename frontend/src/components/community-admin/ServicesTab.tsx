@@ -1,5 +1,6 @@
 import React from 'react'
 import { ServiceEquipmentPanel } from './ServiceEquipmentPanel'
+import { ServiceContractsPanel } from './ServiceContractsPanel'
 import { createPortal } from 'react-dom'
 import { useAuth } from '../../hooks/useAuth'
 import { useI18n } from '../../i18n/useI18n'
@@ -30,6 +31,8 @@ export type ServiceItem = {
   trend?: Trend
   providedBy?: string | null
   tier?: string | null
+  /** One line: what the service ensures (in the requested language). */
+  description?: string | null
 }
 
 export type Tier = { code: string; label: string; definition: string; examples: string }
@@ -205,7 +208,7 @@ export function ServicesTab({ communityId, communityName, readOnly = false }: Pr
         <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
           <div>
             <h3 style={{ margin: 0 }}>{t('services.title', 'Service catalog & evaluation')}</h3>
-            <div className="muted" style={{ fontSize: 13, marginTop: 4, maxWidth: 720 }}>
+            <div className="muted" style={{ fontSize: 16, marginTop: 4, maxWidth: 720 }}>
               {t('services.subtitle', 'Current condition of the building’s common services and infrastructure. The level reflects today’s situation; contracted or planned work does not raise it until it is in service.')}
             </div>
           </div>
@@ -228,7 +231,7 @@ export function ServicesTab({ communityId, communityName, readOnly = false }: Pr
           </div>
         </div>
         {view === 'report' && (
-          <div className="muted" style={{ fontSize: 12, marginTop: 8 }}>
+          <div className="muted" style={{ fontSize: 15, marginTop: 8 }}>
             {t('services.savePdfHint', 'In the print dialog choose “Save as PDF” as the destination.')}
           </div>
         )}
@@ -259,7 +262,7 @@ export function ServicesTab({ communityId, communityName, readOnly = false }: Pr
           </div>
         )}
         {catalog && statuses.length > 0 && (
-          <div className="row" style={{ gap: 14, flexWrap: 'wrap', fontSize: 12, marginTop: 10, alignItems: 'center' }}>
+          <div className="row" style={{ gap: 14, flexWrap: 'wrap', fontSize: 15, marginTop: 10, alignItems: 'center' }}>
             {statuses.map((s) => (
               <span key={s.code} className="row" style={{ gap: 6, alignItems: 'center' }} title={`${s.label} (${s.value}): ${s.definition}`}>
                 <Dot status={s} />{s.label} <strong>{items.filter((i) => i.status === s.code).length}</strong>
@@ -354,7 +357,7 @@ export function ServicesTab({ communityId, communityName, readOnly = false }: Pr
                 {groups.map((g) => (
                   <React.Fragment key={g.domain}>
                     <tr>
-                      <td colSpan={7} style={{ background: 'var(--accent-soft)', fontSize: 13 }}>
+                      <td colSpan={7} style={{ background: 'var(--accent-soft)', fontSize: 16 }}>
                         <div style={{ maxWidth: 360 }}>
                           <AggregateRow name={`${g.domain} (${items.filter((i) => i.domain === g.domain && !isMissing(i)).length})`} agg={catalog?.aggregates?.domains.find((d) => d.domain === g.domain)} statuses={statuses} since={since} />
                         </div>
@@ -363,19 +366,20 @@ export function ServicesTab({ communityId, communityName, readOnly = false }: Pr
                     {g.rows.map((item) => (
                       <React.Fragment key={item.id}>
                         <tr onClick={() => toggleOpen(item)} style={{ cursor: 'pointer', verticalAlign: 'top' }}>
-                          <td style={isMissing(item) ? { color: TONE.grey } : undefined}>
+                          <td style={{ minWidth: 260, ...(isMissing(item) ? { color: TONE.grey } : {}) }}>
                             <strong style={item.providedBy ? { fontStyle: 'italic' } : undefined}>{item.name}</strong>
                             {item.providedBy && (() => {
                               const p = catalog?.providers?.find((x) => x.code === item.providedBy)
                               return p ? <sup title={`${p.label}: ${p.note}`} aria-label={`${p.label}: ${p.note}`} style={{ marginLeft: 2, cursor: 'help' }}>*</sup> : null
                             })()}
+                            {item.description && <div className="muted" style={{ fontSize: 14, marginTop: 2, maxWidth: 420 }}>{item.description}</div>}
                             {item.tier && (
-                              <div className="muted" style={{ fontSize: 11, marginTop: 2 }} title={catalog?.tiers?.find((x) => x.code === item.tier)?.definition}>
+                              <div className="muted" style={{ fontSize: 14, marginTop: 2 }} title={catalog?.tiers?.find((x) => x.code === item.tier)?.definition}>
                                 {catalog?.tiers?.find((x) => x.code === item.tier)?.label ?? item.tier}
                               </div>
                             )}
                             {item.assessedAt && (
-                              <div className="muted" style={{ fontSize: 11, marginTop: 2 }}>
+                              <div className="muted" style={{ fontSize: 14, marginTop: 2 }}>
                                 {t('services.assessedOn', 'Assessed')} {new Date(item.assessedAt).toLocaleDateString()}
                               </div>
                             )}
@@ -393,8 +397,8 @@ export function ServicesTab({ communityId, communityName, readOnly = false }: Pr
                           </td>
                           <td>{item.workStatus ? <span className="badge">{statusLabel(item.workStatus)}</span> : <span className="muted">—</span>}</td>
                           <td>{item.priority ? <span className={priorityTone(item.priority)}>{priorityLabel(item.priority)}</span> : <span className="muted">—</span>}</td>
-                          <td style={{ fontSize: 13, whiteSpace: 'pre-line' }}>{item.comment || <span className="muted">—</span>}</td>
-                          <td style={{ fontSize: 13, whiteSpace: 'pre-line' }}>{item.actions || <span className="muted">—</span>}</td>
+                          <td style={{ fontSize: 16, whiteSpace: 'pre-line' }}>{item.comment || <span className="muted">—</span>}</td>
+                          <td style={{ fontSize: 16, whiteSpace: 'pre-line' }}>{item.actions || <span className="muted">—</span>}</td>
                         </tr>
                         {openId === item.id && draft && (
                           <tr>
@@ -406,12 +410,12 @@ export function ServicesTab({ communityId, communityName, readOnly = false }: Pr
                                     <option value="">{t('svcdash.unset', 'Stare nesetată')}</option>
                                     {statuses.map((s) => <option key={s.code} value={s.code}>{s.label}</option>)}
                                   </select>
-                                  {statusOf(draft.status) && <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>{statusOf(draft.status)!.definition}</div>}
+                                  {statusOf(draft.status) && <div className="muted" style={{ fontSize: 15, marginTop: 4 }}>{statusOf(draft.status)!.definition}</div>}
                                 </div>
                                 <div>
                                   <label className="label">{t('services.levelFor', { name: item.name })}</label>
                                   {statusOf(draft.status)?.code === 'UNAVAILABLE' && (
-                                    <div className="muted" style={{ fontSize: 12, marginBottom: 6 }}>{t('services.unavailableNoLevel', 'Serviciul este Indisponibil: nu are evaluare; nivelul se salvează gol.')}</div>
+                                    <div className="muted" style={{ fontSize: 15, marginBottom: 6 }}>{t('services.unavailableNoLevel', 'Serviciul este Indisponibil: nu are evaluare; nivelul se salvează gol.')}</div>
                                   )}
                                   <div className="row" style={{ gap: 8, flexWrap: 'wrap', opacity: statusOf(draft.status)?.code === 'UNAVAILABLE' ? 0.4 : 1 }}>
                                     {[...LEVELS, null].map((lvl) => {
@@ -434,7 +438,7 @@ export function ServicesTab({ communityId, communityName, readOnly = false }: Pr
                                           }}
                                         >
                                           <span className={levelTone(lvl)}>{lvl === null ? t('services.na', 'N/A') : lvl}</span>
-                                          <div style={{ fontSize: 12, marginTop: 6 }}>{def}</div>
+                                          <div style={{ fontSize: 15, marginTop: 6 }}>{def}</div>
                                         </button>
                                       )
                                     })}
@@ -500,6 +504,8 @@ export function ServicesTab({ communityId, communityName, readOnly = false }: Pr
                                   </button>
                                 </div>
 
+                                <ServiceContractsPanel communityId={communityId} serviceId={item.id} />
+
                                 <ServiceEquipmentPanel communityId={communityId} serviceId={item.id} readOnly={readOnly} />
 
                                 <div>
@@ -511,7 +517,7 @@ export function ServicesTab({ communityId, communityName, readOnly = false }: Pr
                                   ) : (
                                     <div className="stack" style={{ gap: 6 }}>
                                       {history.map((h) => (
-                                        <div key={h.id} className="row" style={{ gap: 8, flexWrap: 'wrap', fontSize: 13 }}>
+                                        <div key={h.id} className="row" style={{ gap: 8, flexWrap: 'wrap', fontSize: 16 }}>
                                           <span className="muted">{new Date(h.createdAt).toLocaleDateString()}</span>
                                           {statusOf(h.status) && <span className="row" style={{ gap: 4, alignItems: 'center' }}><Dot status={statusOf(h.status)} />{statusOf(h.status)!.label}</span>}
                                           <span className={levelTone(h.level)}>{levelText(h.level)}</span>
@@ -542,7 +548,7 @@ export function ServicesTab({ communityId, communityName, readOnly = false }: Pr
       )}
 
       {view === 'table' && (
-      <div className="muted" style={{ fontSize: 12 }}>
+      <div className="muted" style={{ fontSize: 15 }}>
         {t('services.note', 'The quality level is kept separate from the work status and the priority: a service can be at level 0 today while already contracted for remediation.')}
       </div>
       )}

@@ -196,13 +196,13 @@ export function PenaltyLedgerPanel({ communityId }: { communityId: string }) {
         <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
           <h4 style={{ margin: 0 }}>
             {t('penledger.title', 'Verificare penalități')}
-            {fundName ? <span className="muted" style={{ fontWeight: 400, fontSize: 13, marginLeft: 6 }}>· {fundName}</span> : null}
+            {fundName ? <span className="muted" style={{ fontWeight: 400, fontSize: 16, marginLeft: 6 }}>· {fundName}</span> : null}
           </h4>
           <select className="input" value={period} onChange={(e) => setPeriod(e.target.value)}>
             {periods.map((p) => <option key={p.code} value={p.code}>{p.code} ({p.status})</option>)}
           </select>
         </div>
-        <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
+        <div className="muted" style={{ fontSize: 15, marginTop: 4 }}>
           {t('penledger.intro', 'Toate unitățile cu restanțe pe fondul care acumulează penalități azi — alege una ca să vezi calculul, lună de lună.')}
         </div>
       </div>
@@ -211,7 +211,7 @@ export function PenaltyLedgerPanel({ communityId }: { communityId: string }) {
         <div className="card" style={{ minWidth: 260, flex: '0 0 280px', padding: 10 }}>
           <input className="input" placeholder={t('penledger.search', 'Caută unitate…')} value={search}
             onChange={(e) => setSearch(e.target.value)} style={{ width: '100%', marginBottom: 8 }} />
-          <div className="muted" style={{ fontSize: 11, marginBottom: 6 }}>
+          <div className="muted" style={{ fontSize: 14, marginBottom: 6 }}>
             <strong style={{ color: 'var(--text, inherit)' }}>{filteredUnits.length}</strong> {t('penledger.unitCount', 'unități cu restanțe')}
           </div>
           {unitsLoading ? <div className="empty">{t('common.loading', 'Loading…')}</div> : !filteredUnits.length ? (
@@ -230,7 +230,7 @@ export function PenaltyLedgerPanel({ communityId }: { communityId: string }) {
                     }}>
                     <span>
                       {label.primary}
-                      {label.secondary ? <span className="muted" style={{ marginLeft: 6, fontSize: 11 }}>{label.secondary}</span> : null}
+                      {label.secondary ? <span className="muted" style={{ marginLeft: 6, fontSize: 14 }}>{label.secondary}</span> : null}
                     </span>
                     <strong style={{ color: (u.debt || 0) > 0 ? 'var(--danger,#b45309)' : 'var(--muted,#999)' }}>{money(u.debt)}</strong>
                   </button>
@@ -253,12 +253,12 @@ export function PenaltyLedgerPanel({ communityId }: { communityId: string }) {
                 <div className="row" style={{ gap: 10, alignItems: 'center' }}>
                   <h4 style={{ margin: 0 }}>
                     {selectedRow?.unitCodes?.length ? beLabel({ ...selectedRow, units: selectedRow.unitCodes }).primary : (detail?.beName || selectedKey)}
-                    {selectedRow?.unitCodes?.length ? <span className="muted" style={{ fontWeight: 400, fontSize: 13, marginLeft: 6 }}>· {detail?.beName}</span> : null}
+                    {selectedRow?.unitCodes?.length ? <span className="muted" style={{ fontWeight: 400, fontSize: 16, marginLeft: 6 }}>· {detail?.beName}</span> : null}
                   </h4>
-                  <span className="muted" style={{ fontSize: 12 }}>{detail?.periodCode}</span>
+                  <span className="muted" style={{ fontSize: 15 }}>{detail?.periodCode}</span>
                 </div>
                 <div className="row" style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-                  <label className="muted" style={{ fontSize: 12, display: 'flex', gap: 6, alignItems: 'center' }}>
+                  <label className="muted" style={{ fontSize: 15, display: 'flex', gap: 6, alignItems: 'center' }}>
                     {t('penledger.asOf', 'Calculează până la')}
                     <input type="date" className="input" style={{ width: 150 }}
                       value={asOfDate || (periodEndDate ? new Date(periodEndDate).toISOString().slice(0, 10) : '')}
@@ -269,7 +269,7 @@ export function PenaltyLedgerPanel({ communityId }: { communityId: string }) {
                       {t('penledger.asOfReset', 'Resetează')}
                     </button>
                   ) : null}
-                  <label className="muted" style={{ fontSize: 12, display: 'flex', gap: 6, alignItems: 'center' }}
+                  <label className="muted" style={{ fontSize: 15, display: 'flex', gap: 6, alignItems: 'center' }}
                     title={t('penledger.forgiveDateHint', 'Dacă e completată, "Penalizări (totale)" se recalculează până la această dată, ca previzualizare pentru o eventuală iertare a soldului — nu afectează nimic postat efectiv.')}>
                     {t('penledger.forgiveDate', 'Data Iertare Sold')}
                     <input type="date" className="input" style={{ width: 150 }}
@@ -291,8 +291,8 @@ export function PenaltyLedgerPanel({ communityId }: { communityId: string }) {
 
               {detail?.override ? (
                 <div className="card" style={{ background: 'var(--info-bg,#e3f2fd)', borderLeft: '3px solid var(--info,#1565c0)', padding: '8px 10px', marginTop: 8 }}>
-                  <div style={{ fontWeight: 700, fontSize: 13 }}>✎ {t('penreview.title', 'Penalizări — revizuire')}</div>
-                  <div style={{ fontSize: 13, marginTop: 2 }}>
+                  <div style={{ fontWeight: 700, fontSize: 16 }}>✎ {t('penreview.title', 'Penalizări — revizuire')}</div>
+                  <div style={{ fontSize: 16, marginTop: 2 }}>
                     {t('avizier.penCorrCalc', 'Calculat')}: <strong style={{ textDecoration: 'line-through' }}>{money(detail.override.computed)}</strong>
                     {' → '}{t('avizier.penCorrApproved', 'aprobat')}: <strong>{money(detail.override.approved)}</strong>
                   </div>
@@ -303,7 +303,7 @@ export function PenaltyLedgerPanel({ communityId }: { communityId: string }) {
                 <div className="empty" style={{ marginTop: 10 }}>{t('penledger.none', 'Nicio penalizare pentru această unitate.')}</div>
               ) : (
                 <div style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: 10, fontSize: 13, fontVariantNumeric: 'tabular-nums', minWidth: 980 }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: 10, fontSize: 16, fontVariantNumeric: 'tabular-nums', minWidth: 980 }}>
                   <thead>
                     <tr style={{ textAlign: 'right', borderBottom: '2px solid var(--border,#ccc)' }}>
                       <th style={{ textAlign: 'left', padding: '6px 8px' }}>{t('penledger.colMonth', 'Lună restantă')}</th>
@@ -361,7 +361,7 @@ export function PenaltyLedgerPanel({ communityId }: { communityId: string }) {
                 </div>
               )}
               {!isAdmin ? null : (
-                <div className="muted" style={{ fontSize: 11, marginTop: 8 }}>
+                <div className="muted" style={{ fontSize: 14, marginTop: 8 }}>
                   {t('penledger.adjustHint', 'Pentru ajustări manuale, folosește fila „Penalizări” (revizuire).')}
                 </div>
               )}

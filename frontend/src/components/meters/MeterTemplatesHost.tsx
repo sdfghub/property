@@ -159,8 +159,8 @@ export function MeterTemplatesHost({
                 type="button"
                 onClick={() => setActiveCode(code)}
                 style={{
-                  background: activeCode === code ? 'rgba(43,212,213,0.15)' : undefined,
-                  borderColor: activeCode === code ? 'rgba(43,212,213,0.5)' : undefined,
+                  background: activeCode === code ? 'var(--accent-soft)' : undefined,
+                  borderColor: activeCode === code ? 'var(--accent-border)' : undefined,
                 }}
               >
                 {(tpl as any).name || code}{' '}

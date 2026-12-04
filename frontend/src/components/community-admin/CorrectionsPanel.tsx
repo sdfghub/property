@@ -266,7 +266,7 @@ export function CorrectionsPanel({ communityId }: { communityId: string }) {
     <div className="stack" style={{ gap: 16 }}>
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
         <h4 style={{ margin: 0 }}>{t('corr.title', 'Corecții')}</h4>
-        <div className="muted" style={{ fontSize: 13 }}>
+        <div className="muted" style={{ fontSize: 16 }}>
           {period
             ? `${t('corr.targets', 'Corecțiile noi se aplică pe')}: ${period.code} (${period.status})`
             : t('corr.noPeriod', 'Nicio perioadă deschisă pentru corecții noi')}
@@ -282,16 +282,16 @@ export function CorrectionsPanel({ communityId }: { communityId: string }) {
 
       {isAdmin && showForm && (
         <form className="card stack" style={{ gap: 10 }} onSubmit={submit}>
-          {editingId && <div style={{ fontWeight: 600, fontSize: 14 }}>{t('corr.editing', 'Editează corecția')}</div>}
+          {editingId && <div style={{ fontWeight: 600, fontSize: 17 }}>{t('corr.editing', 'Editează corecția')}</div>}
           {forceTodo ? (
-            <div className="muted" style={{ fontSize: 12 }}>{t('corr.noPeriod', 'Nicio perioadă deschisă pentru corecții noi')} — {t('corr.todoNote', 'Nu se aplică pe nicio perioadă până când un admin o atribuie ulterior.')}</div>
+            <div className="muted" style={{ fontSize: 15 }}>{t('corr.noPeriod', 'Nicio perioadă deschisă pentru corecții noi')} — {t('corr.todoNote', 'Nu se aplică pe nicio perioadă până când un admin o atribuie ulterior.')}</div>
           ) : (
-            <label className="row" style={{ gap: 6, alignItems: 'center', fontSize: 13 }}>
+            <label className="row" style={{ gap: 6, alignItems: 'center', fontSize: 16 }}>
               <input type="checkbox" checked={asTodo} onChange={(e) => setAsTodo(e.target.checked)} />
               <span>{t('corr.saveTodo', 'Salvează ca neatribuită (TODO)')}</span>
             </label>
           )}
-          {willBeTodo && !forceTodo && <div className="muted" style={{ fontSize: 12 }}>{t('corr.todoNote', 'Nu se aplică pe nicio perioadă până când un admin o atribuie ulterior.')}</div>}
+          {willBeTodo && !forceTodo && <div className="muted" style={{ fontSize: 15 }}>{t('corr.todoNote', 'Nu se aplică pe nicio perioadă până când un admin o atribuie ulterior.')}</div>}
           <label className="label"><span>{t('corr.type', 'Tip')}</span>
             <select className="input" value={type} onChange={(e) => setType(e.target.value as Kind)}>
               {TYPES.map((k) => <option key={k} value={k}>{typeLabel(k)}</option>)}
@@ -320,7 +320,7 @@ export function CorrectionsPanel({ communityId }: { communityId: string }) {
               {beSelect(f.billingEntityId, (v) => setF((s: any) => ({ ...s, billingEntityId: v })))}
               <input className="input" type="number" step="0.01" style={{ width: 140 }} placeholder={t('corr.amount', 'Sumă')}
                 value={f.amount} onChange={(e) => setF((s: any) => ({ ...s, amount: e.target.value }))} required />
-              <span className="muted" style={{ alignSelf: 'center', fontSize: 12 }}>{t('corr.penalties', 'PENALIZARI')}</span>
+              <span className="muted" style={{ alignSelf: 'center', fontSize: 15 }}>{t('corr.penalties', 'PENALIZARI')}</span>
             </div>
           )}
           {type === 'PAYMENT_REATTRIB' && (
@@ -337,14 +337,14 @@ export function CorrectionsPanel({ communityId }: { communityId: string }) {
             <div className="stack" style={{ gap: 6 }}>
               <div className="row" style={{ gap: 8, alignItems: 'center' }}>
                 {fundSelect(f.fundCode, (v) => setF((s: any) => ({ ...s, fundCode: v })))}
-                <span className="muted" style={{ fontSize: 12 }}>
+                <span className="muted" style={{ fontSize: 15 }}>
                   {t('corr.net', 'Net')}: <b style={{ fontVariantNumeric: 'tabular-nums', color: Math.abs(reshuffleNet) < 0.5 ? 'var(--success)' : 'var(--danger)' }}>{money(reshuffleNet)}</b>
                 </span>
               </div>
               <div className="card" style={{ maxHeight: 240, overflowY: 'auto', padding: 8 }}>
                 {bes.map((b) => (
                   <div key={b.id} className="row" style={{ gap: 8, alignItems: 'center', justifyContent: 'space-between' }}>
-                    <span style={{ fontSize: 13 }}>{beLabel(b)}</span>
+                    <span style={{ fontSize: 16 }}>{beLabel(b)}</span>
                     <input className="input" type="number" step="0.01" style={{ width: 120 }} placeholder="0"
                       value={perBe[b.id] ?? ''} onChange={(e) => setPerBe((s) => ({ ...s, [b.id]: e.target.value }))} />
                   </div>
@@ -372,15 +372,15 @@ export function CorrectionsPanel({ communityId }: { communityId: string }) {
         <div className="empty">{t('corr.none', 'Nicio corecție.')}</div>
       ) : (
         <div className="card" style={{ overflowX: 'auto', padding: 0 }}>
-          <table className="table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+          <table className="table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 16 }}>
             <thead>
               <tr style={{ textAlign: 'left', background: 'var(--bg)' }}>
                 <th style={{ padding: '10px 12px' }}>
                   <div className="row" style={{ gap: 6, alignItems: 'center', userSelect: 'none' }}>
                     <span onClick={() => toggleSort('type')} style={{ cursor: 'pointer' }}>{t('corr.type', 'Tip')}</span>
-                    <span onClick={() => toggleSort('type')} className="muted" style={{ fontSize: 11, cursor: 'pointer' }}>{sortArrow('type')}</span>
+                    <span onClick={() => toggleSort('type')} className="muted" style={{ fontSize: 14, cursor: 'pointer' }}>{sortArrow('type')}</span>
                     <button type="button" onClick={() => setShowGlossary(true)}
-                      className="muted" style={{ background: 'none', border: '1px solid var(--border)', borderRadius: '50%', width: 16, height: 16, fontSize: 10, lineHeight: 1, cursor: 'pointer', padding: 0 }}
+                      className="muted" style={{ background: 'none', border: '1px solid var(--border)', borderRadius: '50%', width: 16, height: 16, fontSize: 13, lineHeight: 1, cursor: 'pointer', padding: 0 }}
                       title={t('corr.glossary', 'Tipuri de corecții')}>?</button>
                   </div>
                 </th>
@@ -388,7 +388,7 @@ export function CorrectionsPanel({ communityId }: { communityId: string }) {
                 <th style={{ padding: '10px 12px', position: 'relative' }}>
                   <div className="row" style={{ gap: 6, alignItems: 'center', userSelect: 'none' }}>
                     <span onClick={() => toggleSort('period')} style={{ cursor: 'pointer' }}>{t('corr.period', 'Perioadă')}</span>
-                    <span onClick={() => toggleSort('period')} className="muted" style={{ fontSize: 11, cursor: 'pointer' }}>{sortArrow('period')}</span>
+                    <span onClick={() => toggleSort('period')} className="muted" style={{ fontSize: 14, cursor: 'pointer' }}>{sortArrow('period')}</span>
                     {periodOptions.length > 1 && (
                       <button type="button" onClick={() => setOpenFilter((o) => (o === 'period' ? null : 'period'))}
                         style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 2, lineHeight: 0 }}
@@ -401,19 +401,19 @@ export function CorrectionsPanel({ communityId }: { communityId: string }) {
                     <select className="input" autoFocus value={filterPeriod}
                       onChange={(e) => { setFilterPeriod(e.target.value); setOpenFilter(null) }}
                       onBlur={() => setOpenFilter(null)}
-                      style={{ position: 'absolute', top: '100%', left: 12, marginTop: 4, fontSize: 12, padding: '5px 7px', zIndex: 5, width: 170, fontWeight: 400 }}>
+                      style={{ position: 'absolute', top: '100%', left: 12, marginTop: 4, fontSize: 15, padding: '5px 7px', zIndex: 5, width: 170, fontWeight: 400 }}>
                       <option value="">{t('corr.allPeriods', 'Toate')}</option>
                       {periodOptions.map((code) => <option key={code} value={code}>{periodFilterLabel(code)}</option>)}
                     </select>
                   )}
                 </th>
                 <th style={{ padding: '10px 12px', textAlign: 'right', cursor: 'pointer', userSelect: 'none' }} onClick={() => toggleSort('amount')}>
-                  {t('corr.amount', 'Sumă')} <span className="muted" style={{ fontSize: 11 }}>{sortArrow('amount')}</span>
+                  {t('corr.amount', 'Sumă')} <span className="muted" style={{ fontSize: 14 }}>{sortArrow('amount')}</span>
                 </th>
                 <th style={{ padding: '10px 12px', position: 'relative' }}>
                   <div className="row" style={{ gap: 6, alignItems: 'center', userSelect: 'none' }}>
                     <span onClick={() => toggleSort('status')} style={{ cursor: 'pointer' }}>{t('corr.status', 'Stare')}</span>
-                    <span onClick={() => toggleSort('status')} className="muted" style={{ fontSize: 11, cursor: 'pointer' }}>{sortArrow('status')}</span>
+                    <span onClick={() => toggleSort('status')} className="muted" style={{ fontSize: 14, cursor: 'pointer' }}>{sortArrow('status')}</span>
                     {statusOptions.length > 1 && (
                       <button type="button" onClick={() => setOpenFilter((o) => (o === 'status' ? null : 'status'))}
                         style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 2, lineHeight: 0 }}
@@ -426,7 +426,7 @@ export function CorrectionsPanel({ communityId }: { communityId: string }) {
                     <select className="input" autoFocus value={filterStatus}
                       onChange={(e) => { setFilterStatus(e.target.value); setOpenFilter(null) }}
                       onBlur={() => setOpenFilter(null)}
-                      style={{ position: 'absolute', top: '100%', left: 12, marginTop: 4, fontSize: 12, padding: '5px 7px', zIndex: 5, width: 150, fontWeight: 400 }}>
+                      style={{ position: 'absolute', top: '100%', left: 12, marginTop: 4, fontSize: 15, padding: '5px 7px', zIndex: 5, width: 150, fontWeight: 400 }}>
                       <option value="">{t('corr.allStatuses', 'Toate')}</option>
                       {statusOptions.map((key) => <option key={key} value={key}>{localized(statusMeta(key))}</option>)}
                     </select>
@@ -466,14 +466,14 @@ export function CorrectionsPanel({ communityId }: { communityId: string }) {
               <span>{typeLabel(displayTypeKey(impact.row))}</span>
               <button className="btn ghost small" type="button" onClick={() => setImpact(null)}>{t('common.close', 'Închide')}</button>
             </div>
-            <div style={{ fontSize: 13, flex: '0 0 auto' }}>{localizedHint(typeMeta(displayTypeKey(impact.row)))}</div>
-            <div className="muted" style={{ fontSize: 13, flex: '0 0 auto' }}>{summarize(impact.row)}</div>
-            <div className="muted" style={{ fontSize: 12, flex: '0 0 auto' }}>
+            <div style={{ fontSize: 16, flex: '0 0 auto' }}>{localizedHint(typeMeta(displayTypeKey(impact.row)))}</div>
+            <div className="muted" style={{ fontSize: 16, flex: '0 0 auto' }}>{summarize(impact.row)}</div>
+            <div className="muted" style={{ fontSize: 15, flex: '0 0 auto' }}>
               {impact.row.periodCode || t('corr.unattached', 'Neatribuit')} · {impact.row.reason}
             </div>
 
             {impact.row.note && (
-              <div className="card" style={{ background: 'var(--bg)', boxShadow: 'none', fontSize: 13, whiteSpace: 'pre-wrap', lineHeight: 1.5, maxHeight: 110, overflowY: 'auto', flex: '0 0 auto' }}>
+              <div className="card" style={{ background: 'var(--bg)', boxShadow: 'none', fontSize: 16, whiteSpace: 'pre-wrap', lineHeight: 1.5, maxHeight: 110, overflowY: 'auto', flex: '0 0 auto' }}>
                 {localizedNote(impact.row.note)}
               </div>
             )}
@@ -489,11 +489,11 @@ export function CorrectionsPanel({ communityId }: { communityId: string }) {
                 // declared per-unit split is already known. Show it as a preview so "where did the 27 units
                 // go?" has an answer even before this correction is ever applied.
                 <>
-                  <div className="muted" style={{ fontSize: 12, marginBottom: 6 }}>
+                  <div className="muted" style={{ fontSize: 15, marginBottom: 6 }}>
                     {t('corr.previewOnly', 'Previzualizare — corecția nu a fost încă aplicată pe nicio perioadă.')}
                   </div>
                   <div style={{ overflowX: 'auto' }}>
-                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 16 }}>
                       <thead><tr style={{ textAlign: 'left', background: 'var(--bg)', position: 'sticky', top: 0 }}>
                         <th style={{ padding: '8px 10px' }}>{t('corr.entity', 'Unitate')}</th>
                         <th style={{ padding: '8px 10px', textAlign: 'right' }}>{t('corr.amount', 'Sumă')}</th>
@@ -514,14 +514,14 @@ export function CorrectionsPanel({ communityId }: { communityId: string }) {
               )
             ) : (
               <>
-                <div style={{ fontSize: 12 }}>
+                <div style={{ fontSize: 15 }}>
                   <span className={`badge ${impact.data.linked ? 'tertiary' : 'secondary'}`}>
                     {impact.data.linked ? t('corr.linked', 'Legături directe') : t('corr.matched', 'Potrivite după perioadă/motiv')}
                   </span>
                   <span style={{ marginLeft: 8 }}>{impact.data.legs.length} {t('corr.legs', 'linii')} · {t('corr.total', 'Total')}: <strong>{money(impact.data.total)}</strong></span>
                 </div>
                 <div style={{ overflowX: 'auto' }}>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 16 }}>
                     <thead><tr style={{ textAlign: 'left', background: 'var(--bg)', position: 'sticky', top: 0 }}>
                       <th style={{ padding: '8px 10px' }}>{t('corr.period', 'Perioadă')}</th>
                       <th style={{ padding: '8px 10px' }}>{t('corr.entity', 'Unitate')}</th>
@@ -559,8 +559,8 @@ export function CorrectionsPanel({ communityId }: { communityId: string }) {
             <div className="stack" style={{ gap: 12 }}>
               {(meta?.correctionTypes ?? []).map((m: any) => (
                 <div key={m.key}>
-                  <div style={{ fontWeight: 600, fontSize: 13 }}>{localized(m)}</div>
-                  <div className="muted" style={{ fontSize: 13, marginTop: 2 }}>{localizedHint(m)}</div>
+                  <div style={{ fontWeight: 600, fontSize: 16 }}>{localized(m)}</div>
+                  <div className="muted" style={{ fontSize: 16, marginTop: 2 }}>{localizedHint(m)}</div>
                 </div>
               ))}
             </div>

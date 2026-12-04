@@ -293,7 +293,7 @@ function MemberAllocations({
   t: ReturnType<typeof useI18n>['t']
 }) {
   return (
-    <div className="card" style={{ borderColor: 'rgba(43,212,213,0.5)' }}>
+    <div className="card" style={{ borderColor: 'var(--accent-border)' }}>
       <div className="row" style={{ justifyContent: 'space-between' }}>
         <strong>
           {t('billing.memberAllocTitle', { unit: data.unit.code, period: data.period.code })}

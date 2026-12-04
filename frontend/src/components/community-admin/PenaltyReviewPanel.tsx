@@ -54,8 +54,8 @@ export function PenaltyReviewPanel({ communityId }: { communityId: string }) {
       </div>
       {loading ? <div className="empty" style={{ marginTop: 10 }}>{t('common.loading', 'Loading…')}</div> : (
       <>
-      {isAdmin && !canOverride ? <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>{t('penreview.prepareFirst', 'Ajustările manuale sunt disponibile după „Prepare”.')}</div> : null}
-      {isAdmin && !canOverride ? <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>{t('penreview.prepareFirst', 'Ajustările manuale sunt disponibile după „Prepare”.')}</div> : null}
+      {isAdmin && !canOverride ? <div className="muted" style={{ fontSize: 15, marginTop: 6 }}>{t('penreview.prepareFirst', 'Ajustările manuale sunt disponibile după „Prepare”.')}</div> : null}
+      {isAdmin && !canOverride ? <div className="muted" style={{ fontSize: 15, marginTop: 6 }}>{t('penreview.prepareFirst', 'Ajustările manuale sunt disponibile după „Prepare”.')}</div> : null}
       {!rows.length ? (
         <div className="empty" style={{ marginTop: 10 }}>{t('penreview.none', 'Nicio penalizare în această perioadă.')}</div>
       ) : (

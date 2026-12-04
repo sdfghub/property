@@ -379,7 +379,13 @@ export class BudgetService {
       items.push({ key: `L:${l.id}`, kind: 'LINE', id: l.id, code: l.code, name: l.name, purpose: purposeOf(l.dimension), maintenanceKind: l.maintenanceKind, costType: l.costType,
         fundCode: l.fundCode, split: l.serviceSplit, groupCode: `AREA:${l.area ?? '—'}`, groupName: l.area ?? '—', live: l.live, byYear, byMonth })
     }
-    for (const pg of portfolio.programs) for (const p of pg.projects) {
+    for (const pg of portfolio.programs) for (const p0 of pg.projects) {
+      let p = p0
+      const carved = this.carveProjectLines(fy, p, lines, outLines, monthsOf, fillMonths)
+      if (carved) {
+        for (const c of carved.items) items.push({ ...c, purpose: 'TRANSFORM', maintenanceKind: null, costType: 'PROJECT', groupCode: pg.code, groupName: pg.name, live: false })
+        p = carved.rest
+      }
       const remaining = Math.max(p.forecast - p.paid, 0)
       const laterTotal = Object.entries(p.yearPlan as Record<string, number>).filter(([y]) => Number(y) > fy).reduce((s, [, v]) => s + v, 0)
         + (p.yearPlan[String(fy)] ?? 0)
@@ -398,6 +404,59 @@ export class BudgetService {
         fundCode: p.fundCode, split: p.serviceSplit.map((s: any) => ({ code: s.code, weight: s.weight })), groupCode: pg.code, groupName: pg.name, live: false, byYear, byMonth })
     }
     return items
+  }
+
+  /**
+   * A strategic line that serves one service only (its `serviceSplit` is that service at 100%, e.g.
+   * Schmidt → Interfon inside "Reabilitare - Instalatii") becomes its own annual item: its payments by
+   * month, and its share of the project's budget by its estimate. The rest of the project keeps
+   * the project's split minus the carved services (renormalised). Siguranță (STRUCTURA) lines are not
+   * carved: gen-budget.py already folds them into the project split. Returns null when nothing is carved.
+   */
+  private carveProjectLines(fy: number, p: any, lines: any[], outLines: any[], monthsOf: (y: string) => string[],
+    fillMonths: (y: string, v: any, actualM: Record<string, number>, fundOfM: (m: string) => Record<string, number>, budgetM?: number[], forecastM?: number[]) => any) {
+    const own = outLines.filter((l: any) => l.projectCode === p.code && l.dimension === 'STRATEGIC')
+    const carve = own.filter((l: any) => l.serviceSplit?.length === 1 && l.serviceSplit[0].weight === 1 && l.serviceSplit[0].code !== 'STRUCTURA'
+      && !(p.serviceSplit?.length === 1 && p.serviceSplit[0].code === l.serviceSplit[0].code))
+    if (!carve.length) return null
+    const linesEstimate = own.reduce((s: number, l: any) => s + l.metrics.estimate, 0)
+    const rest = { ...p, yearPlan: { ...p.yearPlan }, paidByYear: { ...p.paidByYear }, paidByMonth: { ...p.paidByMonth },
+      paidByYearFund: JSON.parse(JSON.stringify(p.paidByYearFund)), paidByMonthFund: JSON.parse(JSON.stringify(p.paidByMonthFund)), year: { ...p.year } }
+    const sub = (obj: Record<string, number>, k: string, v: number) => { obj[k] = r2((obj[k] ?? 0) - v) }
+    const items: any[] = []
+    for (const l of carve) {
+      const raw = lines.find((x: any) => x.id === l.id)
+      const share = linesEstimate > 0 ? l.metrics.estimate / linesEstimate : 0
+      const paidY: Record<string, number> = {}, paidM: Record<string, number> = {}, paidMF: Record<string, Record<string, number>> = {}
+      for (const e of raw?.entries ?? []) if (e.kind === 'PAYMENT' && e.date) {
+        const amt = num(e.amount), d = new Date(e.date), y = String(d.getUTCFullYear()), m = d.toISOString().slice(0, 7), f = e.fundCode ?? '_'
+        paidY[y] = r2((paidY[y] ?? 0) + amt); paidM[m] = r2((paidM[m] ?? 0) + amt)
+        const mf = (paidMF[m] ??= {}); mf[f] = r2((mf[f] ?? 0) + amt)
+        sub(rest.paidByYear, y, amt); sub(rest.paidByMonth, m, amt)
+        sub((rest.paidByYearFund[y] ??= {}), f, amt); sub((rest.paidByMonthFund[m] ??= {}), f, amt)
+      }
+      const lRemaining = Math.max(l.metrics.forecast - l.metrics.actual, 0)
+      const byYear: Record<string, any> = {}, byMonth: Record<string, any> = {}
+      for (const y of new Set([...Object.keys(p.yearPlan), ...Object.keys(paidY), String(fy)])) {
+        const n = Number(y), b = r2((p.yearPlan[y] ?? 0) * share), a = paidY[y] ?? 0
+        const f = n < fy ? a : n === fy ? r2(a + lRemaining * (p.year?.remainingShare ?? 1)) : b
+        const fundY: Record<string, number> = {}
+        for (const [m, mf] of Object.entries(paidMF)) if (m.startsWith(y)) for (const [k, v] of Object.entries(mf)) fundY[k] = r2((fundY[k] ?? 0) + v)
+        byYear[y] = { budget: b, actual: a, forecast: f, actualByFund: fundY }
+        Object.assign(byMonth, fillMonths(y, byYear[y], Object.fromEntries(monthsOf(y).map((m) => [m, paidM[m] ?? 0])), (m) => paidMF[m] ?? {}))
+        sub(rest.yearPlan, y, b)
+        if (n === fy) { rest.year.forecast = r2(rest.year.forecast - f); rest.year.actual = r2(rest.year.actual - a) }
+      }
+      rest.forecast = r2(rest.forecast - l.metrics.forecast); rest.paid = r2(rest.paid - l.metrics.actual)
+      items.push({ key: `P:${p.code}:${l.code}`, kind: 'PROJECT', id: p.code, code: p.code, name: `${p.name} – ${l.name}`, fundCode: l.fundCode ?? p.fundCode,
+        split: l.serviceSplit.map((s: any) => ({ code: s.code, weight: s.weight })), byYear, byMonth })
+    }
+    // The rest of the project: its split without the carved services, renormalised.
+    const carvedCodes = new Set(carve.map((l: any) => l.serviceSplit[0].code))
+    const kept = (p.serviceSplit ?? []).filter((x: any) => !carvedCodes.has(x.code))
+    const tot = kept.reduce((s: number, x: any) => s + x.weight, 0)
+    rest.serviceSplit = tot > 0 ? kept.map((x: any) => ({ ...x, weight: Math.round((x.weight / tot) * 1e6) / 1e6 })) : p.serviceSplit
+    return { items, rest }
   }
 
   /** RON budget of every fund per year — the base of a "fund = X EUR" rate. */

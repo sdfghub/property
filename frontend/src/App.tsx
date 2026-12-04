@@ -11,6 +11,7 @@ import { BillingEntityResponsibleDashboard } from './components/BillingEntityRes
 import { MyMeterReadings } from './components/meters/MyMeterReadings'
 import { PushPrompt } from './components/PushPrompt'
 import { API_BASE } from './api/client'
+import '@fontsource-variable/inter'
 import './styles/index.css'
 
 type ScopePayload = {
@@ -41,17 +42,13 @@ function LangSwitch() {
   const { lang, setLang } = useI18n()
   // Very simple language toggle; persists via i18n context.
   return (
-    <div className="pill-tight">
+    <div className="seg" role="group" aria-label="Language">
       {(['en', 'ro'] as const).map((l) => (
         <button
           key={l}
-          className="btn secondary"
-          style={{
-            padding: '8px 10px',
-            background: lang === l ? 'var(--accent-soft)' : undefined,
-            borderColor: lang === l ? 'var(--accent-border)' : undefined,
-          }}
+          className={`seg-btn${lang === l ? ' active' : ''}`}
           type="button"
+          aria-pressed={lang === l}
           onClick={() => setLang(l)}
         >
           {l.toUpperCase()}
@@ -107,7 +104,7 @@ function ProfileMenu({
         >
           <div className="stack" style={{ gap: 10 }}>
             <div>
-              <div className="muted" style={{ fontSize: 12 }}>
+              <div className="muted" style={{ fontSize: 15 }}>
                 {t('auth.emailLabel')}
               </div>
               <div className="badge" style={{ marginTop: 6 }}>
@@ -298,60 +295,49 @@ function AppShell() {
 
   return (
     <div className="app-shell" data-role={roleKey}>
-      <div className="hero">
-        <div>
-          <h1>{t('app.console')}</h1>
-        </div>
-        {user ? (
-          <div className="pill-tight">
-            <div className="stack" style={{ gap: 4 }}>
-              <RolePicker
-                roles={roles}
-                activeRole={activeRole}
-                onChange={setActiveRole}
-                communityNames={communityNames}
-                beNames={beNames}
-                accessibleCommunities={accessibleCommunities}
-              />
-            </div>
-          </div>
-        ) : (
-          <div className="badge">{status === 'loading' ? t('status.connecting') : t('status.signedOut')}</div>
-        )}
-        <div className="stack" style={{ gap: 6, alignItems: 'flex-end' }}>
-          <div className="row" style={{ justifyContent: 'flex-end', gap: 8, flexWrap: 'wrap' }}>
-            <LangSwitch />
-            {user ? (
-              <ProfileMenu
-                email={user.email}
-                canOpenNotifications={activeRole?.role === 'COMMUNITY_ADMIN'}
-                onOpenNotifications={handleOpenNotifications}
-                onLogout={handleLogout}
-              />
-            ) : null}
-          </div>
-          {(uiVersion || apiVersion) && (
-            <div className="muted" style={{ fontSize: 12, textAlign: 'right' }}>
-              {uiVersion ? (
-                <div>
-                  {t('app.versionUi')}: {uiVersion}
-                </div>
-              ) : null}
-              {apiVersion ? (
-                <div>
-                  {t('app.versionApi')}: {apiVersion}
-                </div>
-              ) : null}
-            </div>
+      <header className="hero">
+        <a
+          className="brand"
+          href={typeof window !== 'undefined' ? window.location.pathname : '/'}
+          aria-label="VICUSIA"
+          title={[uiVersion && `${t('app.versionUi')}: ${uiVersion}`, apiVersion && `${t('app.versionApi')}: ${apiVersion}`].filter(Boolean).join(' · ') || undefined}
+        >
+          <img className="brand-symbol" src="/brand/vicusia-symbol.png" alt="" />
+          <img className="brand-wordmark" src="/brand/vicusia-wordmark.png" alt="VICUSIA" />
+        </a>
+        <div className="hero-context">
+          {user ? (
+            <RolePicker
+              roles={roles}
+              activeRole={activeRole}
+              onChange={setActiveRole}
+              communityNames={communityNames}
+              beNames={beNames}
+              accessibleCommunities={accessibleCommunities}
+            />
+          ) : (
+            <span className="muted" style={{ fontSize: 16 }}>{status === 'loading' ? t('status.connecting') : t('status.signedOut')}</span>
           )}
         </div>
-      </div>
+        <div className="hero-actions">
+          <LangSwitch />
+          {user ? (
+            <ProfileMenu
+              email={user.email}
+              canOpenNotifications={activeRole?.role === 'COMMUNITY_ADMIN'}
+              onOpenNotifications={handleOpenNotifications}
+              onLogout={handleLogout}
+            />
+          ) : null}
+        </div>
+      </header>
 
+      <main className="app-main">
       {devCommunity && activeRole?.role === 'BILLING_ENTITY_USER' ? (
-        <>
+        <div className="page-solo">
           <MyMeterReadings communityId={devCommunity} />
           <BillingEntityResponsibleDashboard />
-        </>
+        </div>
       ) : devCommunity ? (
         <CommunityAdminDashboard
           forceCommunityId={devCommunity}
@@ -363,7 +349,7 @@ function AppShell() {
         />
       ) : user ? (
         activeRole?.role === 'SYSTEM_ADMIN' ? (
-          <SystemAdminPanel />
+          <div className="page-solo"><SystemAdminPanel /></div>
         ) : activeRole?.role === 'COMMUNITY_ADMIN' ||
           activeRole?.role === 'CENSOR' ||
           activeRole?.role === 'EXECUTIVE_COMITEE_MEMBER' ? (
@@ -375,15 +361,16 @@ function AppShell() {
             viewerRole={activeRole?.role}
           />
         ) : activeRole?.role === 'BILLING_ENTITY_USER' ? (
-          <BillingEntityResponsibleDashboard />
+          <div className="page-solo"><BillingEntityResponsibleDashboard /></div>
         ) : (
-          <CommunityExplorer />
+          <div className="page-solo"><CommunityExplorer /></div>
         )
       ) : (
-        <div style={{ marginTop: 18 }}>
+        <div className="page-solo" style={{ alignItems: 'center', justifyContent: 'center', flex: 1 }}>
           <AuthCard />
         </div>
       )}
+      </main>
     </div>
   )
 }
@@ -467,16 +454,19 @@ function RolePicker({
 
   const displayLabel = activeLabel || options[0]?.label || ''
   return (
-    <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
-      <div className="scope-picker" ref={containerRef}>
-        <div className="scope-row" style={{ gap: 8, flexWrap: 'wrap' }}>
-          <div className="badge scope-badge" title={displayLabel}>
-            {displayLabel}
-          </div>
-          <button className="btn secondary scope-option" type="button" onClick={() => setOpen((prev) => !prev)}>
-            {t('app.change') || 'Change'}
-          </button>
-        </div>
+    <div className="row" style={{ gap: 6, minWidth: 0 }}>
+      <div className="scope-picker" ref={containerRef} style={{ minWidth: 0 }}>
+        <button
+          className="scope-trigger"
+          type="button"
+          title={`${displayLabel} · ${t('app.change') || 'Change'}`}
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          onClick={() => setOpen((prev) => !prev)}
+        >
+          <span className="scope-trigger-label">{displayLabel}</span>
+          <span aria-hidden="true" className="scope-trigger-chevron">⌄</span>
+        </button>
         {open && options.length ? (
           <div className="scope-drawer-overlay" role="dialog" aria-label={t('app.scope')}>
             <div className="scope-drawer-panel">
@@ -635,7 +625,7 @@ function AuthCard() {
     color: 'var(--accent, #2563eb)',
     cursor: 'pointer',
     textDecoration: 'underline',
-    fontSize: 13,
+    fontSize: 16,
     textAlign: 'left',
   }
 

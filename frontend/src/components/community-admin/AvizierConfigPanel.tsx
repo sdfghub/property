@@ -24,7 +24,7 @@ function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: 
         <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
         <span className="track" />
       </span>
-      <span style={{ fontSize: 13 }}>{label}</span>
+      <span style={{ fontSize: 16 }}>{label}</span>
     </label>
   )
 }
@@ -148,7 +148,7 @@ export function AvizierConfigPanel({ communityId }: { communityId: string }) {
   return (
     <div id="avizier-config" className="card" style={{ marginTop: 12 }}>
       <h4 style={{ marginTop: 0 }}>{t('avizierCfg.title', 'Configurare avizier')}</h4>
-      <div className="muted" style={{ fontSize: 12, marginBottom: 14 }}>
+      <div className="muted" style={{ fontSize: 15, marginBottom: 14 }}>
         {t('avizierCfg.hint', 'Coloanele informative, vederea implicită, etichetele și gruparea fondurilor pe avizier.')}
       </div>
       {error && <div className="badge negative" style={{ marginBottom: 10 }}>{error}</div>}
@@ -166,7 +166,7 @@ export function AvizierConfigPanel({ communityId }: { communityId: string }) {
         <div className="stack" style={{ gap: 10 }}>
           <div>
             <label className="label">{t('avizierCfg.grouping', 'Grupare și ordine fonduri')}</label>
-            <div className="muted" style={{ fontSize: 11.5, marginTop: 2 }}>
+            <div className="muted" style={{ fontSize: 14, marginTop: 2 }}>
               {t('avizierCfg.groupingHint', 'Trage un grup de sus în jos ca să-l reordonezi. Trage un fond într-un alt grup ca să-l muți acolo, sau în interiorul grupului ca să-l reordonezi.')}
             </div>
           </div>
@@ -189,12 +189,12 @@ export function AvizierConfigPanel({ communityId }: { communityId: string }) {
                     <span className="cfg-group-handle" title={t('avizierCfg.dragToReorder', 'Trage pentru a reordona')}>⠿</span>
                     <input
                       className="input"
-                      style={{ maxWidth: 260, fontWeight: 600, fontSize: 13.5 }}
+                      style={{ maxWidth: 260, fontWeight: 600, fontSize: 16 }}
                       placeholder={g.label}
                       value={cfg.fundGroupLabels[gKey] ?? ''}
                       onChange={(e) => setLabel(gKey, e.target.value)}
                     />
-                    {g.hint && <span className="muted" style={{ fontSize: 11.5 }}>{g.hint}</span>}
+                    {g.hint && <span className="muted" style={{ fontSize: 14 }}>{g.hint}</span>}
                   </div>
                   <div
                     className={`fund-drop-zone row${fundDropZone === gKey && dragFund ? ' drag-over' : ''}`}
@@ -217,7 +217,7 @@ export function AvizierConfigPanel({ communityId }: { communityId: string }) {
                         </span>
                       )
                     }) : (
-                      <span className="muted" style={{ fontSize: 11.5, padding: '4px 2px' }}>{t('avizierCfg.emptyGroup', 'Fără fonduri — trage unul aici')}</span>
+                      <span className="muted" style={{ fontSize: 14, padding: '4px 2px' }}>{t('avizierCfg.emptyGroup', 'Fără fonduri — trage unul aici')}</span>
                     )}
                   </div>
                 </div>

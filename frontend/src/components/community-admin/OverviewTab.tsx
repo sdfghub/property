@@ -698,7 +698,7 @@ export function OverviewTab({
             )}
             {!expensesLoading && (periodExpenses || []).length > 0 && (
               <div className="stack" style={{ gap: 4 }}>
-                <div className="muted" style={{ fontSize: 12 }}>{t('exp.customList', 'Custom expenses entered')}</div>
+                <div className="muted" style={{ fontSize: 15 }}>{t('exp.customList', 'Custom expenses entered')}</div>
                 <ul className="muted" style={{ margin: 0, paddingLeft: 16 }}>
                   {(periodExpenses || []).map((e) => (
                     <li key={e.id}>
@@ -779,7 +779,7 @@ export function OverviewTab({
               <strong>{t('card.period.lastClosed') || 'Last closed period'}:</strong> {lastClosed.code}
             </div>
             {lastClosed.closedAt && (
-              <div className="muted" style={{ fontSize: 12 }}>
+              <div className="muted" style={{ fontSize: 15 }}>
                 {t('card.period.closedAt') || 'Closed at'}: {lastClosed.closedAt}
               </div>
             )}
@@ -862,7 +862,7 @@ export function OverviewTab({
             {upcomingEvents.map((event) => (
               <div key={event.id} className="stack" style={{ gap: 2 }}>
                 <strong>{event.title}</strong>
-                <div className="muted" style={{ fontSize: 12 }}>
+                <div className="muted" style={{ fontSize: 15 }}>
                   {new Date(event.startAt).toLocaleString()}
                 </div>
               </div>
@@ -883,7 +883,7 @@ export function OverviewTab({
             {ongoingPolls.map((poll) => (
               <div key={poll.id} className="stack" style={{ gap: 2 }}>
                 <strong>{poll.title}</strong>
-                <div className="muted" style={{ fontSize: 12 }}>
+                <div className="muted" style={{ fontSize: 15 }}>
                   {t('card.polls.ends', { date: new Date(poll.endAt).toLocaleString() })}
                 </div>
               </div>

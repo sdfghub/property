@@ -66,7 +66,7 @@ export function BeFinancialsPanel({ beId, periodCode }: { beId: string; periodCo
           <div style={{ fontWeight: 600 }}>
             {t('billing.beLabel') || 'Member'} · {beInfo?.code || beId} {beInfo?.name ? `(${beInfo.name})` : ''}
           </div>
-          <div className="muted" style={{ fontSize: 12 }}>{periodInfo?.code || periodCode}</div>
+          <div className="muted" style={{ fontSize: 15 }}>{periodInfo?.code || periodCode}</div>
         </div>*/}
         {loading && <div className="spinner" aria-label="loading" />}
       </div>
@@ -98,7 +98,7 @@ export function BeFinancialsPanel({ beId, periodCode }: { beId: string; periodCo
             {!aggMembers || aggMembers.length === 0 ? (
               <div className="empty">{t('be.noData') || 'No data'}</div>
             ) : (
-              <table className="table" style={{ fontSize: 12 }}>
+              <table className="table" style={{ fontSize: 15 }}>
                 <tbody>
                   {aggMembers.map((r: any) => {
                     const label = r.unitName || r.unitCode
@@ -157,13 +157,13 @@ export function BeFinancialsPanel({ beId, periodCode }: { beId: string; periodCo
                                   {detailLines && detailTitle && detailKey === `UNIT:${r.unitId}:${drillRows[0].splitGroupId}` ? (
                                     <BeAllocationDetailTable title={detailTitle} lines={detailLines} />
                                   ) : (
-                                    <div className="muted" style={{ fontSize: 11 }}>
+                                    <div className="muted" style={{ fontSize: 14 }}>
                                       {t('common.loading') || 'Loading...'}
                                     </div>
                                   )}
                                 </>
                               ) : (
-                                <table className="table muted" style={{ margin: 0, fontSize: 12 }}>
+                                <table className="table muted" style={{ margin: 0, fontSize: 15 }}>
                                   <tbody>
                                     {drillRows.map((dr: any, idx: number) => (
                                       <React.Fragment key={dr.splitGroupId || idx}>
@@ -215,7 +215,7 @@ export function BeFinancialsPanel({ beId, periodCode }: { beId: string; periodCo
             {!aggSplits || aggSplits.length === 0 ? (
               <div className="empty">{t('be.noData') || 'No data'}</div>
             ) : (
-              <table className="table" style={{ fontSize: 12 }}>
+              <table className="table" style={{ fontSize: 15 }}>
                 <tbody>
                   {aggSplits.map((r: any) => {
                     const label = r.splitGroupName || r.splitGroupCode
@@ -276,13 +276,13 @@ export function BeFinancialsPanel({ beId, periodCode }: { beId: string; periodCo
                                   {detailLines && detailTitle && detailKey === `SPLIT:${r.splitGroupId}:${drillRows[0].unitId}` ? (
                                     <BeAllocationDetailTable title={detailTitle} lines={detailLines} />
                                   ) : (
-                                    <div className="muted" style={{ fontSize: 11 }}>
+                                    <div className="muted" style={{ fontSize: 14 }}>
                                       {t('common.loading') || 'Loading...'}
                                     </div>
                                   )}
                                 </>
                               ) : (
-                                <table className="table muted" style={{ margin: 0, fontSize: 12 }}>
+                                <table className="table muted" style={{ margin: 0, fontSize: 15 }}>
                                   <tbody>
                                     {drillRows.map((dr: any, idx: number) => (
                                       <React.Fragment key={dr.unitId || idx}>

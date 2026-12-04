@@ -302,15 +302,15 @@ export function ForecastPanel({ communityId }: { communityId: string }) {
               })}
             </select>
           )}
-          {pickerLoading ? <span className="muted" style={{ fontSize: 12 }}>{t('common.loading', 'Loading…')}</span> : null}
+          {pickerLoading ? <span className="muted" style={{ fontSize: 15 }}>{t('common.loading', 'Loading…')}</span> : null}
           {pickerError ? (
-            <span className="row" style={{ gap: 6, alignItems: 'center', fontSize: 12, color: 'var(--danger, #d32f2f)' }}>
+            <span className="row" style={{ gap: 6, alignItems: 'center', fontSize: 15, color: 'var(--danger, #d32f2f)' }}>
               {t('forecast.pickerError', 'Lista de unități nu s-a putut încărca.')}
               <button type="button" className="btn ghost small" onClick={() => setPickerAttempt((n) => n + 1)}>{t('forecast.pickerRetry', 'Reîncearcă')}</button>
             </span>
           ) : null}
           <label className="row" style={{ gap: 6, alignItems: 'center' }}>
-            <span className="muted" style={{ fontSize: 14 }}>{t('forecast.months', 'Luni')}</span>
+            <span className="muted" style={{ fontSize: 17 }}>{t('forecast.months', 'Luni')}</span>
             <input
               type="number" className="input" min={1} max={24} value={months} style={{ width: 64 }}
               onChange={(e) => setMonths(Math.max(1, Math.min(24, Math.round(Number(e.target.value) || 3))))}
@@ -334,9 +334,9 @@ export function ForecastPanel({ communityId }: { communityId: string }) {
         <div className="empty">{t('forecast.noData', 'Nu există încă nicio perioadă pentru această asociație.')}</div>
       ) : (
         <>
-          <div className="muted" style={{ fontSize: 14 }}>{targetPrimaryLabel}</div>
+          <div className="muted" style={{ fontSize: 17 }}>{targetPrimaryLabel}</div>
           <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 15, fontVariantNumeric: 'tabular-nums' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 17, fontVariantNumeric: 'tabular-nums' }}>
               <thead>
                 <tr style={{ borderBottom: '1px solid var(--border,#ddd)' }}>
                   <th style={{ textAlign: 'left', padding: '9px 11px' }}>{t('forecast.colPeriod', 'Perioada')}</th>
@@ -411,8 +411,8 @@ export function ForecastPanel({ communityId }: { communityId: string }) {
 
           {data.fundsInfo?.length ? (
             <details className="card soft" style={{ padding: '8px 10px' }}>
-              <summary style={{ fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>{t('forecast.fundsInfoTitle', 'Fonduri configurate')}</summary>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, marginTop: 8, lineHeight: 1.3 }}>
+              <summary style={{ fontSize: 17, fontWeight: 600, cursor: 'pointer' }}>{t('forecast.fundsInfoTitle', 'Fonduri configurate')}</summary>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 16, marginTop: 8, lineHeight: 1.3 }}>
                 <thead>
                   <tr>
                     <th style={{ textAlign: 'left', padding: '5px 8px' }}>{t('forecast.fundsInfoFund', 'Fond')}</th>
@@ -431,7 +431,7 @@ export function ForecastPanel({ communityId }: { communityId: string }) {
                       <tr key={f.code}>
                         <td style={{ padding: '5px 8px', verticalAlign: 'top' }}>
                           {f.name}
-                          {f.closed ? <span className="badge secondary" style={{ marginLeft: 6, fontWeight: 400, fontSize: 12 }}>{t('forecast.fundClosed', 'Încheiat')}</span> : null}
+                          {f.closed ? <span className="badge secondary" style={{ marginLeft: 6, fontWeight: 400, fontSize: 15 }}>{t('forecast.fundClosed', 'Încheiat')}</span> : null}
                         </td>
                         <td style={{ textAlign: 'right', padding: '5px 8px', verticalAlign: 'top' }}>{f.perPeriodAmount != null ? money(f.perPeriodAmount) : '—'}</td>
                         <td style={{ padding: '5px 8px', verticalAlign: 'top' }}>
@@ -441,7 +441,7 @@ export function ForecastPanel({ communityId }: { communityId: string }) {
                               : t('forecast.fundsInfoNoWindow', 'fără fereastră configurată — activ permanent')}
                           </span>
                           {f.collectionChart ? (
-                            <div className="muted" style={{ fontSize: 12 }}>{formatCollectionSchedule(f.collectionChart)}</div>
+                            <div className="muted" style={{ fontSize: 15 }}>{formatCollectionSchedule(f.collectionChart)}</div>
                           ) : null}
                         </td>
                         <td style={{ textAlign: 'right', padding: '5px 8px', verticalAlign: 'top' }}>
@@ -474,10 +474,10 @@ export function ForecastPanel({ communityId }: { communityId: string }) {
 
           {data.fundsInfo?.some((f) => f.association) ? (
             <details className="card soft" style={{ padding: '8px 10px' }}>
-              <summary style={{ fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>
+              <summary style={{ fontSize: 17, fontWeight: 600, cursor: 'pointer' }}>
                 {t('forecast.collectionStatsTitle', 'Încasat / Restanță / Colectat / Țintă pe fonduri')}
               </summary>
-              <div className="muted" style={{ fontSize: 13, marginTop: 6 }}>
+              <div className="muted" style={{ fontSize: 16, marginTop: 6 }}>
                 {t('forecast.identityHint', 'Încasat + Restanță = Colectat · Grad Încasare = Încasat din Colectat · Grad de Colectare = Colectat din Țintă')}
               </div>
               <div className="stack" style={{ gap: 16, marginTop: 8 }}>
@@ -499,8 +499,8 @@ export function ForecastPanel({ communityId }: { communityId: string }) {
 
           {data.assumptions?.length ? (
             <details className="card soft" style={{ padding: 12 }}>
-              <summary style={{ fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>{t('forecast.assumptions', 'Asumpții')}</summary>
-              <ol style={{ margin: '8px 0 0', paddingLeft: 20, fontSize: 14 }}>
+              <summary style={{ fontSize: 17, fontWeight: 600, cursor: 'pointer' }}>{t('forecast.assumptions', 'Asumpții')}</summary>
+              <ol style={{ margin: '8px 0 0', paddingLeft: 20, fontSize: 17 }}>
                 {data.assumptions.map((a, i) => <li key={i} style={{ marginBottom: 4 }}>{a}</li>)}
               </ol>
             </details>
@@ -508,9 +508,9 @@ export function ForecastPanel({ communityId }: { communityId: string }) {
 
           {bankDetailsText ? (
             <div className="card soft" style={{ padding: 12 }}>
-              <strong style={{ fontSize: 15 }}>{t('forecast.bankDetailsTitle', 'Detalii pentru transfer Bancar')}</strong>
+              <strong style={{ fontSize: 17 }}>{t('forecast.bankDetailsTitle', 'Detalii pentru transfer Bancar')}</strong>
               <div className="row" style={{ gap: 8, alignItems: 'center', marginTop: 8, flexWrap: 'wrap' }}>
-                <code style={{ fontSize: 15, padding: '4px 8px', background: 'var(--muted-bg, #f3f4f6)', borderRadius: 4 }}>{bankDetailsText}</code>
+                <code style={{ fontSize: 17, padding: '4px 8px', background: 'var(--muted-bg, #f3f4f6)', borderRadius: 4 }}>{bankDetailsText}</code>
                 <button type="button" className="btn ghost small" onClick={copyBankDetails}>
                   {copied ? t('forecast.copied', 'Copiat!') : t('forecast.copy', 'Copiază')}
                 </button>
@@ -524,18 +524,18 @@ export function ForecastPanel({ communityId }: { communityId: string }) {
         <div onClick={() => setPenaltyExplainRow(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.35)', display: 'grid', placeItems: 'center', zIndex: 1000 }}>
           <div className="card" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 440, width: '90%', background: 'var(--bg,#fff)' }}>
             <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-              <h4 style={{ margin: 0, fontSize: 16 }}>{t('forecast.penaltyExplainTitle', 'De ce nu e zero penalizarea?')}</h4>
+              <h4 style={{ margin: 0, fontSize: 17 }}>{t('forecast.penaltyExplainTitle', 'De ce nu e zero penalizarea?')}</h4>
               <button className="btn ghost small" onClick={() => setPenaltyExplainRow(null)}>✕</button>
             </div>
-            <div className="muted" style={{ fontSize: 13, marginTop: 4 }}>
+            <div className="muted" style={{ fontSize: 16, marginTop: 4 }}>
               {monthLabel(penaltyExplainRow.periodCode)}{penaltyExplainRow.isCurrent ? ` · ${t('forecast.currentBadge', 'curentă + restanțe')}` : ''}
             </div>
             <div className="row" style={{ justifyContent: 'space-between', marginTop: 10 }}>
               <span className="muted">{data.penaltiesLabel}</span>
               <strong style={{ fontVariantNumeric: 'tabular-nums' }}>{money(penaltyExplainRow.penalties)}</strong>
             </div>
-            <p style={{ fontSize: 14, marginTop: 10, lineHeight: 1.5 }}>{penaltyExplanation(penaltyExplainRow)}</p>
-            <div className="muted" style={{ fontSize: 12, marginTop: 10, borderTop: '1px solid var(--border,#eee)', paddingTop: 8 }}>
+            <p style={{ fontSize: 17, marginTop: 10, lineHeight: 1.5 }}>{penaltyExplanation(penaltyExplainRow)}</p>
+            <div className="muted" style={{ fontSize: 15, marginTop: 10, borderTop: '1px solid var(--border,#eee)', paddingTop: 8 }}>
               {t('forecast.penaltyExplainFormula', 'Formula folosită la nivel de întârziere: Penalizare = Restanță × Procent/zi × Număr de zile — vezi pagina Verificare penalități pentru calculul lună cu lună.')}
             </div>
           </div>
@@ -561,8 +561,8 @@ function FundCollectionTable({ title, rows, scope, summary }: {
   const hasTarget = rows.some((f) => f.totalTarget != null)
   return (
     <div>
-      <strong style={{ fontSize: 14 }}>{title}</strong>
-      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, marginTop: 4, lineHeight: 1.3 }}>
+      <strong style={{ fontSize: 17 }}>{title}</strong>
+      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 16, marginTop: 4, lineHeight: 1.3 }}>
         <thead>
           <tr>
             <th style={{ textAlign: 'left', padding: '5px 8px' }}>{t('forecast.fundsInfoFund', 'Fond')}</th>

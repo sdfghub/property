@@ -38,7 +38,7 @@ export function FeatureToggles({ communityId }: { communityId: string }) {
   return (
     <div className="card" style={{ marginTop: 12 }}>
       <h4 style={{ marginTop: 0 }}>{t('features.title', 'Funcționalități active')}</h4>
-      <div className="muted" style={{ fontSize: 12, marginBottom: 8 }}>
+      <div className="muted" style={{ fontSize: 15, marginBottom: 8 }}>
         {t('features.hint', 'Activează/dezactivează module pentru această asociație.')}
       </div>
       {error && <div className="badge negative">{error}</div>}
@@ -50,7 +50,7 @@ export function FeatureToggles({ communityId }: { communityId: string }) {
               <label key={f.key} className="row" style={{ justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '6px 0', borderTop: '1px solid var(--border,#eee)', cursor: 'pointer' }}>
                 <div className="stack" style={{ gap: 0 }}>
                   <span>{t(`features.flag.${f.key}`, f.label)}</span>
-                  {f.hint ? <span className="muted" style={{ fontSize: 11 }}>{f.hint}</span> : null}
+                  {f.hint ? <span className="muted" style={{ fontSize: 14 }}>{f.hint}</span> : null}
                 </div>
                 <span className="row" style={{ gap: 8, alignItems: 'center' }}>
                   <span className={`badge ${on ? 'positive' : 'secondary'}`}>{on ? t('features.on', 'Activ') : t('features.off', 'Inactiv')}</span>

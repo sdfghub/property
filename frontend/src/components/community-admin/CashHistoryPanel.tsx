@@ -1,4 +1,5 @@
 import React from 'react'
+import { CHART, ChartDefs, chartTip, barUp } from '../chartTheme'
 import { useAuth } from '../../hooks/useAuth'
 import { useI18n } from '../../i18n/useI18n'
 
@@ -21,17 +22,22 @@ type AccountHist = {
   anchored: boolean
   checkpoints: Array<{ date: string; balance: number; source?: string; app: number; diff: number }>
 }
+type FundPeriod = { periodCode: string; opening: number; in: number; out: number; closing: number }
+type FundHist = { code: string; name: string; short: string | null; balance: number; balanceEur: number; periods: Array<FundPeriod & { eur: Omit<FundPeriod, 'periodCode'> }> }
 type Entity = { id: string; label: string; sub?: string | null; byPeriod: Record<string, number>; total: number }
 type Payload = {
   rows: Row[]
   accounts: AccountHist[]
+  funds?: FundHist[]
+  unassigned?: { ron: number; eur: number }
+  fundAnchor?: { date: string; source?: string; remainder?: string } | null
   receipts: { units: Entity[]; owners: Entity[] }
   totals: { in: number; out: number; net: number; transfers: number; eur: Flow }
 }
 type Mode = 'assoc' | 'owner' | 'unit'
 
-const C_IN = '#2a78d6'
-const C_OUT = '#eb6834'
+const C_IN = CHART.accent
+const C_OUT = CHART.greys[2]
 const money = (n: number) => n.toLocaleString('ro-RO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const short = (n: number) => {
   const a = Math.abs(n)
@@ -50,16 +56,12 @@ function niceMax(v: number) {
 
 function Tip({ x, y, children }: { x: number; y: number; children: React.ReactNode }) {
   return (
-    <div style={{
-      position: 'absolute', left: x, top: y, transform: 'translate(-50%, -100%)', pointerEvents: 'none',
-      background: '#fff', border: '1px solid var(--border)', borderRadius: 8, padding: '6px 10px',
-      boxShadow: '0 4px 14px rgba(0,0,0,.12)', fontSize: 12, whiteSpace: 'nowrap', zIndex: 5, color: 'var(--text)',
-    }}>{children}</div>
+    <div style={{ ...chartTip, position: 'absolute', left: x, top: y, transform: 'translate(-50%, -100%)', whiteSpace: 'nowrap', zIndex: 5, color: 'var(--text)' }}>{children}</div>
   )
 }
 
 const W = 900
-const PAD = { l: 56, r: 12, t: 12, b: 28 }
+const PAD = { l: 56, r: 8, t: 16, b: 32 }
 
 function FlowChart({ rows, onPick, t, single }: { rows: Row[]; onPick: (code: string) => void; t: (k: string, d?: any) => string; single?: boolean }) {
   const [hover, setHover] = React.useState<number | null>(null)
@@ -68,34 +70,33 @@ function FlowChart({ rows, onPick, t, single }: { rows: Row[]; onPick: (code: st
   const iw = W - PAD.l - PAD.r
   const ih = H - PAD.t - PAD.b
   const band = iw / rows.length
-  const bw = Math.min(28, Math.max(4, (band - 10) / 2))
+  const bw = single ? Math.min(44, Math.max(6, band * 0.32)) : Math.min(28, Math.max(4, (band - 10) / 2))
   const y = (v: number) => PAD.t + ih - (v / max) * ih
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => f * max)
   const r = hover != null ? rows[hover] : null
   const bar = (x: number, v: number, fill: string) => {
     const h = Math.max(0, (v / max) * ih)
     if (h <= 0) return null
-    const rr = Math.min(4, h, bw / 2)
-    const top = PAD.t + ih - h
     // rounded data end, square on the baseline
-    return <path d={`M${x},${PAD.t + ih}V${top + rr}Q${x},${top} ${x + rr},${top}H${x + bw - rr}Q${x + bw},${top} ${x + bw},${top + rr}V${PAD.t + ih}Z`} fill={fill} />
+    return <path d={barUp(x, bw, PAD.t + ih - h, PAD.t + ih)} fill={fill} />
   }
   return (
     <div style={{ position: 'relative' }}>
       <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto', display: 'block' }} role="img" aria-label={t('cashHist.chartFlow', 'Încasări și plăți pe perioade')}>
+        <ChartDefs />
         {ticks.map((v) => (
           <g key={v}>
-            <line x1={PAD.l} x2={W - PAD.r} y1={y(v)} y2={y(v)} stroke="rgba(0,0,0,0.08)" />
-            <text x={PAD.l - 6} y={y(v) + 4} textAnchor="end" fontSize={11} fill="var(--muted)">{short(v)}</text>
+            <line x1={PAD.l} x2={W - PAD.r} y1={y(v)} y2={y(v)} stroke={v === 0 ? CHART.baseline : CHART.grid} strokeDasharray={v === 0 ? undefined : CHART.gridDash} />
+            <text x={PAD.l - 12} y={y(v) + 4} textAnchor="end" fontSize={CHART.font} fill={CHART.axis}>{short(v)}</text>
           </g>
         ))}
         {rows.map((row, i) => {
           const cx = PAD.l + band * i + band / 2
           return (
             <g key={row.periodCode}>
-              {hover === i && <rect x={PAD.l + band * i} y={PAD.t} width={band} height={ih} fill="rgba(0,0,0,0.04)" />}
-              {single ? bar(cx - bw / 2, row.in, C_IN) : <>{bar(cx - bw - 1, row.in, C_IN)}{bar(cx + 1, row.out, C_OUT)}</>}
-              <text x={cx} y={H - 8} textAnchor="middle" fontSize={11} fill="var(--muted)">{row.periodCode}</text>
+              {hover === i && <rect x={PAD.l + band * i + 4} y={PAD.t} width={band - 8} height={ih} rx={8} fill={CHART.hover} />}
+              {single ? bar(cx - bw / 2, row.in, CHART.barFill) : <>{bar(cx - bw - 1, row.in, CHART.barFill)}{bar(cx + 1, row.out, C_OUT)}</>}
+              <text x={cx} y={H - 8} textAnchor="middle" fontSize={CHART.font} fill={hover === i ? 'var(--text)' : CHART.axis} fontWeight={hover === i ? 600 : 400}>{row.periodCode}</text>
               <rect x={PAD.l + band * i} y={PAD.t} width={band} height={ih + PAD.b} fill="transparent" style={{ cursor: 'pointer' }}
                 onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} onClick={() => onPick(row.periodCode)} />
             </g>
@@ -138,22 +139,22 @@ function smoothPath(p: Array<[number, number]>) {
 function segPath(x: number, w: number, y0: number, y1: number, round: 'up' | 'down' | null) {
   const top = Math.min(y0, y1), bot = Math.max(y0, y1), h = bot - top
   if (h <= 0.5) return ''
-  const r = round ? Math.min(6, w / 2, h) : 0
+  const r = round ? Math.min(CHART.radius, w / 2, h) : 0
   if (round === 'up') return `M${x},${bot} V${top + r} Q${x},${top} ${x + r},${top} H${x + w - r} Q${x + w},${top} ${x + w},${top + r} V${bot} Z`
   if (round === 'down') return `M${x},${top} V${bot - r} Q${x},${bot} ${x + r},${bot} H${x + w - r} Q${x + w},${bot} ${x + w},${bot - r} V${top} Z`
   return `M${x},${top} H${x + w} V${bot} H${x} Z`
 }
-const C_BAL = 'var(--accent, #0071e3)'
+const C_BAL = CHART.accent
 // three tones of gray: sold inițial (lightest), încasări, plăți (darkest)
-const G_OPEN = '#d8d8de'
-const G_IN = '#a1a1a8'
-const G_OUT = '#5b5b62'
+const G_OPEN = CHART.greys[0]
+const G_IN = CHART.greys[1]
+const G_OUT = CHART.greys[2]
 const range = (r: { from: string | null; to: string | null }) => (r.from ? `${dmy(r.from)} – ${dmy(r.to)}` : '')
 const CHART_CSS = `
 .chx-line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: chx-draw 1.1s cubic-bezier(.4,0,.2,1) .15s forwards }
 .chx-bar { transform-box: view-box; animation: chx-grow .7s cubic-bezier(.2,.8,.2,1) both }
 .chx-fade { animation: chx-fade .8s ease-out .5s both }
-.chx-chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); background: transparent; border-radius: 999px; padding: 4px 11px; font-size: 12px; color: var(--text); cursor: pointer; transition: opacity .2s, background .2s }
+.chx-chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); background: transparent; border-radius: 0; padding: 4px 11px; font-size: 15px; color: var(--text); cursor: pointer; transition: opacity .2s, background .2s }
 .chx-chip[aria-pressed=false] { opacity: .45 }
 .chx-chip:hover { background: rgba(0,0,0,.04) }
 @keyframes chx-draw { to { stroke-dashoffset: 0 } }
@@ -167,7 +168,7 @@ const CHART_CSS = `
 // `flags[k]` = statement checks that disagree with the app inside period k (red); `openFlag` = before the first one.
 type Span = { periodCode: string; from: string | null; to: string | null; in: number; out: number }
 type Check = AccountHist['checkpoints'][number]
-const C_RED = '#d70015'
+const C_RED = '#c62828'
 // statement vs app: under 10 (in the account's currency) = yellow, 10 or more = red
 const C_WARN = '#a15c00'
 const WARN_LIMIT = 10
@@ -182,7 +183,7 @@ function BalanceChart({ items, open, bal, title, unit, inLabel, outLabel, flags,
   const [hover, setHover] = React.useState<number | null>(null)
   const [on, setOn] = React.useState({ open: true, in: true, out: true, bal: true })
   const gid = React.useId().replace(/:/g, '')
-  const H = 300, P = { l: 4, r: 44, t: 24, b: 30 }
+  const H = 300, P = { l: 52, r: 4, t: 24, b: 30 }
   const upTop = items.map((r, i) => (on.open ? open[i] : 0) + (on.in ? r.in : 0))
   const hi = niceMax(Math.max(...(on.bal ? bal : []), ...upTop, 1))
   const lo = Math.min(0, ...(on.bal ? bal : []), ...(on.open ? open : []), ...(on.out ? items.map((r) => -r.out) : [0]))
@@ -209,29 +210,29 @@ function BalanceChart({ items, open, bal, title, unit, inLabel, outLabel, flags,
   ]
   const stat = (c: string, l: string, v: string, color?: string | null) => (
     <div style={{ minWidth: 0 }}>
-      <div style={{ fontSize: 11, color: 'var(--muted)', display: 'flex', alignItems: 'center', gap: 5, textTransform: 'uppercase', letterSpacing: 0.4 }}>
-        <span style={{ width: 8, height: 8, borderRadius: 2, background: c, display: 'inline-block' }} />{l}
+      <div style={{ fontSize: 14, color: 'var(--muted)', display: 'flex', alignItems: 'center', gap: 5, textTransform: 'uppercase', letterSpacing: 0.4 }}>
+        <span style={{ width: 8, height: 8, borderRadius: 8, background: c, display: 'inline-block' }} />{l}
       </div>
-      <div style={{ fontSize: 15, fontWeight: 600, fontVariantNumeric: 'tabular-nums', marginTop: 2, color: color ?? undefined }}>{v}</div>
+      <div style={{ fontSize: 17, fontWeight: 600, fontVariantNumeric: 'tabular-nums', marginTop: 2, color: color ?? undefined }}>{v}</div>
     </div>
   )
   return (
-    <div style={{ background: 'var(--card, #fff)', borderRadius: 18, border: '1px solid var(--border)', padding: '20px 20px 8px', boxShadow: '0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.04)' }}>
+    <div style={{ background: 'var(--card, #fff)', borderRadius: 2, border: '1px solid var(--border)', padding: '20px 20px 8px', boxShadow: '0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.04)' }}>
       <style>{CHART_CSS}</style>
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, flexWrap: 'wrap' }}>
         <div>
-          <div style={{ fontSize: 13, color: 'var(--muted)', fontWeight: 500 }}>{title}</div>
+          <div style={{ fontSize: 16, color: 'var(--muted)', fontWeight: 500 }}>{title}</div>
           <div style={{ fontSize: 40, fontWeight: 700, letterSpacing: -1, fontVariantNumeric: 'tabular-nums', lineHeight: 1.1, marginTop: 2 }}>
             {money(bal[i])}<span style={{ fontSize: 17, fontWeight: 500, color: 'var(--muted)', marginLeft: 6, letterSpacing: 0 }}>{unit}</span>
           </div>
-          <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 4 }}>
+          <div style={{ fontSize: 16, color: 'var(--muted)', marginTop: 4 }}>
             <span style={{ color: 'var(--text)', fontWeight: 600 }}>{r.periodCode}</span> · {range(r)}
           </div>
         </div>
         <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
           {chips.map((c) => (
             <button key={c.k} type="button" className="chx-chip" aria-pressed={on[c.k]} onClick={() => setOn((s) => ({ ...s, [c.k]: !s[c.k] }))}>
-              <span style={c.line ? { width: 12, height: 3, borderRadius: 2, background: c.c } : { width: 9, height: 9, borderRadius: 3, background: c.c }} />{c.l}
+              <span style={c.line ? { width: 12, height: 3, borderRadius: 18, background: c.c } : { width: 9, height: 9, borderRadius: 2, background: c.c }} />{c.l}
             </button>
           ))}
         </div>
@@ -242,7 +243,7 @@ function BalanceChart({ items, open, bal, title, unit, inLabel, outLabel, flags,
         {stat(G_OUT, `− ${outLabel}`, money(r.out))}
         {stat(C_BAL, `= ${t('cashHist.balance', 'Sold')}`, money(bal[i]), sevColor(flags?.[i]))}
       </div>
-      <div style={{ minHeight: 22, fontSize: 12, fontWeight: 500 }}>
+      <div style={{ minHeight: 22, fontSize: 15, fontWeight: 500 }}>
         {hereFlags.map((c) => (
           <span key={c.date} style={{ marginRight: 14, color: oneColor(c) }}>● {t('cashHist.diffAt', { date: dmy(c.date), st: money(c.balance), app: money(c.app), diff: money(c.diff) })}</span>
         ))}
@@ -250,14 +251,14 @@ function BalanceChart({ items, open, bal, title, unit, inLabel, outLabel, flags,
       <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto', display: 'block', overflow: 'visible' }} onMouseLeave={() => setHover(null)}>
         <defs>
           <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#0071e3" stopOpacity={0.16} />
-            <stop offset="100%" stopColor="#0071e3" stopOpacity={0} />
+            <stop offset="0%" stopColor={CHART.accent} stopOpacity={0.18} />
+            <stop offset="100%" stopColor={CHART.accent} stopOpacity={0} />
           </linearGradient>
         </defs>
         {ticks.map((v) => (
           <g key={v}>
-            <line x1={P.l} x2={W - P.r} y1={y(v)} y2={y(v)} stroke={v === 0 ? 'var(--muted)' : 'var(--border)'} strokeOpacity={v === 0 ? 0.35 : 1} strokeDasharray={v === 0 ? undefined : '2 5'} />
-            <text x={W - P.r + 8} y={y(v) + 4} fontSize={11} fill="var(--muted)" style={{ fontVariantNumeric: 'tabular-nums' }}>{v === 0 ? '0' : short(v)}</text>
+            <line x1={P.l} x2={W - P.r} y1={y(v)} y2={y(v)} stroke={v === 0 ? CHART.baseline : CHART.grid} strokeDasharray={v === 0 ? undefined : CHART.gridDash} />
+            <text x={P.l - 12} y={y(v) + 4} textAnchor="end" fontSize={CHART.font} fill={CHART.axis} style={{ fontVariantNumeric: 'tabular-nums' }}>{v === 0 ? '0' : short(v)}</text>
           </g>
         ))}
         {on.bal && <path d={area} fill={`url(#${gid})`} className="chx-fade" style={{ pointerEvents: 'none' }} />}
@@ -290,7 +291,7 @@ function BalanceChart({ items, open, bal, title, unit, inLabel, outLabel, flags,
           )
         })}
         {items.map((row, k) => (k % step === 0 || k === items.length - 1) && (
-          <text key={row.periodCode} x={cx(k)} y={H - 8} textAnchor="middle" fontSize={12} fill={sevColor(flags?.[k]) ?? (k === 0 ? sevColor(openFlag) : null) ?? (k === i ? 'var(--text)' : 'var(--muted)')} fontWeight={k === i ? 600 : 400}>{row.periodCode}</text>
+          <text key={row.periodCode} x={cx(k)} y={H - 8} textAnchor="middle" fontSize={15} fill={sevColor(flags?.[k]) ?? (k === 0 ? sevColor(openFlag) : null) ?? (k === i ? 'var(--text)' : 'var(--muted)')} fontWeight={k === i ? 600 : 400}>{row.periodCode}</text>
         ))}
         {items.map((row, k) => (
           <rect key={row.periodCode} x={P.l + bw * k} y={0} width={bw} height={H} fill="transparent" onMouseEnter={() => setHover(k)} />
@@ -310,8 +311,8 @@ function PeriodCell({ r, td, t, noCounts }: { r: Row; td: React.CSSProperties; t
       {h && r.from && (
         <div style={{
           position: 'absolute', left: 8, top: '100%', marginTop: -4, zIndex: 5, pointerEvents: 'none', whiteSpace: 'nowrap',
-          background: '#fff', border: '1px solid var(--border)', borderRadius: 8, padding: '6px 10px', boxShadow: '0 4px 14px rgba(0,0,0,.12)',
-          fontSize: 12, fontWeight: 400, color: 'var(--text)',
+          background: '#fff', border: '1px solid var(--border)', borderRadius: 3, padding: '6px 10px', boxShadow: '0 4px 14px rgba(0,0,0,.12)',
+          fontSize: 15, fontWeight: 400, color: 'var(--text)',
         }}>
           <div style={{ fontWeight: 600 }}>{range(r)}</div>
           <div className="muted">
@@ -332,12 +333,12 @@ const IDENTITY_FX: Fx = { cur: 'RON', unit: 'lei', conv: (v) => v }
 // Apple-style segmented control
 function Seg<K extends string>({ opts, value, onChange, label }: { opts: Array<[K, React.ReactNode]>; value: K; onChange: (k: K) => void; label?: string }) {
   return (
-    <div role="tablist" aria-label={label} style={{ display: 'inline-flex', alignSelf: 'flex-start', background: 'rgba(118,118,128,.12)', borderRadius: 9, padding: 2, gap: 2, maxWidth: '100%', overflowX: 'auto' }}>
+    <div role="tablist" aria-label={label} style={{ display: 'inline-flex', alignSelf: 'flex-start', background: 'var(--surface-strong)', borderRadius: 8, padding: 2, gap: 2, maxWidth: '100%', overflowX: 'auto' }}>
       {opts.map(([k, l]) => {
         const on = k === value
         return (
           <button key={k} type="button" role="tab" aria-selected={on} onClick={() => onChange(k)} style={{
-            border: 'none', cursor: 'pointer', borderRadius: 7, padding: '5px 13px', fontSize: 13, whiteSpace: 'nowrap',
+            border: 'none', cursor: 'pointer', borderRadius: 9, padding: '5px 13px', fontSize: 16, whiteSpace: 'nowrap',
             fontWeight: on ? 600 : 500, color: 'var(--text)', background: on ? 'var(--card, #fff)' : 'transparent',
             boxShadow: on ? '0 1px 3px rgba(0,0,0,.12), 0 0 0 .5px rgba(0,0,0,.04)' : 'none', transition: 'background .15s, box-shadow .15s',
             display: 'inline-flex', alignItems: 'center', gap: 6,
@@ -370,11 +371,11 @@ function AccountsView({ accounts: all, rows, view, fx, t, th, td }: { accounts: 
       <Seg label={t('cashHist.account', 'Cont')} value={sel} onChange={setSel} opts={[
         ...all.map((a): [string, React.ReactNode] => {
           const sc = sevColor(a.checkpoints.filter((c) => Math.abs(c.diff) >= 0.005))
-          return [a.code, <>{a.name}<span className="muted" style={{ fontSize: 11, fontWeight: 500 }}>{a.currency}</span>{sc && <span style={{ width: 7, height: 7, borderRadius: 4, background: sevFill(sc) }} />}</>]
+          return [a.code, <>{a.name}<span className="muted" style={{ fontSize: 14, fontWeight: 500 }}>{a.currency}</span>{sc && <span style={{ width: 7, height: 7, borderRadius: 7, background: sevFill(sc) }} />}</>]
         }),
         ['', t('cashHist.allAccounts', 'Toate')],
       ]} />
-      <p className="muted" style={{ margin: 0, fontSize: 13 }}>{t('cashHist.accountsIntro', '')}</p>
+      <p className="muted" style={{ margin: 0, fontSize: 16 }}>{t('cashHist.accountsIntro', '')}</p>
       {accounts.map((a) => {
         const flags = checkFlags(a, rows)
         // amounts in the display currency (period rate where there is one, else the latest)
@@ -389,7 +390,7 @@ function AccountsView({ accounts: all, rows, view, fx, t, th, td }: { accounts: 
         const tip = (cs: Check[]) => cs.map((x) => t('cashHist.diffAt', { date: dmy(x.date), st: money(c(x.balance)), app: money(c(x.app)), diff: money(c(x.diff)) })).join('\n')
         const sumDiff = a.checkpoints.reduce((s, x) => s + x.diff, 0)
         return (
-          <div key={a.code} style={view === 'chart' ? { minWidth: 0 } : { border: '1px solid var(--border)', borderRadius: 14, padding: 14, minWidth: 0 }}>
+          <div key={a.code} style={view === 'chart' ? { minWidth: 0 } : { border: '1px solid var(--border)', borderRadius: 4, padding: 14, minWidth: 0 }}>
             {view === 'chart' ? (
               <BalanceChart items={items} open={a.periods.map((p) => c(p.opening, p.periodCode))} bal={a.periods.map((p) => c(p.closing, p.periodCode))} title={a.name} unit={unit}
                 inLabel={t('cashHist.inAll', 'Intrări')} outLabel={t('cashHist.outAll', 'Ieșiri')}
@@ -397,14 +398,14 @@ function AccountsView({ accounts: all, rows, view, fx, t, th, td }: { accounts: 
             ) : (
               <>
                 <div className="row" style={{ justifyContent: 'space-between', alignItems: 'baseline', gap: 8, marginBottom: 6 }}>
-                  <strong style={{ fontSize: 15 }}>{a.name}</strong>
+                  <strong style={{ fontSize: 17 }}>{a.name}</strong>
                   <span style={{ textAlign: 'right' }}>
-                    <span style={{ fontSize: 22, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{money(c(a.balance))} <span className="muted" style={{ fontSize: 13, fontWeight: 500 }}>{unit}</span></span>
-                    {a.currency !== fx.cur && <span className="muted" style={{ display: 'block', fontSize: 12, fontVariantNumeric: 'tabular-nums' }}>{money(a.balance)} {a.currency === 'RON' ? 'lei' : a.currency}</span>}
+                    <span style={{ fontSize: 22, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{money(c(a.balance))} <span className="muted" style={{ fontSize: 16, fontWeight: 500 }}>{unit}</span></span>
+                    {a.currency !== fx.cur && <span className="muted" style={{ display: 'block', fontSize: 15, fontVariantNumeric: 'tabular-nums' }}>{money(a.balance)} {a.currency === 'RON' ? 'lei' : a.currency}</span>}
                   </span>
                 </div>
                 <div style={{ overflowX: 'auto' }}>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 17 }}>
                     <thead><tr>
                       <th style={{ ...th, textAlign: 'left' }}>{t('cashHist.period', 'Perioada')}</th>
                       <th style={th}>{t('cashHist.opening', 'Sold inițial')}</th>
@@ -445,12 +446,12 @@ function AccountsView({ accounts: all, rows, view, fx, t, th, td }: { accounts: 
             )}
             {a.checkpoints.length > 0 && (
               <details style={{ marginTop: 10, padding: view === 'chart' ? '0 6px' : undefined }}>
-                <summary style={{ cursor: 'pointer', fontSize: 13, fontWeight: 600, padding: '4px 0' }}>
+                <summary style={{ cursor: 'pointer', fontSize: 16, fontWeight: 600, padding: '4px 0' }}>
                   {t('cashHist.checksTitle', 'Verificare cu extrasele')} <span className="muted" style={{ fontWeight: 400 }}>({a.checkpoints.length})</span>
                   {' · '}
                   {nDiff ? <span style={{ color: sevColor(a.checkpoints.filter((x) => Math.abs(x.diff) >= 0.005)) ?? undefined }}>{t('cashHist.diffCount', { n: nDiff })}</span> : <span style={{ color: '#1a7f37' }}>✓ {t('cashHist.allMatch', 'toate se potrivesc')}</span>}
                 </summary>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, marginTop: 4 }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 16, marginTop: 4 }}>
                   <thead><tr>
                     <th style={{ ...th, textAlign: 'left' }}>{t('cashHist.checkDate', 'La data')}</th>
                     <th style={th}>{t('cashHist.checkStatement', 'Extras')}</th>
@@ -475,14 +476,152 @@ function AccountsView({ accounts: all, rows, view, fx, t, th, td }: { accounts: 
                     </tr>
                   </tbody>
                 </table>
-                {nDiff > 0 && <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>{t('cashHist.diffNote', '')}</div>}
+                {nDiff > 0 && <div className="muted" style={{ fontSize: 15, marginTop: 6 }}>{t('cashHist.diffNote', '')}</div>}
               </details>
             )}
           </div>
         )
       })}
       {accounts.some((a) => !a.anchored) && (
-        <div className="muted" style={{ fontSize: 12 }}>{t('cashHist.notAnchoredNote', '')}</div>
+        <div className="muted" style={{ fontSize: 15 }}>{t('cashHist.notAnchoredNote', '')}</div>
+      )}
+    </div>
+  )
+}
+
+// Solduri pe fonduri: one tile per fund with its balance now (the last period's closing), a Total tile and
+// the part of the accounts' statement-anchored opening that carries no fund. Pick a tile: Total → every fund's
+// closing per period (Listă) or the balances side by side (Grafic); a fund → its own opening / in / out / closing.
+function FundsView({ funds, unassigned, anchor, rows, view, fx, t, th, td }: {
+  funds: FundHist[]; anchor?: Payload['fundAnchor']; unassigned: { ron: number; eur: number }; rows: Row[]; view: 'list' | 'chart'; fx: Fx
+  t: (k: string, d?: any) => string; th: React.CSSProperties; td: React.CSSProperties
+}) {
+  const [sel, setSel] = React.useState<string>('')
+  const codes = rows.map((r) => r.periodCode)
+  const last = codes[codes.length - 1]
+  const both = (ron: number, eur: number, code?: string | null) => fx.conv(ron, 'RON', code) + fx.conv(eur, 'EUR', code)
+  const conv = (f: FundHist) => f.periods.map((p) => ({
+    periodCode: p.periodCode,
+    opening: both(p.opening, p.eur.opening, p.periodCode), in: both(p.in, p.eur.in, p.periodCode),
+    out: both(p.out, p.eur.out, p.periodCode), closing: both(p.closing, p.eur.closing, p.periodCode),
+  }))
+  const byFund = new Map(funds.map((f) => [f.code, conv(f)]))
+  const una = (code?: string | null) => both(unassigned.ron, unassigned.eur, code)
+  const hasUna = Math.abs(unassigned.ron) >= 0.005 || Math.abs(unassigned.eur) >= 0.005
+  const nowOf = (code: string) => byFund.get(code)?.[codes.length - 1]?.closing ?? 0
+  const total = funds.reduce((x, f) => x + nowOf(f.code), 0) + (hasUna ? una(last) : 0)
+  const label = (f: FundHist) => f.short || f.name
+  const fund = funds.find((f) => f.code === sel)
+  const tile = (key: string, title: string, value: number, opts: { muted?: boolean; hint?: string; strong?: boolean } = {}) => {
+    const on = sel === key
+    const pick = key !== '_' ? () => setSel(key) : undefined
+    return (
+      <button key={key} type="button" onClick={pick} disabled={!pick} title={opts.hint} aria-pressed={pick ? on : undefined} style={{
+        textAlign: 'left', border: 'none', borderRadius: 12, padding: '12px 14px', minWidth: 0, font: 'inherit', color: 'var(--text)',
+        background: on ? 'var(--accent-soft)' : 'var(--bg)', boxShadow: on ? 'inset 0 0 0 1.5px var(--accent)' : 'none',
+        cursor: pick ? 'pointer' : 'default', display: 'flex', flexDirection: 'column', gap: 4,
+      }}>
+        <span className="muted" style={{ fontSize: 15, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</span>
+        <span style={{ fontSize: opts.strong ? 22 : 19, fontWeight: opts.strong ? 700 : 600, fontVariantNumeric: 'tabular-nums', color: opts.muted ? 'var(--muted)' : value < -0.005 ? C_RED : undefined }}>
+          {money(value)} <span className="muted" style={{ fontSize: 14, fontWeight: 500 }}>{fx.unit}</span>
+        </span>
+      </button>
+    )
+  }
+  // Total → horizontal bars of each fund's balance now (magnitude comparison, one petrol hue)
+  const bars = () => {
+    const items = [...funds.map((f) => ({ k: f.code, l: label(f), v: nowOf(f.code), muted: false })), ...(hasUna ? [{ k: '_', l: t('cashHist.fundUnassigned', 'Nerepartizat pe fonduri'), v: una(last), muted: true }] : [])]
+    const max = Math.max(...items.map((i) => Math.abs(i.v)), 1)
+    return (
+      <div className="stack" style={{ gap: 8 }}>
+        {items.map((i) => (
+          <div key={i.k} onClick={i.k !== '_' ? () => setSel(i.k) : undefined} style={{ display: 'grid', gridTemplateColumns: 'minmax(110px, 180px) 1fr minmax(110px, auto)', alignItems: 'center', gap: 12, cursor: i.k !== '_' ? 'pointer' : 'default' }}>
+            <span style={{ fontSize: 16, color: i.muted ? 'var(--muted)' : undefined, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{i.l}</span>
+            <div style={{ height: 22, background: 'var(--bg)', borderRadius: CHART.radius }}>
+              <div style={{ width: `${Math.max(0.5, (Math.abs(i.v) / max) * 100)}%`, height: '100%', borderRadius: CHART.radius, background: i.muted ? CHART.greys[1] : i.v < 0 ? C_RED : `linear-gradient(90deg, ${CHART.accent}, ${CHART.accentLight})` }} />
+            </div>
+            <span style={{ fontSize: 16, fontWeight: 600, textAlign: 'right', fontVariantNumeric: 'tabular-nums', color: i.muted ? 'var(--muted)' : undefined }}>{money(i.v)}</span>
+          </div>
+        ))}
+      </div>
+    )
+  }
+  return (
+    <div className="stack" style={{ gap: 16 }}>
+      <p className="muted" style={{ margin: 0, fontSize: 16 }}>{t('cashHist.fundsIntro', '')}</p>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', gap: 10 }}>
+        {tile('', t('cashHist.fundsTotal', 'Total fonduri'), total, { strong: true })}
+        {funds.map((f) => tile(f.code, label(f), nowOf(f.code), { hint: f.name }))}
+        {hasUna && tile('_', t('cashHist.fundUnassigned', 'Nerepartizat pe fonduri'), una(last), { muted: true, hint: t('cashHist.unassignedHint', '') })}
+      </div>
+      {!fund ? (
+        view === 'chart' ? bars() : (
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 17 }}>
+              <thead><tr>
+                <th style={{ ...th, textAlign: 'left' }}>{t('cashHist.period', 'Perioada')}</th>
+                {funds.map((f) => <th key={f.code} style={{ ...th, cursor: 'pointer' }} title={f.name} onClick={() => setSel(f.code)}>{label(f)}</th>)}
+                {hasUna && <th style={th} title={t('cashHist.unassignedHint', '')}>{t('cashHist.unassignedShort', 'Nerepartizat')}</th>}
+                <th style={th}>{t('cashHist.total', 'Total')}</th>
+              </tr></thead>
+              <tbody>
+                {rows.map((r, i) => ({ r, i })).reverse().map(({ r, i }) => {
+                  const vals = funds.map((f) => byFund.get(f.code)?.[i]?.closing ?? 0)
+                  const u = hasUna ? una(r.periodCode) : 0
+                  return (
+                    <tr key={r.periodCode}>
+                      <PeriodCell r={r} td={td} t={t} noCounts />
+                      {vals.map((v, k) => <td key={funds[k].code} style={{ ...td, color: v < -0.005 ? C_RED : undefined }}>{money(v)}</td>)}
+                      {hasUna && <td style={td} className="muted">{money(u)}</td>}
+                      <td style={{ ...td, fontWeight: 600 }}>{money(vals.reduce((x, v) => x + v, 0) + u)}</td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+            <div className="muted" style={{ fontSize: 15, marginTop: 8 }}>{t('cashHist.fundsClosingNote', '')}</div>
+          </div>
+        )
+      ) : view === 'chart' ? (
+        <BalanceChart items={byFund.get(fund.code)!.map((p) => ({ periodCode: p.periodCode, from: rows.find((r) => r.periodCode === p.periodCode)?.from ?? null, to: rows.find((r) => r.periodCode === p.periodCode)?.to ?? null, in: p.in, out: p.out }))}
+          open={byFund.get(fund.code)!.map((p) => p.opening)} bal={byFund.get(fund.code)!.map((p) => p.closing)} title={fund.name} unit={fx.unit}
+          inLabel={t('cashHist.inAll', 'Intrări')} outLabel={t('cashHist.outAll', 'Ieșiri')} t={t} />
+      ) : (
+        <div style={{ overflowX: 'auto' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 17 }}>
+            <thead><tr>
+              <th style={{ ...th, textAlign: 'left' }}>{t('cashHist.period', 'Perioada')}</th>
+              <th style={th}>{t('cashHist.opening', 'Sold inițial')}</th>
+              <th style={th}>{t('cashHist.inAll', 'Intrări')}</th>
+              <th style={th}>{t('cashHist.outAll', 'Ieșiri')}</th>
+              <th style={th}>{t('cashHist.closing', 'Sold final')}</th>
+            </tr></thead>
+            <tbody>
+              {byFund.get(fund.code)!.map((p, i) => ({ p, r: rows[i] })).reverse().map(({ p, r }) => (
+                <tr key={p.periodCode}>
+                  {r ? <PeriodCell r={r} td={td} t={t} noCounts /> : <td style={{ ...td, textAlign: 'left', fontWeight: 600 }}>{p.periodCode}</td>}
+                  <td style={td} className="muted">{money(p.opening)}</td>
+                  <td style={td}>{Math.abs(p.in) >= 0.005 ? money(p.in) : '—'}</td>
+                  <td style={td}>{Math.abs(p.out) >= 0.005 ? money(p.out) : '—'}</td>
+                  <td style={{ ...td, fontWeight: 600, color: p.closing < -0.005 ? C_RED : undefined }}>{money(p.closing)}</td>
+                </tr>
+              ))}
+              <tr>
+                <td style={{ ...td, textAlign: 'left', fontWeight: 700 }} colSpan={2}>{t('cashHist.total', 'Total')}</td>
+                <td style={{ ...td, fontWeight: 700 }}>{money(byFund.get(fund.code)!.reduce((x, p) => x + p.in, 0))}</td>
+                <td style={{ ...td, fontWeight: 700 }}>{money(byFund.get(fund.code)!.reduce((x, p) => x + p.out, 0))}</td>
+                <td style={td} />
+              </tr>
+            </tbody>
+          </table>
+          {(fund.balanceEur !== 0) && <div className="muted" style={{ fontSize: 15, marginTop: 8 }}>{t('cashHist.fundEurNote', { ron: money(fund.balance), eur: money(fund.balanceEur) })}</div>}
+        </div>
+      )}
+      {hasUna && <div className="muted" style={{ fontSize: 15 }}>{t('cashHist.unassignedHint', '')}</div>}
+      {anchor && (
+        <div className="muted" style={{ fontSize: 15 }} title={anchor.source}>
+          {t('cashHist.fundAnchorNote', { date: dmy(anchor.date), rest: funds.find((f) => f.code === anchor.remainder)?.short || funds.find((f) => f.code === anchor.remainder)?.name || anchor.remainder || '—' })}
+        </div>
       )}
     </div>
   )
@@ -495,19 +634,39 @@ function EntityReceipts({ mode, data, fx, t, th, td }: { mode: 'owner' | 'unit';
   const list = mode === 'unit' ? data.receipts.units : data.receipts.owners
   const [sel, setSel] = React.useState<string | null>(null)
   const [q, setQ] = React.useState('')
-  const [sortTotal, setSortTotal] = React.useState(false)
+  // Sort by any column (name, a period, total); click again to flip; default = building order.
+  const [sort, setSort] = React.useState<{ key: string; dir: 1 | -1 } | null>({ key: 'total', dir: -1 })
+  const [showNames, setShowNames] = React.useState(false)
   React.useEffect(() => setSel(null), [mode])
   const codes = data.rows.map((r) => r.periodCode)
   const picked = sel != null ? list.find((e) => e.id === sel) : undefined
   const chartRows: Row[] = data.rows.map((r) => ({ ...r, in: c(picked ? picked.byPeriod[r.periodCode] ?? 0 : r.in, r.periodCode), out: 0 }))
   const name = (e: Entity) => e.label || t('cashHist.unassigned', 'Neatribuit')
+  const owner = (e: Entity) => (showNames && e.sub && e.sub !== e.label ? e.sub : null)
   const qq = q.trim().toLowerCase()
+  const valueOf = (e: Entity, key: string): number | string =>
+    key === 'name' ? name(e) : key === 'total' ? totalOf(e) : c(e.byPeriod[key] ?? 0, key)
   const shown = list
-    .filter((e) => !qq || `${name(e)} ${e.sub ?? ''}`.toLowerCase().includes(qq))
-    .sort((a, b) => (sortTotal ? totalOf(b) - totalOf(a) : 0))
+    .filter((e) => !qq || `${name(e)} ${owner(e) ?? ''}`.toLowerCase().includes(qq))
+    .slice()
+    .sort((a, b) => {
+      if (!sort) return 0
+      const va = valueOf(a, sort.key), vb = valueOf(b, sort.key)
+      const d = typeof va === 'string' ? va.localeCompare(String(vb), 'ro', { numeric: true }) : va - (vb as number)
+      return d * sort.dir
+    })
+  const sortBy = (key: string) => setSort((s) => (s?.key === key ? (s.dir === -1 ? { key, dir: 1 } : null) : { key, dir: key === 'name' ? 1 : -1 }))
+  const sortTh = (key: string, label: React.ReactNode, align: 'left' | 'right' = 'right') => (
+    <th style={{ ...th, textAlign: align, padding: 0 }} aria-sort={sort?.key === key ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none'}>
+      <button type="button" onClick={() => sortBy(key)} title={t('cashHist.sortHint', 'Ordonează')}
+        style={{ all: 'unset', cursor: 'pointer', display: 'block', width: '100%', boxSizing: 'border-box', padding: th.padding as string, textAlign: align, color: sort?.key === key ? 'var(--text)' : undefined }}>
+        {label}<span aria-hidden style={{ marginLeft: 4, color: sort?.key === key ? 'var(--accent)' : 'transparent' }}>{sort?.key === key && sort.dir === 1 ? '↑' : '↓'}</span>
+      </button>
+    </th>
+  )
   return (
     <>
-      <div style={{ fontSize: 13, fontWeight: 600, margin: '4px 0' }}>
+      <div style={{ fontSize: 16, fontWeight: 600, margin: '4px 0' }}>
         {picked ? <>{t('cashHist.receiptsOf', 'Încasări')}: {name(picked)}{picked.sub ? <span className="muted" style={{ fontWeight: 400 }}> · {picked.sub}</span> : null}</>
           : t('cashHist.receiptsAll', 'Încasări – toată asociația (alege un rând din tabel)')}
         {picked && <button type="button" className="btn small ghost" style={{ marginLeft: 8 }} onClick={() => setSel(null)}>{t('cashHist.clear', 'Toată asociația')}</button>}
@@ -515,21 +674,25 @@ function EntityReceipts({ mode, data, fx, t, th, td }: { mode: 'owner' | 'unit';
       <FlowChart rows={chartRows} onPick={() => {}} t={t} single />
       <div className="row" style={{ gap: 8, margin: '14px 0 6px', flexWrap: 'wrap' }}>
         <input className="input" style={{ maxWidth: 260 }} placeholder={t('cashHist.search', 'Caută…')} value={q} onChange={(e) => setQ(e.target.value)} />
-        <button type="button" className={`btn small ${sortTotal ? '' : 'ghost'}`} onClick={() => setSortTotal((v) => !v)}>{t('cashHist.sortTotal', 'Ordonează după total')}</button>
+        <button type="button" className="btn ghost small" onClick={() => setShowNames((v) => !v)}
+          title={t('avizier.publicToggle', 'Mod public: ascunde numele proprietarilor (GDPR) pentru afișare/print')}
+          aria-pressed={showNames} style={{ borderRadius: 14 }}>
+          {showNames ? '☑ ' : '☐ '}{t('avizier.publicOff', 'Nume')}
+        </button>
       </div>
       <div style={{ overflowX: 'auto' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 17 }}>
           <thead><tr>
-            <th style={{ ...th, textAlign: 'left' }}>{mode === 'unit' ? t('cashHist.unit', 'Unitate') : t('cashHist.owner', 'Proprietar')}</th>
-            {codes.map((k) => <th key={k} style={th}>{k}</th>)}
-            <th style={th}>{t('cashHist.total', 'Total')}</th>
+            {sortTh('name', mode === 'unit' ? t('cashHist.unit', 'Unitate') : t('cashHist.owner', 'Proprietar'), 'left')}
+            {codes.map((k) => <React.Fragment key={k}>{sortTh(k, k)}</React.Fragment>)}
+            {sortTh('total', t('cashHist.total', 'Total'))}
           </tr></thead>
           <tbody>
             {shown.map((e) => (
-              <tr key={e.id || 'none'} onClick={() => setSel(sel === e.id ? null : e.id)} style={{ cursor: 'pointer', background: sel === e.id ? 'rgba(42,120,214,0.08)' : undefined }}>
+              <tr key={e.id || 'none'} onClick={() => setSel(sel === e.id ? null : e.id)} style={{ cursor: 'pointer', background: sel === e.id ? 'var(--accent-soft)' : undefined }}>
                 <td style={{ ...td, textAlign: 'left', whiteSpace: 'normal', minWidth: 180 }}>
                   <div style={{ fontWeight: 600 }}>{name(e)}</div>
-                  {e.sub && <div className="muted" style={{ fontSize: 12 }}>{e.sub}</div>}
+                  {owner(e) && <div className="muted" style={{ fontSize: 15 }}>{owner(e)}</div>}
                 </td>
                 {codes.map((k) => <td key={k} style={td} className={e.byPeriod[k] ? undefined : 'muted'}>{e.byPeriod[k] ? money(c(e.byPeriod[k], k)) : '—'}</td>)}
                 <td style={{ ...td, fontWeight: 700 }}>{money(totalOf(e))}</td>
@@ -558,7 +721,7 @@ export function CashHistoryPanel({ communityId }: { communityId: string }) {
   const [err, setErr] = React.useState<string | null>(null)
   const [mode, setMode] = React.useState<Mode>('assoc')
   const [view, setView] = React.useState<'list' | 'chart'>('list')
-  const [cash, setCash] = React.useState<'flows' | 'accounts'>('flows')
+  const [cash, setCash] = React.useState<'flows' | 'accounts' | 'funds'>('flows')
   const [cur, setCur] = React.useState<'RON' | 'EUR'>('RON')
 
   React.useEffect(() => {
@@ -620,20 +783,20 @@ export function CashHistoryPanel({ communityId }: { communityId: string }) {
     ? t('cashHist.fxToRon', { rate: r4(latest.rate), date: dmy(latest.date) })
     : t('cashHist.fxToEur', { rate: r4(latest.sell), date: dmy(latest.date) }))
   const fxEst = eurAcc?.periods.some((p) => p.rateEstimated) && eurAcc?.fxRates ? t('cashHist.fxEstimated', { date: dmy(eurAcc.fxRates[0].date) }) : ''
-  const th: React.CSSProperties = { textAlign: 'right', padding: '6px 10px', fontSize: 12, color: 'var(--muted)', fontWeight: 600, borderBottom: '1px solid var(--border)', whiteSpace: 'nowrap' }
+  const th: React.CSSProperties = { textAlign: 'right', padding: '6px 10px', fontSize: 15, color: 'var(--muted)', fontWeight: 600, borderBottom: '1px solid var(--border)', whiteSpace: 'nowrap' }
   const td: React.CSSProperties = { textAlign: 'right', padding: '6px 10px', fontVariantNumeric: 'tabular-nums', borderBottom: '1px solid var(--border)', whiteSpace: 'nowrap' }
 
   return (
     <div className="stack" style={{ gap: 16 }}>
       <div className="card">
         <h3 style={{ marginTop: 0 }}>{t('cashHist.title', 'Istoric încasări și plăți')}</h3>
-        <p className="muted" style={{ marginTop: 0, fontSize: 13 }}>{t('cashHist.intro', 'Toate mișcările din casă și bancă, grupate pe perioada (lista) căreia îi aparțin. Transferurile între conturile asociației nu sunt nici încasări, nici plăți.')}</p>
+        <p className="muted" style={{ marginTop: 0, fontSize: 16 }}>{t('cashHist.intro', 'Toate mișcările din casă și bancă, grupate pe perioada (lista) căreia îi aparțin. Transferurile între conturile asociației nu sunt nici încasări, nici plăți.')}</p>
         {!rows.length ? <div className="muted">{t('cashHist.empty', 'Nu există încasări sau plăți înregistrate.')}</div> : (
           <>
             <div className="row" style={{ gap: 10, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', padding: '10px 0 14px', borderTop: '1px solid var(--border)' }}>
               <div className="row" style={{ gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-                <Seg label={t('cashHist.viewBy', '')} value={cash} onChange={setCash} opts={[['flows', t('cashHist.byFlows', 'Încasări / Plăți')], ['accounts', t('cashHist.byAccount', 'Pe cont bancar')]]} />
-                {(cash === 'accounts' || mode === 'assoc') && (
+                <Seg label={t('cashHist.viewBy', '')} value={cash} onChange={setCash} opts={[['flows', t('cashHist.byFlows', 'Încasări / Plăți')], ['accounts', t('cashHist.byAccount', 'Pe cont bancar')], ['funds', t('cashHist.byFund', 'Pe fond')]]} />
+                {(cash !== 'flows' || mode === 'assoc') && (
                   <Seg value={view} onChange={setView} opts={[['list', <>☰ {t('cashHist.viewList', 'Listă')}</>], ['chart', <>◔ {t('cashHist.viewChart', 'Grafic')}</>]]} />
                 )}
               </div>
@@ -641,11 +804,13 @@ export function CashHistoryPanel({ communityId }: { communityId: string }) {
             </div>
             {cash === 'flows' && (
               <div className="row" style={{ gap: 10, alignItems: 'center', marginBottom: 14, flexWrap: 'wrap' }}>
-                <span className="muted" style={{ fontSize: 13 }}>{t('cashHist.viewBy', 'Încasări pe:')}</span>
+                <span className="muted" style={{ fontSize: 16 }}>{t('cashHist.viewBy', 'Încasări pe:')}</span>
                 <Seg value={mode} onChange={setMode} opts={[['assoc', t('cashHist.byAssoc', 'Asociație')], ['owner', t('cashHist.byOwner', 'Proprietar')], ['unit', t('cashHist.byUnit', 'Unitate')]]} />
               </div>
             )}
-            {cash === 'accounts' ? (
+            {cash === 'funds' ? (
+              <FundsView funds={data.funds ?? []} anchor={data.fundAnchor} unassigned={data.unassigned ?? { ron: 0, eur: 0 }} rows={rows} view={view} fx={fx} t={t} th={th} td={td} />
+            ) : cash === 'accounts' ? (
               <AccountsView accounts={data.accounts ?? []} rows={rows} view={view} fx={fx} t={t} th={th} td={td} />
             ) : mode !== 'assoc' ? (
               <EntityReceipts mode={mode} data={data} fx={fx} t={t} th={th} td={td} />
@@ -655,7 +820,7 @@ export function CashHistoryPanel({ communityId }: { communityId: string }) {
                 inLabel={t('cashHist.in', 'Încasări')} outLabel={t('cashHist.out', 'Plăți')} t={t} />
             ) : (
               <div style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 17 }}>
                   <thead>
                     <tr>
                       <th style={{ ...th, textAlign: 'left' }}>{t('cashHist.period', 'Perioada')}</th>
@@ -681,11 +846,11 @@ export function CashHistoryPanel({ communityId }: { communityId: string }) {
                     </tr>
                   </tbody>
                 </table>
-                <div className="muted" style={{ fontSize: 12, marginTop: 8 }}>{t('cashHist.balanceHint', '')}</div>
+                <div className="muted" style={{ fontSize: 15, marginTop: 8 }}>{t('cashHist.balanceHint', '')}</div>
               </div>
             )}
             {(fxNote || missingFx.length > 0) && (
-              <div style={{ fontSize: 12, marginTop: 10, color: 'var(--muted)', display: 'flex', gap: 6, alignItems: 'baseline' }}>
+              <div style={{ fontSize: 15, marginTop: 10, color: 'var(--muted)', display: 'flex', gap: 6, alignItems: 'baseline' }}>
                 <span aria-hidden>⇄</span>
                 <div>
                   {fxNote && <span title={latest?.source}>{fxNote}{fxEst ? ' ' + fxEst : ''}</span>}

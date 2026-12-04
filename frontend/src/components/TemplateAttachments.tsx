@@ -110,7 +110,7 @@ export function AttachmentPane({ communityId, periodCode, templateCode, template
           {files.map((f) => (
             <li key={f.id} className="row" style={{ gap: 8, alignItems: 'center' }}>
               <span>{f.fileName}</span>
-              {typeof f.size === 'number' && <span className="muted" style={{ fontSize: 12 }}>({Math.round(f.size / 1024)} KB)</span>}
+              {typeof f.size === 'number' && <span className="muted" style={{ fontSize: 15 }}>({Math.round(f.size / 1024)} KB)</span>}
               <button className="btn tertiary" type="button" onClick={() => handleDownload(f.id)}>
                 Download
               </button>

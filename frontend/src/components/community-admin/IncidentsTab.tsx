@@ -22,6 +22,8 @@ type Incident = {
   reporterPhone?: string | null
   reporterEmail?: string | null
   createdAt?: string
+  openedAt?: string | null
+  dueAt?: string | null
   serviceItem?: { id: string; name: string; domain: string } | null
   reporterUnit?: { id: string; code: string } | null
   createdBy?: { name: string | null; email: string } | null
@@ -32,8 +34,9 @@ type Reporter = { id: string; label: string; name: string | null; email: string 
 type Form = {
   title: string; description: string; serviceItemId: string; serviceStatus: string; equipment: string
   reporterUnitId: string; reporterName: string; reporterPhone: string; reporterEmail: string
+  openedAt: string; dueAt: string
 }
-const EMPTY: Form = { title: '', description: '', serviceItemId: '', serviceStatus: '', equipment: '', reporterUnitId: '', reporterName: '', reporterPhone: '', reporterEmail: '' }
+const EMPTY: Form = { title: '', description: '', serviceItemId: '', serviceStatus: '', equipment: '', reporterUnitId: '', reporterName: '', reporterPhone: '', reporterEmail: '', openedAt: '', dueAt: '' }
 // The equipment picker's value packs name + variant ("" variant = every unit with that equipment).
 const SEP = '\u0001'
 const packEq = (name?: string | null, variant?: string | null) => (name ? `${name}${SEP}${variant ?? ''}` : '')
@@ -105,6 +108,8 @@ export function IncidentsTab({ communityId, readOnly = false }: Props) {
       reporterName: form.reporterName,
       reporterPhone: form.reporterPhone,
       reporterEmail: form.reporterEmail,
+      openedAt: form.openedAt || null,
+      dueAt: form.dueAt || null,
     }
   }
 
@@ -134,6 +139,7 @@ export function IncidentsTab({ communityId, readOnly = false }: Props) {
       title: r.title, description: r.description ?? '', serviceItemId: r.serviceItemId ?? '', serviceStatus: r.serviceStatus ?? '',
       equipment: packEq(r.equipmentName, r.equipmentVariant), reporterUnitId: r.reporterUnitId ?? '',
       reporterName: r.reporterName ?? '', reporterPhone: r.reporterPhone ?? '', reporterEmail: r.reporterEmail ?? '',
+      openedAt: (r.openedAt ?? r.createdAt ?? '').slice(0, 10), dueAt: (r.dueAt ?? '').slice(0, 10),
     })
   }
 
@@ -164,7 +170,7 @@ export function IncidentsTab({ communityId, readOnly = false }: Props) {
           </div>
           <div className="row" style={{ gap: 8, alignItems: 'center' }}>
             <span className={openCount ? 'badge negative' : 'badge'}>{t('incidents.openCount', { n: openCount })}</span>
-            <label className="row" style={{ gap: 4, alignItems: 'center', fontSize: 13 }}>
+            <label className="row" style={{ gap: 4, alignItems: 'center', fontSize: 16 }}>
               <input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} />
               {t('incidents.onlyOpen', 'Doar deschise')}
             </label>
@@ -209,6 +215,16 @@ export function IncidentsTab({ communityId, readOnly = false }: Props) {
               </label>
             )}
           </div>
+          <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+            <label className="stack" style={{ gap: 2 }}>
+              <span className="label">{t('problems.openedAt', 'Data creării')}</span>
+              <input className="input" type="date" value={form.openedAt} onChange={(e) => setForm((f) => ({ ...f, openedAt: e.target.value }))} />
+            </label>
+            <label className="stack" style={{ gap: 2 }}>
+              <span className="label">{t('problems.dueAt', 'Data estimată')}</span>
+              <input className="input" type="date" value={form.dueAt} onChange={(e) => setForm((f) => ({ ...f, dueAt: e.target.value }))} />
+            </label>
+          </div>
           <input className="input" required placeholder={t('incidents.title', 'Titlu')} value={form.title} onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))} />
           <textarea className="input" style={{ minHeight: 70 }} placeholder={t('incidents.description', 'Descriere')} value={form.description} onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))} />
           <div>
@@ -243,16 +259,17 @@ export function IncidentsTab({ communityId, readOnly = false }: Props) {
                 {r.serviceItem && <span className="badge secondary">{r.serviceItem.domain} · {r.serviceItem.name}</span>}
                 {r.serviceStatus && <span className={actionTone(r.serviceStatus)}>{labelOf(meta?.incidentActions, r.serviceStatus)}</span>}
                 {r.equipmentName && <span className="badge">{r.equipmentName}{r.equipmentVariant ? ` — ${r.equipmentVariant}` : ''}</span>}
-                {r.createdAt && <span className="muted" style={{ fontSize: 12 }}>{new Date(r.createdAt).toLocaleString(lang === 'ro' ? 'ro-RO' : 'en-GB')}</span>}
+                {(r.openedAt ?? r.createdAt) && <span className="muted" style={{ fontSize: 15 }}>{new Date((r.openedAt ?? r.createdAt)!).toLocaleString(lang === 'ro' ? 'ro-RO' : 'en-GB')}</span>}
+                {r.dueAt && <span className="muted" style={{ fontSize: 15 }}>· {t('problems.dueAt', 'Data estimată')}: {new Date(r.dueAt).toLocaleDateString(lang === 'ro' ? 'ro-RO' : 'en-GB')}</span>}
               </div>
               {r.description && <div className="muted">{r.description}</div>}
               {!!r.affectedUnits?.length && (
-                <div style={{ fontSize: 13 }}>
+                <div style={{ fontSize: 16 }}>
                   <span className="muted">{t('incidents.affected', { n: r.affectedUnits.length })}: </span>
                   {r.affectedUnits.map((u) => u.label).join(', ')}
                 </div>
               )}
-              <div style={{ fontSize: 13 }}>
+              <div style={{ fontSize: 16 }}>
                 <span className="muted">{t('incidents.reporter', 'Raportat de')}: </span>
                 {r.reporterUnitId || r.reporterName
                   ? [reporterLabel(r), r.reporterName, r.reporterPhone, r.reporterEmail].filter(Boolean).join(' · ')

@@ -187,6 +187,17 @@ export const AVIZIER_FUND_GROUP_META: (EnumMeta & { sortOrder: number })[] = [
   { key: 'penalizari', label: 'Penalizări', hint: 'Penalizări de întârziere, pe fond', sortOrder: 9 },
 ]
 
+// Alternative avizier banding by management dimension (the same Operațional / Tactic / Strategic the
+// budget and the mobile app use): Operațional = Întreținere + Penalizări (the monthly services and
+// their late fees), Tactic = the other contribution funds (Rulment, Reparații, …), Strategic = the
+// strategic-domain funds (Reabilitare 1–3). Derived per fund like AVIZIER_FUND_GROUP_META, so a new
+// fund lands in the right band without code changes.
+export const AVIZIER_DIMENSION_META: (EnumMeta & { sortOrder: number })[] = [
+  { key: 'OPERATIONAL', label: 'Operațional', hint: 'Întreținere + Penalizări', sortOrder: 0 },
+  { key: 'TACTIC', label: 'Tactic', hint: 'Rulment, Reparații', sortOrder: 1 },
+  { key: 'STRATEGIC', label: 'Strategic', hint: 'Reabilitare 1, 2, 3', sortOrder: 2 },
+]
+
 // Risk-exposure tiers (#13) — the escalation an arrears reaches by age, measured in days overdue
 // from the scadență (due date). `maxDays` is the inclusive upper bound of the tier (null = open-ended);
 // `action` names the legal step the tier warrants. `tone` maps to the UI severity colours.
@@ -292,6 +303,7 @@ export const COMMUNITY_METADATA = {
   allocationMethods: ALLOCATION_METHOD_META,
   fundDomains: FUND_DOMAIN_META,
   avizierFundGroups: AVIZIER_FUND_GROUP_META,
+  avizierDimensions: AVIZIER_DIMENSION_META,
   riskTiers: RISK_TIER_META,
   intakeBatchStatuses: INTAKE_BATCH_STATUS_META,
   intakeRecordKinds: INTAKE_RECORD_KIND_META,

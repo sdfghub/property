@@ -265,7 +265,7 @@ export function FundsTab({ funds, fundError, communityCode, onRefreshFunds, read
         <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
             <div className="muted">{t('funds.import.title')}</div>
-            <div className="muted" style={{ fontSize: 12 }}>{t('funds.import.subtitle')}</div>
+            <div className="muted" style={{ fontSize: 15 }}>{t('funds.import.subtitle')}</div>
           </div>
           <div className="row" style={{ gap: 8, alignItems: 'center' }}>
             {importError && <span className="badge negative">{importError}</span>}
@@ -308,8 +308,8 @@ export function FundsTab({ funds, fundError, communityCode, onRefreshFunds, read
                   aria-selected={isActive}
                   style={{
                     padding: '8px 12px',
-                    background: isActive ? 'rgba(43,212,213,0.15)' : undefined,
-                    borderColor: isActive ? 'rgba(43,212,213,0.5)' : undefined,
+                    background: isActive ? 'var(--accent-soft)' : undefined,
+                    borderColor: isActive ? 'var(--accent-border)' : undefined,
                   }}
                 >
                   {label}
@@ -380,7 +380,7 @@ export function FundsTab({ funds, fundError, communityCode, onRefreshFunds, read
                 <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
                   <div>
                     <div className="muted">{t('funds.invoices', 'Invoices')}</div>
-                    <div className="muted" style={{ fontSize: 12 }}>{t('funds.linkHelp', 'Link vendor invoices to this fund')}</div>
+                    <div className="muted" style={{ fontSize: 15 }}>{t('funds.linkHelp', 'Link vendor invoices to this fund')}</div>
                   </div>
                   <div className="row" style={{ gap: 8, alignItems: 'center' }}>
                     {invLoading && <div className="muted">{t('communities.loading', 'Loading...')}</div>}
@@ -493,7 +493,7 @@ export function FundsTab({ funds, fundError, communityCode, onRefreshFunds, read
                               • {inv.gross} {inv.currency || 'RON'}
                             </span>
                           )}
-                          <div className="muted" style={{ fontSize: 12 }}>
+                          <div className="muted" style={{ fontSize: 15 }}>
                             {links.map((l, idx) => (
                               <span key={`${invId}-${l.portionKey ?? 'default'}-${idx}`} style={{ marginRight: 8 }}>
                                 {t('funds.linkedPortion', 'Portion')}: {l.amount ?? inv?.gross ?? ''}{' '}

@@ -179,7 +179,7 @@ export function InventoryTab({ communityId, readOnly = false }: Props) {
                   <div>
                     <strong>{asset.name}</strong>
                     {asset.description ? <div className="muted">{asset.description}</div> : null}
-                    <div className="muted" style={{ fontSize: 12 }}>
+                    <div className="muted" style={{ fontSize: 15 }}>
                       {t('inventory.rulesCount', { count: asset.rules?.length || 0 })}
                     </div>
                   </div>
@@ -202,7 +202,7 @@ export function InventoryTab({ communityId, readOnly = false }: Props) {
                           <div key={rule.id} className="row" style={{ justifyContent: 'space-between', gap: 12 }}>
                             <div>
                               <strong>{rule.title}</strong>
-                              <div className="muted" style={{ fontSize: 12 }}>
+                              <div className="muted" style={{ fontSize: 15 }}>
                                 {t('inventory.ruleEvery', { days: rule.intervalDays })} · {t('inventory.nextDue')}:{' '}
                                 {new Date(rule.nextDueAt).toLocaleDateString()}
                               </div>

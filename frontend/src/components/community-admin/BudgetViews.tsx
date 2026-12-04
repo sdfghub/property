@@ -62,7 +62,7 @@ export const PURPOSE_COLOR: Record<string, string> = {
 function tone(v: number, budget: number) {
   if (Math.abs(v) < 0.5) return 'var(--muted,#888)'
   if (v < 0) return 'var(--success,#248a3d)'
-  return budget > 0 && v / budget < 0.05 ? 'var(--warn,#8a5200)' : 'var(--danger,#d70015)'
+  return budget > 0 && v / budget < 0.05 ? 'var(--warn,#8a5200)' : 'var(--danger,#c62828)'
 }
 const signed = (v: number) => `${v > 0 ? '+' : ''}${money0(v)}`
 /** "2026", "2022–2025" or "2022, 2026". */
@@ -91,7 +91,7 @@ function PurposeBar({ byPurpose, purposes }: { byPurpose: Record<string, Tot>; p
 
 function Legend({ purposes }: { purposes: Purpose[] }) {
   return (
-    <div className="row" style={{ gap: 12, fontSize: 12, flexWrap: 'wrap' }}>
+    <div className="row" style={{ gap: 12, fontSize: 15, flexWrap: 'wrap' }}>
       {purposes.map((p) => (
         <span key={p.code} className="row" style={{ gap: 4, alignItems: 'center' }}>
           <span style={{ width: 10, height: 10, borderRadius: 2, background: PURPOSE_COLOR[p.code], display: 'inline-block' }} />
@@ -104,7 +104,7 @@ function Legend({ purposes }: { purposes: Purpose[] }) {
 
 function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
-    <label className="row" style={{ gap: 6, fontSize: 12, alignItems: 'center' }}>
+    <label className="row" style={{ gap: 6, fontSize: 15, alignItems: 'center' }}>
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} /> {label}
     </label>
   )
@@ -117,9 +117,9 @@ export function AnnualCards({ annual }: { annual: Annual }) {
       {[...annual.purposes.map((p) => ({ key: p.code, label: p.label, color: PURPOSE_COLOR[p.code], tot: annual.byPurpose.find((x) => x.code === p.code)!.totals })),
         { key: 'TOTAL', label: t('budget.total', 'Total'), color: undefined as string | undefined, tot: annual.totals }].map((c) => (
         <div key={c.key} className="card" style={{ flex: '1 1 180px', minWidth: 180, borderTop: c.color ? `3px solid ${c.color}` : undefined }}>
-          <div className="muted" style={{ fontSize: 12 }}>{c.label} · {yearsLabel(annual.years)}</div>
+          <div className="muted" style={{ fontSize: 15 }}>{c.label} · {yearsLabel(annual.years)}</div>
           <div style={{ fontSize: 20, fontWeight: 600 }}>{money0(c.tot.budget)}</div>
-          <div className="muted" style={{ fontSize: 12 }}>{t('budget.annual.kpi', { a: money0(c.tot.actual), f: money0(c.tot.forecast) })}</div>
+          <div className="muted" style={{ fontSize: 15 }}>{t('budget.annual.kpi', { a: money0(c.tot.actual), f: money0(c.tot.forecast) })}</div>
         </div>
       ))}
     </div>
@@ -131,8 +131,8 @@ function CheckLine({ annual }: { annual: Annual }) {
   const c = annual.check
   const ok = [c.byService, c.byFund, c.byPurpose, c.byProject].every((v) => Math.abs(v - c.total) < 0.05)
   return ok
-    ? <div className="muted" style={{ fontSize: 11, marginTop: 8 }}>{t('budget.annual.checkShort', { v: money0(c.total) })}</div>
-    : <div style={{ fontSize: 11, marginTop: 8 }}><span className="badge negative">{t('budget.annual.checkKo', 'nu se reconciliază')}</span> {t('budget.annual.check', { s: money(c.byService), f: money(c.byFund), p: money(c.byPurpose), j: money(c.byProject) })}</div>
+    ? <div className="muted" style={{ fontSize: 14, marginTop: 8 }}>{t('budget.annual.checkShort', { v: money0(c.total) })}</div>
+    : <div style={{ fontSize: 14, marginTop: 8 }}><span className="badge negative">{t('budget.annual.checkKo', 'nu se reconciliază')}</span> {t('budget.annual.check', { s: money(c.byService), f: money(c.byFund), p: money(c.byPurpose), j: money(c.byProject) })}</div>
 }
 
 function MonthHeads({ label }: { label: string }) {
@@ -202,12 +202,12 @@ function ContributionRows({ items, indent, pad, hideZero, onLine, onProject }: {
       {items.filter((it) => !hideZero || it.budget || it.actual || it.forecast).map((it) => {
         const note = [it.weight != null && it.weight < 0.9999 ? pct(it.weight) : null, it.crossFund ? t('budget.fund.cross', 'plăți din acest fond') : null].filter(Boolean).join(' · ')
         return (
-          <tr key={`${it.kind}-${it.id}`} onClick={() => (it.kind === 'LINE' ? onLine(it.id) : onProject(it.code))} style={{ cursor: 'pointer', fontSize: 12 }}>
+          <tr key={`${it.kind}-${it.id}`} onClick={() => (it.kind === 'LINE' ? onLine(it.id) : onProject(it.code))} style={{ cursor: 'pointer', fontSize: 15 }}>
             <td style={{ paddingLeft: indent }}>
               <Dot purpose={it.purpose} />{it.name}
               {/* What kind of cost this is (Proiect, Consum, Abonament, Reparație, …) — label from the API. */}
               {it.costTypeLabel && (
-                <span className="badge" style={{ fontSize: 10, marginLeft: 6, padding: '1px 6px', verticalAlign: 'middle',
+                <span className="badge" style={{ fontSize: 13, marginLeft: 6, padding: '1px 6px', verticalAlign: 'middle',
                   ...(it.costType === 'PROJECT' ? { background: 'var(--chip-bg)', color: 'var(--chip-text)', borderColor: 'var(--accent-border)' } : {}) }}>{it.costTypeLabel}</span>
               )}
               {note ? <span className="muted"> · {note}</span> : null}
@@ -253,7 +253,7 @@ export function ServiceView({ annual, onLine, onProject }: { annual: Annual; onL
                         <td style={{ paddingLeft: 24 }}>
                           <div>
                             {s.items.length ? (sOpen ? '▾ ' : '▸ ') : ''}{s.name ?? t('budget.svc.unassigned', 'Fără serviciu')}
-                            {s.evaluated && s.level != null && <span className="muted" title={t('budget.svc.levelHint', 'Nivelul actual al serviciului (0–5) din evaluarea serviciilor.')} style={{ fontSize: 11 }}> · {t('budget.svc.levelShort', { l: s.level })}</span>}
+                            {s.evaluated && s.level != null && <span className="muted" title={t('budget.svc.levelHint', 'Nivelul actual al serviciului (0–5) din evaluarea serviciilor.')} style={{ fontSize: 14 }}> · {t('budget.svc.levelShort', { l: s.level })}</span>}
                           </div>
                           <PurposeBar byPurpose={s.byPurpose} purposes={P} />
                         </td>
@@ -272,7 +272,7 @@ export function ServiceView({ annual, onLine, onProject }: { annual: Annual; onL
           </tr>
         </tbody>
       </table>
-      <div className="muted" style={{ fontSize: 11, marginTop: 8 }}>{t('budget.svc.note', 'Un cost comun mai multor servicii se împarte după ponderile din „Proiect - Serviciu”. Pentru proiectele multianuale intră doar tranșa anului; forecastul proiectului cuprinde plățile anului și restul de cost estimat pentru tranșele rămase.')}</div>
+      <div className="muted" style={{ fontSize: 14, marginTop: 8 }}>{t('budget.svc.note', 'Un cost comun mai multor servicii se împarte după ponderile din „Proiect - Serviciu”. Pentru proiectele multianuale intră doar tranșa anului; forecastul proiectului cuprinde plățile anului și restul de cost estimat pentru tranșele rămase.')}</div>
       <CheckLine annual={annual} />
     </div>
   )
@@ -349,7 +349,7 @@ export function FundView({ annual, onLine, onProject }: { annual: Annual; onLine
           </tr>
         </tbody>
       </table>
-      <div className="muted" style={{ fontSize: 11, marginTop: 8 }}>{t('budget.fund.annualNote', 'Bugetul și restul de cost estimat stau pe fondul din care e planificată linia sau proiectul; actualul urmează fondul fiecărei plăți, deci un proiect plătit din mai multe fonduri apare la fiecare dintre ele.')}</div>
+      <div className="muted" style={{ fontSize: 14, marginTop: 8 }}>{t('budget.fund.annualNote', 'Bugetul și restul de cost estimat stau pe fondul din care e planificată linia sau proiectul; actualul urmează fondul fiecărei plăți, deci un proiect plătit din mai multe fonduri apare la fiecare dintre ele.')}</div>
       <CheckLine annual={annual} />
     </div>
   )
@@ -416,7 +416,7 @@ export function ProjectsView({ portfolio, annual, onProject }: { portfolio: Port
                         </div>
                       ) : null}
                     </td>
-                    <td style={{ fontSize: 12 }}>{p.fundName ?? '—'}</td>
+                    <td style={{ fontSize: 15 }}>{p.fundName ?? '—'}</td>
                     <td style={R}>{money0(p.budget)}</td>
                     <Nums tot={totOf([p.code])} />
                   </tr>
@@ -426,7 +426,7 @@ export function ProjectsView({ portfolio, annual, onProject }: { portfolio: Port
           })}
         </tbody>
       </table>
-      <div className="muted" style={{ fontSize: 11, marginTop: 8 }}>{t('budget.prj.selNote', { y: label })}</div>
+      <div className="muted" style={{ fontSize: 14, marginTop: 8 }}>{t('budget.prj.selNote', { y: label })}</div>
     </div>
   )
 }
@@ -505,7 +505,7 @@ export function YearSelector({ available, selected, fiscalYear, onChange }: { av
         <div className="row" style={{ gap: 4, flexWrap: 'wrap' }}>
           {available.map((y) => (
             <button key={y} type="button" className={`btn small ${set.has(y) ? '' : 'ghost'}`} onClick={() => toggle(y)} aria-pressed={set.has(y)}
-              style={Number(y) === fiscalYear ? { outline: '1px solid var(--accent,#0071e3)', outlineOffset: -1 } : undefined}>{y}</button>
+              style={Number(y) === fiscalYear ? { outline: '1px solid var(--accent,#0e4d6b)', outlineOffset: -1 } : undefined}>{y}</button>
           ))}
         </div>
         <div className="row" style={{ gap: 4, flexWrap: 'wrap' }}>
@@ -554,9 +554,9 @@ export function MultiYearView({ multiYear: m, years, unit, rates }: { multiYear:
     <>
     <div className="row" style={{ gap: 12, flexWrap: 'wrap' }}>
       {cards.map(([label, v, main]) => (
-        <div key={label} className="card" style={{ flex: '1 1 160px', minWidth: 160, borderTop: main ? '3px solid var(--accent,#0071e3)' : undefined }}>
-          <div className="muted" style={{ fontSize: 12 }}>{label}</div>
-          <div style={{ fontSize: main ? 22 : 18, fontWeight: 600 }}>{money0(v)} <span className="muted" style={{ fontSize: 12, fontWeight: 400 }}>{unit}</span></div>
+        <div key={label} className="card" style={{ flex: '1 1 160px', minWidth: 160, borderTop: main ? '3px solid var(--accent,#0e4d6b)' : undefined }}>
+          <div className="muted" style={{ fontSize: 15 }}>{label}</div>
+          <div style={{ fontSize: main ? 22 : 18, fontWeight: 600 }}>{money0(v)} <span className="muted" style={{ fontSize: 15, fontWeight: 400 }}>{unit}</span></div>
         </div>
       ))}
     </div>
@@ -576,7 +576,7 @@ export function MultiYearView({ multiYear: m, years, unit, rates }: { multiYear:
             {Y.map((y) => (
               <th key={y} style={R} title={rates?.[y]?.basis}>
                 {mc.monthly ? monthLabel(y, lang, multi) : y}
-                {!mc.monthly && rates?.[y] && <div className="muted" style={{ fontSize: 10, fontWeight: 400 }}>{t('budget.fx.rate', { r: rates[y].rate.toLocaleString('ro-RO', { minimumFractionDigits: 4 }) })}</div>}
+                {!mc.monthly && rates?.[y] && <div className="muted" style={{ fontSize: 13, fontWeight: 400 }}>{t('budget.fx.rate', { r: rates[y].rate.toLocaleString('ro-RO', { minimumFractionDigits: 4 }) })}</div>}
               </th>
             ))}
             <th style={R}>{t('budget.total', 'Total')}</th>
@@ -616,7 +616,7 @@ export function MultiYearView({ multiYear: m, years, unit, rates }: { multiYear:
           </tr>
         </tbody>
       </table>
-      <div className="muted" style={{ fontSize: 11, marginTop: 8 }}>{t('budget.my.note', 'Bugetul pe ani din Portofoliu. Un cost comun mai multor servicii se împarte după ponderile din „Proiect - Serviciu”.')}</div>
+      <div className="muted" style={{ fontSize: 14, marginTop: 8 }}>{t('budget.my.note', 'Bugetul pe ani din Portofoliu. Un cost comun mai multor servicii se împarte după ponderile din „Proiect - Serviciu”.')}</div>
     </div>
     </>
   )
@@ -667,12 +667,12 @@ export function ProjectModal({ project: p, years, onClose, onLine }: { project: 
         <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
           <div>
             <h4 style={{ margin: 0 }}>{p.name}</h4>
-            <div className="muted" style={{ fontSize: 12 }}>{[p.programName, p.scope !== p.name ? p.scope : null].filter(Boolean).join(' · ')}</div>
+            <div className="muted" style={{ fontSize: 15 }}>{[p.programName, p.scope !== p.name ? p.scope : null].filter(Boolean).join(' · ')}</div>
           </div>
           <button className="btn ghost small" onClick={onClose}>✕</button>
         </div>
         <div className="stack" style={{ gap: 12, marginTop: 8 }}>
-          <div className="row" style={{ gap: 16, flexWrap: 'wrap', fontSize: 13 }}>
+          <div className="row" style={{ gap: 16, flexWrap: 'wrap', fontSize: 16 }}>
             <span>{t('budget.col.fund', 'Fond sursă')}: <strong>{p.fundName ?? '—'}</strong>{p.fundLabel && p.fundLabel !== p.fundName ? <span className="muted"> ({p.fundLabel})</span> : null}</span>
             <span>{t('budget.prj.vote', 'Vot / ani')}: <strong>{p.voteYear ?? '—'}{p.durationYears ? ` · ${t('budget.prj.years', { n: p.durationYears })}` : ''}</strong></span>
             {p.budgetEur != null && <span>EUR: <strong>{money(p.budgetEur)}</strong></span>}
@@ -681,21 +681,21 @@ export function ProjectModal({ project: p, years, onClose, onLine }: { project: 
           <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
             {kpis.map(([label, v, kind]) => (
               <div key={label} className="card" style={{ padding: '6px 10px', minWidth: 110 }}>
-                <div className="muted" style={{ fontSize: 11 }}>{label}</div>
+                <div className="muted" style={{ fontSize: 14 }}>{label}</div>
                 <div style={{ fontWeight: 600, color: kind === 'v' && v != null ? tone(v, p.budget ?? 0) : undefined }}>{kind === 'v' && v != null ? signed(v) : money(v)}</div>
               </div>
             ))}
           </div>
 
-          <div className="row" style={{ gap: 24, flexWrap: 'wrap', fontSize: 13 }}>
+          <div className="row" style={{ gap: 24, flexWrap: 'wrap', fontSize: 16 }}>
             <div>
-              <div className="muted" style={{ fontSize: 11 }}>{t('budget.prj.byFund', 'Plăți pe fonduri')}</div>
+              <div className="muted" style={{ fontSize: 14 }}>{t('budget.prj.byFund', 'Plăți pe fonduri')}</div>
               {p.paidByFund.length ? p.paidByFund.map((f) => <div key={f.code ?? '_'}>{f.name ?? t('budget.fundToConfirm', 'de confirmat')}: <strong>{money(f.amount)}</strong></div>) : <div>—</div>}
             </div>
             <div>
-              <div className="muted" style={{ fontSize: 11 }}>{t('budget.prj.services', 'Servicii deservite')}</div>
+              <div className="muted" style={{ fontSize: 14 }}>{t('budget.prj.services', 'Servicii deservite')}</div>
               {p.serviceSplit.map((s) => <div key={s.code}>{s.label ?? t('budget.svc.unassigned', 'Fără serviciu')}: <strong>{pct(s.weight)}</strong></div>)}
-              {p.serviceSplitNote && <div className="muted" style={{ fontSize: 11 }}>{p.serviceSplitNote}</div>}
+              {p.serviceSplitNote && <div className="muted" style={{ fontSize: 14 }}>{p.serviceSplitNote}</div>}
             </div>
           </div>
 
@@ -739,7 +739,7 @@ export function ProjectModal({ project: p, years, onClose, onLine }: { project: 
                   )}
                 </tbody>
               </table>
-              <div className="card" style={{ background: 'var(--surface-2, rgba(0,0,0,0.03))', fontSize: 13 }}>
+              <div className="card" style={{ background: 'var(--surface-2, rgba(0,0,0,0.03))', fontSize: 16 }}>
                 {t('budget.prj.yearSlice', { y: p.year.year, b: money(p.year.budget), a: money(p.year.actual), f: money(p.year.forecast) })}
                 {p.year.overdue && <div style={{ marginTop: 4 }}><span className="badge warning">{t('budget.prj.overdue', 'tranșe depășite')}</span> {t('budget.prj.overdueHint', 'Tranșele din Portofoliu sunt în anii trecuți, dar proiectul are încă cost de plătit; restul e estimat în anul curent până la o replanificare.')}</div>}
               </div>
@@ -763,8 +763,8 @@ export function ProjectModal({ project: p, years, onClose, onLine }: { project: 
               <tbody>
                 {p.lines.map((l) => (
                   <tr key={l.id} onClick={() => onLine(l.id)} style={{ cursor: 'pointer' }}>
-                    <td><div>{l.name}</div>{l.area ? <div className="muted" style={{ fontSize: 11 }}>{l.area}</div> : null}</td>
-                    <td style={{ fontSize: 12 }}>{l.fundName ?? '—'}</td>
+                    <td><div>{l.name}</div>{l.area ? <div className="muted" style={{ fontSize: 14 }}>{l.area}</div> : null}</td>
+                    <td style={{ fontSize: 15 }}>{l.fundName ?? '—'}</td>
                     <td style={R}>{money(l.metrics.budget)}</td>
                     <td style={R}>{l.metrics.committed == null ? '—' : money(l.metrics.committed)}</td>
                     <td style={R}>{money(l.metrics.actual)}</td>
@@ -775,7 +775,7 @@ export function ProjectModal({ project: p, years, onClose, onLine }: { project: 
               </tbody>
             </table>
           )}
-          {p.source && <div className="muted" style={{ fontSize: 11 }}>{t('budget.source', 'Sursă')}: {p.source}</div>}
+          {p.source && <div className="muted" style={{ fontSize: 14 }}>{t('budget.source', 'Sursă')}: {p.source}</div>}
         </div>
       </div>
     </div>
@@ -831,7 +831,7 @@ export function FxPanel({ years, rates, fundBudgetRon, onSave }: {
                     <button type="button" className="btn small" disabled={busy === y || !(parseRate(e.rate) > 0) || (r && Math.abs(parseRate(e.rate) - r.rate) < 1e-7)} onClick={() => save(y, { rate: parseRate(e.rate) })}>{t('common.save', 'Salvează')}</button>
                   </div>
                 </td>
-                <td className="muted" style={{ fontSize: 12 }}>{r?.basis ?? '—'}{r?.manual ? <span className="badge" style={{ marginLeft: 6 }}>{t('budget.fx.manual', 'editat')}</span> : null}</td>
+                <td className="muted" style={{ fontSize: 15 }}>{r?.basis ?? '—'}{r?.manual ? <span className="badge" style={{ marginLeft: 6 }}>{t('budget.fx.manual', 'editat')}</span> : null}</td>
                 <td>
                   {funds.length ? (
                     <div className="row" style={{ gap: 4, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -845,7 +845,7 @@ export function FxPanel({ years, rates, fundBudgetRon, onSave }: {
                         {f && eurN > 0 ? t('budget.fx.apply', { r: fmtRate(f.ron / eurN) }) : t('budget.fx.applyEmpty', 'Aplică')}
                       </button>
                     </div>
-                  ) : <span className="muted" style={{ fontSize: 12 }}>{t('budget.fx.noFund', 'niciun fond cu buget în acest an')}</span>}
+                  ) : <span className="muted" style={{ fontSize: 15 }}>{t('budget.fx.noFund', 'niciun fond cu buget în acest an')}</span>}
                 </td>
               </tr>
             )
@@ -853,7 +853,7 @@ export function FxPanel({ years, rates, fundBudgetRon, onSave }: {
         </tbody>
       </table>
       {err && <div className="badge negative" style={{ marginTop: 6 }}>{err}</div>}
-      <div className="muted" style={{ fontSize: 11, marginTop: 6 }}>{t('budget.fx.help', 'Fiecare an se convertește la cursul lui. „Din fond”: cursul = bugetul fondului în acel an (lei) ÷ suma în EUR, deci fondul are exact suma în EUR. Cursurile editate rămân și după reimportul bugetului.')}</div>
+      <div className="muted" style={{ fontSize: 14, marginTop: 6 }}>{t('budget.fx.help', 'Fiecare an se convertește la cursul lui. „Din fond”: cursul = bugetul fondului în acel an (lei) ÷ suma în EUR, deci fondul are exact suma în EUR. Cursurile editate rămân și după reimportul bugetului.')}</div>
     </div>
   )
 }
@@ -862,7 +862,7 @@ export function FxPanel({ years, rates, fundBudgetRon, onSave }: {
 export function Definitions() {
   const { t } = useI18n()
   return (
-    <details className="card" style={{ padding: '8px 12px', fontSize: 13 }}>
+    <details className="card" style={{ padding: '8px 12px', fontSize: 16 }}>
       <summary style={{ cursor: 'pointer', fontWeight: 600 }}>{t('budget.def.title', 'Ce înseamnă Buget, Actual, Forecast și Abatere')}</summary>
       <dl style={{ margin: '8px 0 0', display: 'grid', gridTemplateColumns: 'max-content 1fr', gap: '6px 12px' }}>
         <dt style={{ fontWeight: 600 }}>{t('budget.def.budget', 'Buget')}</dt><dd style={{ margin: 0 }}>{t('budget.def.budgetText', '')}</dd>

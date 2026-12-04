@@ -29,7 +29,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
         <p style={{ color: '#666' }}>
           Aplicația a întâmpinat o eroare neașteptată. Detaliile de mai jos ajută la depanare.
         </p>
-        <pre style={{ background: '#f6f6f7', padding: 12, borderRadius: 8, overflow: 'auto', fontSize: 12, whiteSpace: 'pre-wrap' }}>
+        <pre style={{ background: '#f6f6f7', padding: 12, borderRadius: 8, overflow: 'auto', fontSize: 15, whiteSpace: 'pre-wrap' }}>
           {error.message}
           {error.stack ? '\n\n' + error.stack : ''}
         </pre>

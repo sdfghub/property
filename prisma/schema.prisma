@@ -116,6 +116,8 @@ enum TicketType {
   INCIDENT
   TASK
   REQUEST
+  /// Root cause behind one or more incidents or a lasting weakness of a service (ITSM "problem").
+  PROBLEM
 }
 
 /// Classification for REQUEST tickets — who/what the request concerns.
@@ -965,6 +967,7 @@ model Vendor {
   community     Community       @relation(fields: [communityId], references: [id])
   VendorInvoice VendorInvoice[]
   VendorPayment VendorPayment[]
+  contracts     VendorContract[]
 
   @@unique([communityId, name])
   @@map("vendor")
@@ -1951,6 +1954,12 @@ model Ticket {
   reporterName          String?        @map("reporter_name")
   reporterPhone         String?        @map("reporter_phone")
   reporterEmail         String?        @map("reporter_email")
+  /// INCIDENT/PROBLEM: when it was observed (defaults to createdAt — set when entered after the fact)
+  /// and when it is expected to be fixed.
+  openedAt              DateTime?      @map("opened_at")
+  dueAt                 DateTime?      @map("due_at")
+  /// PROBLEM: the planned fix (e.g. "Contractare serviciu DDD").
+  resolution            String?
   createdAt             DateTime       @default(now()) @map("created_at")
   updatedAt             DateTime       @updatedAt @map("updated_at")
 
@@ -2203,6 +2212,9 @@ model ServiceItem {
   /// Per-service meaning of each level: { "0": "...", ..., "5": "..." }
   levelDefs   Json?              @map("level_defs")
   levelDefsEn Json?              @map("level_defs_en")
+  /// One line saying what the service ensures (e.g. Evacuare: escape routes are clear).
+  description   String?          @map("description")
+  descriptionEn String?          @map("description_en")
   level       Int?
   comment     String?
   actions     String?
@@ -2222,29 +2234,94 @@ model ServiceItem {
   assessments ServiceAssessment[]
   tickets     Ticket[]
   equipment   UnitEquipment[]
+  contracts   VendorContract[]
 
   @@unique([communityId, domain, name])
   @@index([communityId])
   @@map("service_item")
 }
 
-/// One piece of a service's equipment inside a unit (e.g. Interfon → "Interfon (interior)", Video).
+/// One piece of a service's equipment: inside a unit (e.g. Interfon → "Interfon (interior)", Video)
+/// or, with `unitId` null, common to the building (e.g. the exterior intercom panel).
 model UnitEquipment {
   id            String   @id @default(cuid())
   communityId   String   @map("community_id")
-  unitId        String   @map("unit_id")
+  unitId        String?  @map("unit_id")
   serviceItemId String   @map("service_item_id")
   name          String
   variant       String?
+  /// Exact product, e.g. `Video 3.5" - Alb` or `Electra VPE.0BF03.ELWTL`.
+  model         String?
+  quantity      Int      @default(1)
+  /// The contract deliverable that supplied it (e.g. Schmidt 2.1).
+  deliverableId String?  @map("deliverable_id")
+  /// When it was installed (null = unknown). The service page only shows it from then on.
+  installedAt   DateTime? @map("installed_at") @db.Date
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")
 
-  unit        Unit        @relation(fields: [unitId], references: [id])
-  serviceItem ServiceItem @relation(fields: [serviceItemId], references: [id], onDelete: Cascade)
+  unit        Unit?                @relation(fields: [unitId], references: [id])
+  serviceItem ServiceItem          @relation(fields: [serviceItemId], references: [id], onDelete: Cascade)
+  deliverable ContractDeliverable? @relation(fields: [deliverableId], references: [id], onDelete: SetNull)
 
   @@unique([unitId, serviceItemId, name])
   @@index([serviceItemId])
   @@map("unit_equipment")
+}
+
+enum ContractFrequency {
+  ONE_OFF
+  MONTHLY
+  QUARTERLY
+  YEARLY
+}
+
+/// A contract with a vendor, optionally for one service (e.g. Schmidt → Interfon: Mentenanță).
+model VendorContract {
+  id            String    @id @default(cuid())
+  communityId   String    @map("community_id")
+  vendorId      String    @map("vendor_id")
+  serviceItemId String?   @map("service_item_id")
+  code          String?
+  title         String
+  startDate     DateTime? @map("start_date")
+  endDate       DateTime? @map("end_date")
+  notes         String?
+  sortOrder     Int       @default(0) @map("sort_order")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  vendor       Vendor                @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  serviceItem  ServiceItem?          @relation(fields: [serviceItemId], references: [id], onDelete: SetNull)
+  deliverables ContractDeliverable[]
+
+  @@unique([vendorId, title])
+  @@index([communityId])
+  @@index([serviceItemId])
+  @@map("vendor_contract")
+}
+
+/// One deliverable of a contract (e.g. 1.1 Mentenanță și suport: 10 × 29 lei + TVA 16%, trimestrial).
+model ContractDeliverable {
+  id          String            @id @default(cuid())
+  contractId  String            @map("contract_id")
+  code        String
+  name        String
+  description String?
+  quantity    Decimal?          @db.Decimal(12, 2)
+  unitPrice   Decimal?          @map("unit_price") @db.Decimal(12, 2)
+  /// Net amount when it is not quantity × unitPrice.
+  amount      Decimal?          @db.Decimal(12, 2)
+  /// VAT as a fraction, e.g. 0.16.
+  vatRate     Decimal?          @map("vat_rate") @db.Decimal(5, 4)
+  frequency   ContractFrequency @default(ONE_OFF)
+  sortOrder   Int               @default(0) @map("sort_order")
+
+  contract  VendorContract  @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  equipment UnitEquipment[]
+
+  @@unique([contractId, code])
+  @@map("contract_deliverable")
 }
 
 /// One row per saved evaluation — the history behind ServiceItem's current values.
@@ -2442,4 +2519,22 @@ model BudgetEntry {
 
   @@index([lineId])
   @@map("budget_entry")
+}
+
+// Public waiting-list sign-ups from the vicusia.ro landing page (/lista-de-asteptare/).
+// Not linked to User: signing up creates no account.
+model WaitlistSignup {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  role      String
+  city      String?
+  units     Int?
+  note      String?
+  consent   Boolean  @default(false)
+  source    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("waitlist_signup")
 }

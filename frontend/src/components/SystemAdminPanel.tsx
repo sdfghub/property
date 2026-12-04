@@ -340,8 +340,8 @@ export function SystemAdminPanel() {
               className="list-item"
               onClick={() => setSelectedId(c.id)}
               style={{
-                borderColor: active?.id === c.id ? 'rgba(43,212,213,0.6)' : undefined,
-                background: active?.id === c.id ? 'rgba(43,212,213,0.08)' : undefined,
+                borderColor: active?.id === c.id ? 'var(--accent-border)' : undefined,
+                background: active?.id === c.id ? 'var(--accent-soft)' : undefined,
               }}
             >
               <div>

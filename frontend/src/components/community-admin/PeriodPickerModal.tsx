@@ -62,7 +62,7 @@ export function PeriodPickerModal({
                   style={{ opacity: period ? 1 : 0.35, flexDirection: 'column', gap: 2, padding: '8px 4px' }}
                 >
                   <span style={{ textTransform: 'capitalize' }}>{monthLabel(m)}</span>
-                  {period && <span className={STATUS_BADGE[period.status] || 'badge'} style={{ fontSize: 9 }}>{t(period.status, period.status)}</span>}
+                  {period && <span className={STATUS_BADGE[period.status] || 'badge'} style={{ fontSize: 13 }}>{t(period.status, period.status)}</span>}
                 </button>
               )
             })}

@@ -280,7 +280,7 @@ export function InvoicesStatusTable({
 
   const SortIcon = ({ k }: { k: SortKey }) => (
     <button type="button" onClick={() => toggleSort(k)} title={t('avizier.sort', 'Sortează')}
-      style={{ background: 'none', border: 'none', padding: '0 0 0 3px', cursor: 'pointer', color: sortKey === k ? 'var(--accent, #0071e3)' : 'var(--border, #ccc)', fontSize: 10, verticalAlign: 'middle' }}>
+      style={{ background: 'none', border: 'none', padding: '0 0 0 3px', cursor: 'pointer', color: sortKey === k ? 'var(--accent, #0e4d6b)' : 'var(--border, #ccc)', fontSize: 13, verticalAlign: 'middle' }}>
       {sortKey === k ? (sortDir === 'asc' ? '↑' : '↓') : '↕'}
     </button>
   )
@@ -295,14 +295,14 @@ export function InvoicesStatusTable({
   return (
     <div className="stack" style={{ gap: 4 }}>
       <div className="row" style={{ gap: 12, flexWrap: 'wrap', alignItems: 'baseline' }}>
-        <div className="muted" style={{ fontSize: 12 }}>
+        <div className="muted" style={{ fontSize: 15 }}>
           {title ?? t('payments.currentInvoices', 'Invoices for this period')}
         </div>
-        <span className="badge positive" style={{ fontSize: 11 }}>{t('invoices.paidCount', '{n} plătite').replace('{n}', String(paidCount))}</span>
-        {partialCount > 0 && <span className="badge secondary" style={{ fontSize: 11 }}>{t('invoices.partialCount', '{n} parțial plătite').replace('{n}', String(partialCount))}</span>}
-        <span className="badge negative" style={{ fontSize: 11 }}>{t('invoices.unpaidCount', '{n} neplătite').replace('{n}', String(unpaidCount))}</span>
+        <span className="badge positive" style={{ fontSize: 14 }}>{t('invoices.paidCount', '{n} plătite').replace('{n}', String(paidCount))}</span>
+        {partialCount > 0 && <span className="badge secondary" style={{ fontSize: 14 }}>{t('invoices.partialCount', '{n} parțial plătite').replace('{n}', String(partialCount))}</span>}
+        <span className="badge negative" style={{ fontSize: 14 }}>{t('invoices.unpaidCount', '{n} neplătite').replace('{n}', String(unpaidCount))}</span>
         {totalDue > 0.005 && (
-          <span className="muted" style={{ fontSize: 12 }}>
+          <span className="muted" style={{ fontSize: 15 }}>
             {t('invoices.totalDue', 'Total rămas de plată')}: <strong>{totalDue.toLocaleString('ro-RO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} RON</strong>
           </span>
         )}
@@ -339,7 +339,7 @@ export function InvoicesStatusTable({
       </div>
       {actionError && <div className="badge negative">{actionError}</div>}
       <div style={{ overflowX: 'auto' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 16 }}>
           <thead>
             <tr style={{ textAlign: 'left' }}>
               <th style={{ padding: '6px 8px' }}>{t('invoices.identifier', 'Identificator')}</th>
@@ -366,7 +366,7 @@ export function InvoicesStatusTable({
                 <React.Fragment key={inv.id}>
                   {showVendorHeader && (
                     <tr>
-                      <td colSpan={editable ? 12 : 11} style={{ padding: '10px 8px 4px', fontWeight: 700, color: 'var(--muted, #666)', fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.3 }}>
+                      <td colSpan={editable ? 12 : 11} style={{ padding: '10px 8px 4px', fontWeight: 700, color: 'var(--muted, #666)', fontSize: 15, textTransform: 'uppercase', letterSpacing: 0.3 }}>
                         {vendorName || '—'}
                       </td>
                     </tr>
@@ -393,7 +393,7 @@ export function InvoicesStatusTable({
                           aria-label={t('invoices.issueDate', 'Data emitere')} />
                       ) : dateStr(inv.issueDate)}
                     </td>
-                    <td style={{ padding: '6px 8px', color: overdue ? 'var(--danger, #dc2626)' : undefined, fontWeight: overdue ? 600 : undefined }}
+                    <td style={{ padding: '6px 8px', color: overdue ? 'var(--danger, #c62828)' : undefined, fontWeight: overdue ? 600 : undefined }}
                       title={overdue ? t('unpaid.overdue', 'Scadență depășită') : undefined}>
                       {editingId === inv.id ? (
                         <input type="date" className="input" style={{ minWidth: 130 }} value={editForm.dueDate}
@@ -432,7 +432,7 @@ export function InvoicesStatusTable({
                         `${paid.toLocaleString('ro-RO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${inv.currency || 'RON'}`
                       )}
                     </td>
-                    <td style={{ padding: '6px 8px', textAlign: 'right', fontVariantNumeric: 'tabular-nums', color: due < -0.005 ? 'var(--success, #16a34a)' : undefined }}
+                    <td style={{ padding: '6px 8px', textAlign: 'right', fontVariantNumeric: 'tabular-nums', color: due < -0.005 ? 'var(--success, #1a7f54)' : undefined }}
                       title={due < -0.005 ? t('invoices.overpaidHint', 'Plătit mai mult decât suma de plată') : undefined}>
                       {/* Restanțe = Sumă de plată − Plătit, arătat direct (inclusiv negativ când s-a
                           plătit mai mult decât era de plată) — nu doar clamp la 0 ca un simplu neplătit/plătit. */}
@@ -474,7 +474,7 @@ export function InvoicesStatusTable({
                               {t('requests.cancel', 'Anulează')}
                             </button>
                             {inv.paymentId && (
-                              <button type="button" className="btn ghost small" style={{ color: 'var(--danger, #dc2626)' }} disabled={busyId === inv.id}
+                              <button type="button" className="btn ghost small" style={{ color: 'var(--danger, #c62828)' }} disabled={busyId === inv.id}
                                 onClick={() => markUnpaid(inv)}>
                                 {t('invoices.markUnpaid', 'Marchează neplătită')}
                               </button>
@@ -546,7 +546,7 @@ export function InvoicesStatusTable({
               <td style={{ padding: '6px 8px', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
                 {totalPaid.toLocaleString('ro-RO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} RON
               </td>
-              <td style={{ padding: '6px 8px', textAlign: 'right', fontVariantNumeric: 'tabular-nums', color: totalNetDue < -0.005 ? 'var(--success, #16a34a)' : undefined }}>
+              <td style={{ padding: '6px 8px', textAlign: 'right', fontVariantNumeric: 'tabular-nums', color: totalNetDue < -0.005 ? 'var(--success, #1a7f54)' : undefined }}>
                 {Math.abs(totalNetDue) > 0.005 ? `${totalNetDue.toLocaleString('ro-RO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} RON` : '—'}
               </td>
               <td colSpan={editable ? 4 : 3}></td>

@@ -43,7 +43,7 @@ export function VendorSummaryTable({ invoices }: { invoices: any[] }) {
 
   const SortIcon = ({ k }: { k: SortKey }) => (
     <button type="button" onClick={() => toggleSort(k)} title={t('avizier.sort', 'Sortează')}
-      style={{ background: 'none', border: 'none', padding: '0 0 0 3px', cursor: 'pointer', color: sortKey === k ? 'var(--accent, #0071e3)' : 'var(--border, #ccc)', fontSize: 10, verticalAlign: 'middle' }}>
+      style={{ background: 'none', border: 'none', padding: '0 0 0 3px', cursor: 'pointer', color: sortKey === k ? 'var(--accent, #0e4d6b)' : 'var(--border, #ccc)', fontSize: 13, verticalAlign: 'middle' }}>
       {sortKey === k ? (sortDir === 'asc' ? '↑' : '↓') : '↕'}
     </button>
   )
@@ -58,13 +58,13 @@ export function VendorSummaryTable({ invoices }: { invoices: any[] }) {
   return (
     <div className="stack" style={{ gap: 8 }}>
       <div className="row" style={{ gap: 12, flexWrap: 'wrap', alignItems: 'baseline' }}>
-        <span className="muted" style={{ fontSize: 12 }}>{t('vendorSummary.title', 'Situație pe furnizori')}</span>
-        <span className="muted" style={{ fontSize: 12 }}>
+        <span className="muted" style={{ fontSize: 15 }}>{t('vendorSummary.title', 'Situație pe furnizori')}</span>
+        <span className="muted" style={{ fontSize: 15 }}>
           {t('vendorSummary.total', 'Total')}: <strong>{money(totals.gross)}</strong> · {t('unpaid.paid', 'Achitat')}: <strong>{money(totals.paid)}</strong> · {t('invoices.remaining', 'Restanțe')}: <strong>{money(Math.max(totals.due, 0))}</strong>
         </span>
       </div>
       <div style={{ overflowX: 'auto' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 16 }}>
           <thead>
             <tr style={{ textAlign: 'left' }}>
               <Th k="vendor" label={t('unpaid.vendor', 'Furnizor')} />
@@ -81,7 +81,7 @@ export function VendorSummaryTable({ invoices }: { invoices: any[] }) {
                 <td style={{ padding: '6px 8px', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{r.count}</td>
                 <td style={{ padding: '6px 8px', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{money(r.gross)}</td>
                 <td style={{ padding: '6px 8px', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{money(r.paid)}</td>
-                <td style={{ padding: '6px 8px', textAlign: 'right', fontVariantNumeric: 'tabular-nums', color: r.due > 0.005 ? 'var(--danger, #dc2626)' : r.due < -0.005 ? 'var(--success, #16a34a)' : undefined }}>
+                <td style={{ padding: '6px 8px', textAlign: 'right', fontVariantNumeric: 'tabular-nums', color: r.due > 0.005 ? 'var(--danger, #c62828)' : r.due < -0.005 ? 'var(--success, #1a7f54)' : undefined }}>
                   {Math.abs(r.due) > 0.005 ? money(r.due) : '—'}
                 </td>
               </tr>

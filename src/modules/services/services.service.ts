@@ -78,6 +78,13 @@ export const SERVICE_TIERS: Array<{ code: ServiceTier; label: string; definition
     examplesEn: '' },
 ]
 
+export const CONTRACT_FREQUENCIES: Array<{ code: string; label: string; labelEn: string }> = [
+  { code: 'ONE_OFF', label: 'O singură dată', labelEn: 'One-off' },
+  { code: 'MONTHLY', label: 'Lunar', labelEn: 'Monthly' },
+  { code: 'QUARTERLY', label: 'Trimestrial', labelEn: 'Quarterly' },
+  { code: 'YEARLY', label: 'Anual', labelEn: 'Yearly' },
+]
+
 export type ServiceLang = 'ro' | 'en'
 /** A vocabulary entry in the requested language: `label`/`definition`/`note`/`examples` take the
  *  English text when lang=en (the `*En` fields are dropped from the payload either way). */
@@ -180,6 +187,14 @@ export class ServicesService {
     })
     const incidentsOf = new Map(incidentRows.map((r) => [r.serviceItemId, r._count._all]))
     const openIncidents = incidentRows.reduce((a, r) => a + r._count._all, 0)
+    // Open problems per service (type PROBLEM) — the same counters, next to the incidents.
+    const problemRows = await this.prisma.ticket.groupBy({
+      by: ['serviceItemId'],
+      where: { communityId: id, type: 'PROBLEM', status: { in: OPEN_TICKET_STATUSES as any } },
+      _count: { _all: true },
+    })
+    const problemsOf = new Map(problemRows.map((r) => [r.serviceItemId, r._count._all]))
+    const openProblems = problemRows.reduce((a, r) => a + r._count._all, 0)
     const trendOf = (from: number | null | undefined, to: number | null) => (from == null || to == null ? null : { from, to, delta: Math.round((to - from) * 10) / 10 })
     // Last month's satisfaction of a service; a status not recorded then is taken as today's (statuses
     // are newer than most evaluations), so a service unavailable today has no evaluation then either.
@@ -208,6 +223,7 @@ export class ServicesService {
       tiers: loc(SERVICE_TIERS),
       trendSince: prevMonth,
       openIncidents,
+      openProblems,
       aggregates: {
         domains: aggNow.domains.map((d) => ({ ...d, domain: domainName.get(d.domain) ?? d.domain, trend: groupTrend(items.filter((i) => i.domain === d.domain)) })),
         tiers: aggNow.tiers.map((g) => ({ ...g, trend: groupTrend(items.filter((i) => i.tier === g.tier)) })),
@@ -216,16 +232,18 @@ export class ServicesService {
       workStatuses: loc(SERVICE_WORK_STATUSES),
       priorities: loc(SERVICE_PRIORITIES),
       items: items.map((full) => {
-        const { nameEn, domainEn, levelDefsEn, ...i } = full
+        const { nameEn, domainEn, levelDefsEn, descriptionEn, ...i } = full
         return {
         ...i,
         domainKey: i.domain,
         domain: domainName.get(i.domain) ?? i.domain,
         name: (en && nameEn) || i.name,
+        description: (en && descriptionEn) || i.description,
         levelDefs: (en && levelDefsEn) || i.levelDefs,
         satisfaction: satisfactionOf(i),
         trend: trendOf(prevSat(full), satisfactionOf(i)),
         openIncidents: incidentsOf.get(i.id) ?? 0,
+        openProblems: problemsOf.get(i.id) ?? 0,
         }
       }),
     }
@@ -254,14 +272,59 @@ export class ServicesService {
       this.prisma.unit.findMany({ where: { communityId: id }, orderBy: { order: 'asc' }, select: { id: true, code: true, name: true } }),
       this.prisma.unitEquipment.findMany({ where: { serviceItemId: itemId } }),
     ])
+    const delivIds = [...new Set(rows.map((r) => r.deliverableId).filter((x): x is string => !!x))]
+    const delivs = delivIds.length
+      ? await this.prisma.contractDeliverable.findMany({ where: { id: { in: delivIds } }, select: { id: true, code: true, name: true, contract: { select: { vendor: { select: { name: true } } } } } })
+      : []
+    const delivLabel = new Map(delivs.map((d) => [d.id, `${d.contract.vendor.name} ${d.code}`]))
+    const detail = (r: (typeof rows)[number]) => ({ model: r.model, quantity: r.quantity, deliverable: r.deliverableId ? delivLabel.get(r.deliverableId) ?? null : null, installedAt: r.installedAt ? r.installedAt.toISOString().slice(0, 10) : null })
     return {
       defs: equipmentDefsOf(item.equipmentDefs),
-      units: units.map((u) => ({
-        id: u.id,
-        label: u.name || u.code.split('-').slice(3).join('-') || u.code,
-        equipment: Object.fromEntries(rows.filter((r) => r.unitId === u.id).map((r) => [r.name, r.variant ?? ''])),
-      })),
+      units: units.map((u) => {
+        const own = rows.filter((r) => r.unitId === u.id)
+        return {
+          id: u.id,
+          label: u.name || u.code.split('-').slice(3).join('-') || u.code,
+          equipment: Object.fromEntries(own.map((r) => [r.name, r.variant ?? ''])),
+          details: Object.fromEntries(own.map((r) => [r.name, detail(r)])),
+        }
+      }),
+      // Equipment common to the building (no unit), e.g. the exterior panel or spare cards.
+      common: rows.filter((r) => !r.unitId).map((r) => ({ id: r.id, name: r.name, variant: r.variant, ...detail(r) })),
     }
+  }
+
+  /** The vendors' contracts for this service, with their deliverables (net, VAT, gross per period). */
+  async getContracts(communityId: string, itemId: string, lang: ServiceLang = 'ro') {
+    const id = await this.resolveCommunityId(communityId)
+    const item = await this.prisma.serviceItem.findFirst({ where: { id: itemId, communityId: id }, select: { id: true } })
+    if (!item) throw new NotFoundException('Service not found')
+    const contracts = await this.prisma.vendorContract.findMany({
+      where: { communityId: id, serviceItemId: itemId },
+      orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+      include: {
+        vendor: { select: { id: true, name: true } },
+        deliverables: { orderBy: [{ sortOrder: 'asc' }, { code: 'asc' }], include: { _count: { select: { equipment: true } }, equipment: { select: { quantity: true } } } },
+      },
+    })
+    const num = (d: any) => (d == null ? null : Number(d))
+    const r2 = (x: number) => Math.round(x * 100) / 100
+    return contracts.map((c) => ({
+      id: c.id, code: c.code, title: c.title, notes: c.notes, startDate: c.startDate, endDate: c.endDate, vendor: c.vendor,
+      deliverables: c.deliverables.map((d) => {
+        const qty = num(d.quantity), price = num(d.unitPrice), vat = num(d.vatRate)
+        const net = num(d.amount) ?? (qty != null && price != null ? r2(qty * price) : null)
+        return {
+          id: d.id, code: d.code, name: d.name, description: d.description, frequency: d.frequency,
+          frequencyLabel: localize(CONTRACT_FREQUENCIES.find((f) => f.code === d.frequency)!, lang).label,
+          quantity: qty, unitPrice: price, vatRate: vat, net,
+          vat: net != null && vat != null ? r2(net * vat) : null,
+          gross: net != null ? r2(net * (1 + (vat ?? 0))) : null,
+          equipmentRows: d._count.equipment,
+          equipmentPieces: d.equipment.reduce((a, e) => a + e.quantity, 0),
+        }
+      }),
+    }))
   }
 
   /** Set (or with `variant: null` and `remove: true`, remove) one unit's piece of equipment. */

@@ -36,7 +36,7 @@ export function MeasureModePanel({ communityId }: { communityId: string }) {
   return (
     <div className="card" style={{ marginTop: 12 }}>
       <h4 style={{ marginTop: 0 }}>{t('meterMode.title', 'Mod citire contoare')}</h4>
-      <div className="muted" style={{ fontSize: 12, marginBottom: 8 }}>
+      <div className="muted" style={{ fontSize: 15, marginBottom: 8 }}>
         {t('meterMode.hint', 'Pentru fiecare tip de contor: „Index" = se introduce citirea contorului (consum = citire − citire anterioară); „Consum" = se introduce direct consumul.')}
       </div>
       {error && <div className="badge negative">{error}</div>}

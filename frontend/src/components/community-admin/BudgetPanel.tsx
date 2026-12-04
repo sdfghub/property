@@ -43,8 +43,8 @@ const money = (n: number | null | undefined) =>
 /** Cost variance: positive = forecast overrun. */
 function varianceTone(v: number, budget: number): string {
   if (Math.abs(v) < 0.5) return 'var(--muted,#888)'
-  if (v < 0) return '#16a34a'
-  return budget > 0 && v / budget < 0.05 ? '#d97706' : '#dc2626'
+  if (v < 0) return '#1a7f54'
+  return budget > 0 && v / budget < 0.05 ? '#8a5a00' : '#c62828'
 }
 
 export function BudgetPanel({ communityId }: { communityId: string }) {
@@ -93,7 +93,7 @@ export function BudgetPanel({ communityId }: { communityId: string }) {
         <div>
           <h3 style={{ margin: 0 }}>{t('budget.title', 'Buget vs Forecast vs Actual')}</h3>
           {data?.version && (
-            <div className="muted" style={{ fontSize: 12 }}>
+            <div className="muted" style={{ fontSize: 15 }}>
               {data.version.name} · {t('budget.reference', { p: data.version.latestClosedPeriod ?? '—' })}
               {cur === 'EUR' && rates && <> · {t('budget.fx.note', { y: fy, r: rateOf(rates, fy).toLocaleString('ro-RO', { minimumFractionDigits: 4 }), b: rates[String(fy)]?.basis ?? '' })}</>}
             </div>
@@ -142,7 +142,7 @@ export function BudgetPanel({ communityId }: { communityId: string }) {
                 ))}
               </div>
             )}
-            {monthly && view === 'multiyear' && <span className="muted" style={{ fontSize: 12 }}>{t('budget.mo.myBudget', 'Multi-an arată bugetul pe fiecare lună.')}</span>}
+            {monthly && view === 'multiyear' && <span className="muted" style={{ fontSize: 15 }}>{t('budget.mo.myBudget', 'Multi-an arată bugetul pe fiecare lună.')}</span>}
           </div>
           <Definitions />
           <MonthCtx.Provider value={{ monthly, metric: view === 'multiyear' ? 'budget' : metric, months: data.annual?.months ?? [] }}>
@@ -205,7 +205,7 @@ function BudgetLineModal({ communityId, lineId, onClose }: { communityId: string
           <div>
             <h4 style={{ margin: 0 }}>{d?.line.name ?? '…'}</h4>
             {d && (
-              <div className="muted" style={{ fontSize: 12 }}>
+              <div className="muted" style={{ fontSize: 15 }}>
                 {[d.line.dimensionLabel, d.line.maintenanceKindLabel, d.line.project ? `${d.line.project.program?.name ?? ''} → ${d.line.project.name}` : null, d.line.serviceLabel, d.line.area].filter(Boolean).join(' · ')}
               </div>
             )}
@@ -216,7 +216,7 @@ function BudgetLineModal({ communityId, lineId, onClose }: { communityId: string
         {!d && !error && <div className="muted">{t('common.loading', 'Se încarcă…')}</div>}
         {d && (
           <div className="stack" style={{ gap: 12, marginTop: 8 }}>
-            <div className="row" style={{ gap: 16, flexWrap: 'wrap', fontSize: 13 }}>
+            <div className="row" style={{ gap: 16, flexWrap: 'wrap', fontSize: 16 }}>
               <span>{t('budget.col.fund', 'Fond sursă')}: <strong>{d.line.fundName ?? t('budget.fundToConfirm', 'de confirmat')}</strong></span>
               {d.line.vendorName && <span>{t('budget.vendor', 'Furnizor')}: <strong>{d.line.vendorName}</strong></span>}
               {d.line.documentRef && <span>{t('budget.document', 'Document')}: <strong>{d.line.documentRef}</strong></span>}
@@ -225,7 +225,7 @@ function BudgetLineModal({ communityId, lineId, onClose }: { communityId: string
             <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
               {(['budget', 'estimate', 'committed', 'actual', 'remainingCommitted', 'remainingUncommitted', 'forecast', 'variance'] as const).map((k) => (
                 <div key={k} className="card" style={{ padding: '6px 10px', minWidth: 110 }}>
-                  <div className="muted" style={{ fontSize: 11 }} title={d.meta.metrics.find((m) => m.code === k)?.hint}>{ml(k)}</div>
+                  <div className="muted" style={{ fontSize: 14 }} title={d.meta.metrics.find((m) => m.code === k)?.hint}>{ml(k)}</div>
                   <div style={{ fontWeight: 600, color: k === 'variance' ? varianceTone(d.metrics.variance, d.metrics.budget) : undefined }}>{money((d.metrics as any)[k])}</div>
                 </div>
               ))}
@@ -240,17 +240,17 @@ function BudgetLineModal({ communityId, lineId, onClose }: { communityId: string
               <>
                 {d.line.basis?.formula && (
                   <div className="card" style={{ background: 'var(--surface-2, rgba(0,0,0,0.03))' }}>
-                    <div style={{ fontSize: 13 }}><strong>{t('budget.formula', 'Formula bugetului')}:</strong> {d.line.basis.formula}</div>
-                    {d.line.basis.forecastFormula && <div style={{ fontSize: 13, marginTop: 4 }}><strong>{t('budget.forecastFormula', 'Formula forecastului')}:</strong> {d.line.basis.forecastFormula}</div>}
+                    <div style={{ fontSize: 16 }}><strong>{t('budget.formula', 'Formula bugetului')}:</strong> {d.line.basis.formula}</div>
+                    {d.line.basis.forecastFormula && <div style={{ fontSize: 16, marginTop: 4 }}><strong>{t('budget.forecastFormula', 'Formula forecastului')}:</strong> {d.line.basis.forecastFormula}</div>}
                     {d.line.quantity != null && (
-                      <div style={{ fontSize: 13, marginTop: 4 }}>
+                      <div style={{ fontSize: 16, marginTop: 4 }}>
                         {t('budget.qtyRate', { q: d.line.quantity, um: d.line.unitOfMeasure ?? '', r: money(d.line.unitRate), b: money(d.metrics.budget) })}
                       </div>
                     )}
-                    {d.line.basis.source && <div className="muted" style={{ fontSize: 11, marginTop: 4 }}>{t('budget.source', 'Sursă')}: {d.line.basis.source}</div>}
-                    {d.line.assumption && <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>{t('budget.assumption', 'Ipoteză')}: {d.line.assumption}</div>}
+                    {d.line.basis.source && <div className="muted" style={{ fontSize: 14, marginTop: 4 }}>{t('budget.source', 'Sursă')}: {d.line.basis.source}</div>}
+                    {d.line.assumption && <div className="muted" style={{ fontSize: 15, marginTop: 4 }}>{t('budget.assumption', 'Ipoteză')}: {d.line.assumption}</div>}
                     {!!d.line.basis.inputs?.length && !d.months && (
-                      <div className="row" style={{ gap: 12, flexWrap: 'wrap', marginTop: 6, fontSize: 12 }}>
+                      <div className="row" style={{ gap: 12, flexWrap: 'wrap', marginTop: 6, fontSize: 15 }}>
                         {d.line.basis.inputs.map((i) => <span key={i.label}>{i.label}: <strong>{typeof i.value === 'number' ? money(i.value) : String(i.value)}</strong></span>)}
                       </div>
                     )}
@@ -276,7 +276,7 @@ function BudgetLineModal({ communityId, lineId, onClose }: { communityId: string
                           <td style={{ textAlign: 'right' }}>{m.actual == null ? '—' : money(m.actual)}</td>
                           <td style={{ textAlign: 'right' }}>{money(m.forecast)}</td>
                           <td style={{ textAlign: 'right', color: varianceTone(m.forecast - m.budget, m.budget) }}>{money(m.forecast - m.budget)}</td>
-                          <td className="muted" style={{ fontSize: 12 }}>{m.kind === 'ACTUAL' ? t('budget.monthKind.actual', 'real (lună închisă)') : m.kind === 'DRAFT' ? t('budget.monthKind.draft', 'ciornă (lună în pregătire)') : t('budget.monthKind.estimate', 'estimat')}</td>
+                          <td className="muted" style={{ fontSize: 15 }}>{m.kind === 'ACTUAL' ? t('budget.monthKind.actual', 'real (lună închisă)') : m.kind === 'DRAFT' ? t('budget.monthKind.draft', 'ciornă (lună în pregătire)') : t('budget.monthKind.estimate', 'estimat')}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -296,14 +296,14 @@ function BudgetLineModal({ communityId, lineId, onClose }: { communityId: string
                     <tbody>
                       {d.entries.map((e) => (
                         <tr key={e.id}>
-                          <td style={{ fontSize: 12 }}>{e.kindLabel}{e.inBaseline === false ? <span className="badge warning" style={{ marginLeft: 4 }}>{t('budget.entry.outside', 'în afara bugetului')}</span> : null}</td>
-                          <td style={{ fontSize: 12 }}>{e.date ? new Date(e.date).toLocaleDateString('ro-RO') : '—'}</td>
-                          <td style={{ fontSize: 12 }}>
+                          <td style={{ fontSize: 15 }}>{e.kindLabel}{e.inBaseline === false ? <span className="badge warning" style={{ marginLeft: 4 }}>{t('budget.entry.outside', 'în afara bugetului')}</span> : null}</td>
+                          <td style={{ fontSize: 15 }}>{e.date ? new Date(e.date).toLocaleDateString('ro-RO') : '—'}</td>
+                          <td style={{ fontSize: 15 }}>
                             {e.description ?? '—'}{e.documentRef ? <span className="muted"> · {e.documentRef}</span> : null}
-                            {e.note && <div className="muted" style={{ fontSize: 11 }}>{e.note}</div>}
-                            {e.sourceRow && <div className="muted" style={{ fontSize: 10 }}>{t('budget.entry.row', { r: e.sourceRow })}</div>}
+                            {e.note && <div className="muted" style={{ fontSize: 14 }}>{e.note}</div>}
+                            {e.sourceRow && <div className="muted" style={{ fontSize: 13 }}>{t('budget.entry.row', { r: e.sourceRow })}</div>}
                           </td>
-                          <td style={{ fontSize: 12 }}>{e.fundName ?? '—'}</td>
+                          <td style={{ fontSize: 15 }}>{e.fundName ?? '—'}</td>
                           <td style={{ textAlign: 'right' }}>{money(e.amount)}</td>
                         </tr>
                       ))}
@@ -315,9 +315,9 @@ function BudgetLineModal({ communityId, lineId, onClose }: { communityId: string
 
             {tab === 'units' && (
               <>
-                <div className="card" style={{ background: 'var(--surface-2, rgba(0,0,0,0.03))', fontSize: 13 }}>
+                <div className="card" style={{ background: 'var(--surface-2, rgba(0,0,0,0.03))', fontSize: 16 }}>
                   <div><strong>{t('budget.units.key', 'Cheia de repartizare')}:</strong> {d.units.method.label}{d.units.method.referencePeriod ? ` · ${t('budget.units.ref', { p: d.units.method.referencePeriod })}` : ''}</div>
-                  <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>{d.units.method.detail}</div>
+                  <div className="muted" style={{ fontSize: 15, marginTop: 4 }}>{d.units.method.detail}</div>
                 </div>
                 <table className="table">
                   <thead>
@@ -333,7 +333,7 @@ function BudgetLineModal({ communityId, lineId, onClose }: { communityId: string
                   <tbody>
                     {d.units.rows.map((r) => (
                       <tr key={r.unitCode}>
-                        <td>{r.unitName ?? shortUnit(r.unitCode)}{r.unitType ? <span className="muted" style={{ fontSize: 11 }}> · {r.unitType}</span> : null}</td>
+                        <td>{r.unitName ?? shortUnit(r.unitCode)}{r.unitType ? <span className="muted" style={{ fontSize: 14 }}> · {r.unitType}</span> : null}</td>
                         <td style={{ textAlign: 'right' }}>{money(r.weight)}</td>
                         <td style={{ textAlign: 'right' }}>{r.sharePct.toLocaleString('ro-RO', { maximumFractionDigits: 4 })}</td>
                         <td style={{ textAlign: 'right' }}>{money(r.budget)}</td>

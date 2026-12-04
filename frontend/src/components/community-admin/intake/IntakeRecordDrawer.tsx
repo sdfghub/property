@@ -122,16 +122,16 @@ export function IntakeRecordDrawer({ record, ctx, busy, onClose, onSave, onAppro
         {/* ── left: what the agent read ── */}
         <div className="stack" style={{ flex: '1 1 300px', gap: 10 }}>
           <div className="label">{t('intake.drawer.agent', 'What the agent read')}</div>
-          {record.rationale && <div style={{ fontSize: 13 }}><em>{record.rationale}</em></div>}
-          {record.confidence != null && <div className="muted" style={{ fontSize: 12 }}>{t('intake.col.confidence', 'Conf.')}: {Math.round(record.confidence * 100)}%</div>}
-          <pre style={{ fontSize: 11, background: 'var(--field-bg)', padding: 10, borderRadius: 8, maxHeight: 360, overflow: 'auto', whiteSpace: 'pre-wrap' }}>{JSON.stringify(record.extracted, null, 2)}</pre>
+          {record.rationale && <div style={{ fontSize: 16 }}><em>{record.rationale}</em></div>}
+          {record.confidence != null && <div className="muted" style={{ fontSize: 15 }}>{t('intake.col.confidence', 'Conf.')}: {Math.round(record.confidence * 100)}%</div>}
+          <pre style={{ fontSize: 14, background: 'var(--field-bg)', padding: 10, borderRadius: 8, maxHeight: 360, overflow: 'auto', whiteSpace: 'pre-wrap' }}>{JSON.stringify(record.extracted, null, 2)}</pre>
           {record.kind === 'INVOICE' && record.proposal && (
-            <details><summary className="muted" style={{ fontSize: 12, cursor: 'pointer' }}>{t('intake.drawer.proposal', 'Agent\'s original mapping')}</summary>
-              <pre style={{ fontSize: 11, background: 'var(--field-bg)', padding: 10, borderRadius: 8, maxHeight: 200, overflow: 'auto', whiteSpace: 'pre-wrap' }}>{JSON.stringify(record.proposal, null, 2)}</pre>
+            <details><summary className="muted" style={{ fontSize: 15, cursor: 'pointer' }}>{t('intake.drawer.proposal', 'Agent\'s original mapping')}</summary>
+              <pre style={{ fontSize: 14, background: 'var(--field-bg)', padding: 10, borderRadius: 8, maxHeight: 200, overflow: 'auto', whiteSpace: 'pre-wrap' }}>{JSON.stringify(record.proposal, null, 2)}</pre>
             </details>
           )}
-          {isInvoice && record.appliedRefs && <div className="muted" style={{ fontSize: 12 }}>{t('intake.drawer.applied', 'Applied')}: {(record.appliedRefs.vendorInvoiceIds ?? []).length} {t('intake.drawer.invoices', 'invoice(s)')}, {(record.appliedRefs.templateInstanceIds ?? []).length} {t('intake.drawer.templates', 'template(s)')}</div>}
-          {record.error && <div style={{ color: 'var(--danger)', fontSize: 13 }}>{record.error}</div>}
+          {isInvoice && record.appliedRefs && <div className="muted" style={{ fontSize: 15 }}>{t('intake.drawer.applied', 'Applied')}: {(record.appliedRefs.vendorInvoiceIds ?? []).length} {t('intake.drawer.invoices', 'invoice(s)')}, {(record.appliedRefs.templateInstanceIds ?? []).length} {t('intake.drawer.templates', 'template(s)')}</div>}
+          {record.error && <div style={{ color: 'var(--danger)', fontSize: 16 }}>{record.error}</div>}
           {record.status === 'STAGED' && <div className="badge warning">{t('intake.msg.waitingFor', { types: (record.appliedRefs?.waitingFor ?? []).join(', ') })}</div>}
         </div>
 
@@ -140,20 +140,20 @@ export function IntakeRecordDrawer({ record, ctx, busy, onClose, onSave, onAppro
           {isBank ? (
             <>
               <div className="label">{t('intake.drawer.bankLine', 'Bank line')}</div>
-              <div style={{ fontSize: 13 }}>
+              <div style={{ fontSize: 16 }}>
                 <strong style={{ color: lineAmount < 0 ? 'var(--danger)' : 'var(--success, inherit)' }}>{money(lineAmount, line?.currency ?? 'RON')}</strong> · {line?.date ?? '?'} · {line?.counterpartyName ?? '—'}
-                {line?.description && <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>{line.description}</div>}
-                {line?.reference && <div className="muted" style={{ fontSize: 11 }}>{t('intake.form.reference', 'Reference')}: {line.reference}</div>}
+                {line?.description && <div className="muted" style={{ fontSize: 15, marginTop: 2 }}>{line.description}</div>}
+                {line?.reference && <div className="muted" style={{ fontSize: 14 }}>{t('intake.form.reference', 'Reference')}: {line.reference}</div>}
               </div>
               <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
                 <label className="stack" style={{ gap: 2, flex: '1 1 180px' }}>
-                  <span className="muted" style={{ fontSize: 11 }}>{t('intake.form.target', 'Book as')}</span>
+                  <span className="muted" style={{ fontSize: 14 }}>{t('intake.form.target', 'Book as')}</span>
                   <select className="input" value={bank.target} disabled={locked} onChange={(e) => setB({ target: e.target.value as BankLineTarget })}>
                     {TARGETS.map((x) => <option key={x} value={x}>{localized(meta?.intakeBankTargets?.find((m) => m.key === x)) || t(`intake.target.${x}`, x)}</option>)}
                   </select>
                 </label>
                 <label className="stack" style={{ gap: 2, flex: '1 1 180px' }}>
-                  <span className="muted" style={{ fontSize: 11 }}>{t('intake.form.account', 'Bank account')}</span>
+                  <span className="muted" style={{ fontSize: 14 }}>{t('intake.form.account', 'Bank account')}</span>
                   <select className="input" value={bank.accountCode ?? ''} disabled={locked} onChange={(e) => setB({ accountCode: e.target.value || null })}>
                     <option value="">{t('intake.form.accountAuto', '(by currency)')}</option>
                     {ctx?.cashAccounts.map((a) => <option key={a.id} value={a.code}>{a.code} · {a.name} · {a.currency}</option>)}
@@ -164,7 +164,7 @@ export function IntakeRecordDrawer({ record, ctx, busy, onClose, onSave, onAppro
               {bank.target === 'OWNER_PAYMENT' && (
                 <>
                   <label className="stack" style={{ gap: 2 }}>
-                    <span className="muted" style={{ fontSize: 11 }}>{t('intake.form.unit', 'Unit · owner')}{record.resolved?.suggestedUnitCode && !record.resolved?.unitCode ? ` — ${t('intake.form.unitSuggested', 'suggested by payer name')}` : ''}</span>
+                    <span className="muted" style={{ fontSize: 14 }}>{t('intake.form.unit', 'Unit · owner')}{record.resolved?.suggestedUnitCode && !record.resolved?.unitCode ? ` — ${t('intake.form.unitSuggested', 'suggested by payer name')}` : ''}</span>
                     <select className="input" value={bank.unitCode ?? ''} disabled={locked} onChange={(e) => setB({ unitCode: e.target.value || null })}>
                       <option value="">{t('intake.form.unitNone', '(not identified)')}{bank.payerName ? ` — ${bank.payerName}` : ''}</option>
                       {ctx?.units.map((u) => <option key={u.id} value={u.code}>{u.label} · {u.billingEntityName ?? '?'}</option>)}
@@ -174,7 +174,7 @@ export function IntakeRecordDrawer({ record, ctx, busy, onClose, onSave, onAppro
                     <div className="label" style={{ margin: 0 }}>{t('intake.form.namedFunds', 'Funds named on the line')}</div>
                     {!locked && <button className="btn tertiary small" onClick={() => setB({ funds: [...bank.funds, { fundCode: ctx?.funds[0]?.code ?? '', amount: 0 }] })}>{t('intake.form.addRow', '+ line')}</button>}
                   </div>
-                  {bank.funds.length === 0 && <div className="muted" style={{ fontSize: 12 }}>{t('intake.form.noFundsHint', 'None: the whole amount is spread over the owner\'s open charges by the community\'s rule; any surplus becomes an advance.')}</div>}
+                  {bank.funds.length === 0 && <div className="muted" style={{ fontSize: 15 }}>{t('intake.form.noFundsHint', 'None: the whole amount is spread over the owner\'s open charges by the community\'s rule; any surplus becomes an advance.')}</div>}
                   {bank.funds.map((f, i) => (
                     <div key={i} className="row" style={{ gap: 8, alignItems: 'center' }}>
                       <select className="input" value={f.fundCode} disabled={locked} onChange={(e) => setB({ funds: bank.funds.map((x, j) => (j === i ? { ...x, fundCode: e.target.value } : x)) })}>
@@ -185,10 +185,10 @@ export function IntakeRecordDrawer({ record, ctx, busy, onClose, onSave, onAppro
                       {!locked && <button className="btn tertiary small" onClick={() => setB({ funds: bank.funds.filter((_, j) => j !== i) })}>×</button>}
                     </div>
                   ))}
-                  {bank.funds.length > 0 && <div className="muted" style={{ fontSize: 12, textAlign: 'right', color: fundSum > lineAmount + 0.005 ? 'var(--danger)' : undefined }}>{t('intake.form.sum', 'Sum')} {money(fundSum, line?.currency ?? 'RON')} / {money(lineAmount, line?.currency ?? 'RON')}</div>}
+                  {bank.funds.length > 0 && <div className="muted" style={{ fontSize: 15, textAlign: 'right', color: fundSum > lineAmount + 0.005 ? 'var(--danger)' : undefined }}>{t('intake.form.sum', 'Sum')} {money(fundSum, line?.currency ?? 'RON')} / {money(lineAmount, line?.currency ?? 'RON')}</div>}
                   <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
                     <label className="stack" style={{ gap: 2, flex: '1 1 180px' }}>
-                      <span className="muted" style={{ fontSize: 11 }}>{t('intake.form.advanceFund', 'Surplus goes to')}</span>
+                      <span className="muted" style={{ fontSize: 14 }}>{t('intake.form.advanceFund', 'Surplus goes to')}</span>
                       <select className="input" value={bank.advanceFundCode ?? ''} disabled={locked} onChange={(e) => setB({ advanceFundCode: e.target.value || null })}>
                         <option value="">{t('intake.form.fund', 'Fund')}…</option>
                         {ctx?.funds.map((x) => <option key={x.code} value={x.code}>{x.code} · {x.name}</option>)}
@@ -196,24 +196,24 @@ export function IntakeRecordDrawer({ record, ctx, busy, onClose, onSave, onAppro
                     </label>
                     <Field label={t('intake.form.cycle', 'Cycle month (if named)')} value={str(bank.cycleCode)} onChange={(v) => setB({ cycleCode: v || null })} disabled={locked} placeholder={ctx?.period?.code ?? 'YYYY-MM'} />
                   </div>
-                  {record.resolved?.billingEntityName && <div className="muted" style={{ fontSize: 12 }}>→ {record.resolved.billingEntityName}{record.resolved.cycleCode ? ` · ${record.resolved.cycleCode}` : ''}</div>}
+                  {record.resolved?.billingEntityName && <div className="muted" style={{ fontSize: 15 }}>→ {record.resolved.billingEntityName}{record.resolved.cycleCode ? ` · ${record.resolved.cycleCode}` : ''}</div>}
                 </>
               )}
 
               {bank.target === 'VENDOR_SETTLEMENT' && (
                 <>
                   <div className="label" style={{ margin: 0 }}>{t('intake.form.settles', 'Settles invoice(s)')}</div>
-                  {bank.invoiceNumbers.length > 0 && <div className="muted" style={{ fontSize: 12 }}>{t('intake.form.quoted', 'Quoted on the line')}: {bank.invoiceNumbers.join(', ')}{bank.vendorName ? ` · ${bank.vendorName}` : ''}</div>}
-                  {unpaid.length === 0 && <div className="muted" style={{ fontSize: 12 }}>{t('intake.form.noUnpaid', 'No unpaid invoices in the books.')}</div>}
+                  {bank.invoiceNumbers.length > 0 && <div className="muted" style={{ fontSize: 15 }}>{t('intake.form.quoted', 'Quoted on the line')}: {bank.invoiceNumbers.join(', ')}{bank.vendorName ? ` · ${bank.vendorName}` : ''}</div>}
+                  {unpaid.length === 0 && <div className="muted" style={{ fontSize: 15 }}>{t('intake.form.noUnpaid', 'No unpaid invoices in the books.')}</div>}
                   {unpaid.length > 0 && (
-                    <div className="stack" style={{ gap: 4, maxHeight: 260, overflow: 'auto', fontSize: 13 }}>
+                    <div className="stack" style={{ gap: 4, maxHeight: 260, overflow: 'auto', fontSize: 16 }}>
                       {unpaidGroups.filter((g) => g.own || showAllVendors || !payingVendor).map((g) => (
                         <React.Fragment key={g.vendor}>
-                          <div className="muted" style={{ fontSize: 11, marginTop: 4, textTransform: 'uppercase', letterSpacing: 0.3 }}>{g.vendor}{g.own ? ` — ${t('intake.form.payingVendor', 'matches this line')}` : ''}</div>
+                          <div className="muted" style={{ fontSize: 14, marginTop: 4, textTransform: 'uppercase', letterSpacing: 0.3 }}>{g.vendor}{g.own ? ` — ${t('intake.form.payingVendor', 'matches this line')}` : ''}</div>
                           {g.rows.map((u) => (
                             <label key={u.id} className="row" style={{ gap: 8, alignItems: 'center' }}>
                               <input type="checkbox" checked={invoiceChecked(u.number)} disabled={locked || !u.number} onChange={() => toggleInvoice(u.number)} />
-                              <span style={{ flex: 1 }}>{u.number ?? '—'}{u.templateCode && g.rows.some((o) => o.id !== u.id && o.number === u.number) ? <span className="muted"> · {u.templateCode}</span> : null}{u.dueDate ? <span className="muted" style={{ fontSize: 11 }}> · {u.dueDate}</span> : null}</span>
+                              <span style={{ flex: 1 }}>{u.number ?? '—'}{u.templateCode && g.rows.some((o) => o.id !== u.id && o.number === u.number) ? <span className="muted"> · {u.templateCode}</span> : null}{u.dueDate ? <span className="muted" style={{ fontSize: 14 }}> · {u.dueDate}</span> : null}</span>
                               <span className="muted">{money(u.outstanding, line?.currency ?? 'RON')}</span>
                             </label>
                           ))}
@@ -226,16 +226,16 @@ export function IntakeRecordDrawer({ record, ctx, busy, onClose, onSave, onAppro
                       )}
                     </div>
                   )}
-                  {(record.resolved?.invoices?.length ?? 0) > 0 && <div className="muted" style={{ fontSize: 12 }}>→ {record.resolved.invoices.map((x: any) => `${x.vendorName ?? '?'} ${x.number}`).join(', ')} · {t('intake.form.outstanding', 'outstanding')} {money(record.resolved.outstandingTotal, line?.currency ?? 'RON')}</div>}
+                  {(record.resolved?.invoices?.length ?? 0) > 0 && <div className="muted" style={{ fontSize: 15 }}>→ {record.resolved.invoices.map((x: any) => `${x.vendorName ?? '?'} ${x.number}`).join(', ')} · {t('intake.form.outstanding', 'outstanding')} {money(record.resolved.outstandingTotal, line?.currency ?? 'RON')}</div>}
                   {(record.resolved?.invoices?.length ?? 0) === 0 && (
-                    <label className="row" style={{ gap: 8, alignItems: 'flex-start', fontSize: 13 }}>
+                    <label className="row" style={{ gap: 8, alignItems: 'flex-start', fontSize: 16 }}>
                       <input type="checkbox" checked={!!bank.openingInvoice} disabled={locked} onChange={(e) => setB({ openingInvoice: e.target.checked })} />
-                      <span><strong>{t('intake.form.openingInvoice', 'Pays an invoice from before the books started')}</strong><div className="muted" style={{ fontSize: 12 }}>{t('intake.form.openingInvoiceHint', 'A virtual pre-migration invoice is created for exactly this amount (no expense — it is already in the history) and settled by this line. Otherwise the outflow is booked on the fund below without an invoice.')}</div></span>
+                      <span><strong>{t('intake.form.openingInvoice', 'Pays an invoice from before the books started')}</strong><div className="muted" style={{ fontSize: 15 }}>{t('intake.form.openingInvoiceHint', 'A virtual pre-migration invoice is created for exactly this amount (no expense — it is already in the history) and settled by this line. Otherwise the outflow is booked on the fund below without an invoice.')}</div></span>
                     </label>
                   )}
                   <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
                     <label className="stack" style={{ gap: 2, flex: '1 1 180px' }}>
-                      <span className="muted" style={{ fontSize: 11 }}>{t('intake.form.fallbackFund', 'If no invoice matches: fund')}</span>
+                      <span className="muted" style={{ fontSize: 14 }}>{t('intake.form.fallbackFund', 'If no invoice matches: fund')}</span>
                       <select className="input" value={bank.fundCode ?? ''} disabled={locked} onChange={(e) => setB({ fundCode: e.target.value || null })}>
                         <option value="">{t('intake.form.fund', 'Fund')}…</option>
                         {ctx?.funds.map((x) => <option key={x.code} value={x.code}>{x.code} · {x.name}</option>)}
@@ -248,21 +248,21 @@ export function IntakeRecordDrawer({ record, ctx, busy, onClose, onSave, onAppro
               {bank.target === 'CASH_TX' && (
                 <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
                   <label className="stack" style={{ gap: 2, flex: '1 1 160px' }}>
-                    <span className="muted" style={{ fontSize: 11 }}>{t('intake.form.fund', 'Fund')}</span>
+                    <span className="muted" style={{ fontSize: 14 }}>{t('intake.form.fund', 'Fund')}</span>
                     <select className="input" value={bank.fundCode ?? ''} disabled={locked} onChange={(e) => setB({ fundCode: e.target.value || null })}>
                       <option value="">{t('intake.form.fund', 'Fund')}…</option>
                       {ctx?.funds.map((x) => <option key={x.code} value={x.code}>{x.code} · {x.name}</option>)}
                     </select>
                   </label>
                   <label className="stack" style={{ gap: 2, flex: '1 1 160px' }}>
-                    <span className="muted" style={{ fontSize: 11 }}>{t('intake.form.expenseType', 'Expense type')}</span>
+                    <span className="muted" style={{ fontSize: 14 }}>{t('intake.form.expenseType', 'Expense type')}</span>
                     <select className="input" value={bank.expenseTypeCode ?? ''} disabled={locked} onChange={(e) => setB({ expenseTypeCode: e.target.value || null })}>
                       <option value="">—</option>
                       {ctx?.expenseTypes.map((x) => <option key={x.code} value={x.code}>{x.code} · {x.name}</option>)}
                     </select>
                   </label>
                   <label className="stack" style={{ gap: 2, flex: '1 1 120px' }}>
-                    <span className="muted" style={{ fontSize: 11 }}>{t('intake.form.kind', 'Kind')}</span>
+                    <span className="muted" style={{ fontSize: 14 }}>{t('intake.form.kind', 'Kind')}</span>
                     <select className="input" value={bank.kind ?? ''} disabled={locked} onChange={(e) => setB({ kind: (e.target.value || null) as BankLineMapping['kind'] })}>
                       <option value="">OTHER</option>
                       {CASH_KINDS.map((k) => <option key={k} value={k}>{k}</option>)}
@@ -274,7 +274,7 @@ export function IntakeRecordDrawer({ record, ctx, busy, onClose, onSave, onAppro
               {bank.target === 'IGNORE' && <Field label={t('intake.form.reason', 'Reason')} value={str(bank.reason)} onChange={(v) => setB({ reason: v || null })} disabled={locked} />}
 
               {record.appliedRefs?.target && record.status === 'APPLIED' && (
-                <div className="muted" style={{ fontSize: 12 }}>
+                <div className="muted" style={{ fontSize: 15 }}>
                   {record.appliedRefs.paymentId && <>{t('intake.drawer.appliedPayment', 'Receipt booked')}: {money(record.appliedRefs.applied ?? 0, line?.currency ?? 'RON')} {t('intake.drawer.onCharges', 'on charges')}{(record.appliedRefs.advance ?? 0) > 0 ? `, ${money(record.appliedRefs.advance, line?.currency ?? 'RON')} ${t('intake.drawer.asAdvance', 'as advance')}` : ''}</>}
                   {record.appliedRefs.vendorPaymentIds?.length > 0 && <>{t('intake.drawer.appliedSettlement', 'Settlement booked')}: {record.appliedRefs.vendorPaymentIds.length} {t('intake.drawer.invoices', 'invoice(s)')}</>}
                   {record.appliedRefs.cashTxId && <>{t('intake.drawer.appliedCashTx', 'Cash transaction booked')}</>}
@@ -316,7 +316,7 @@ export function IntakeRecordDrawer({ record, ctx, busy, onClose, onSave, onAppro
                 </div>}
               </div>
               {map.allocations.length > 0 && (
-                <table className="table" style={{ fontSize: 13 }}>
+                <table className="table" style={{ fontSize: 16 }}>
                   <thead><tr><th>{t('intake.form.template', 'Template')}</th><th>{t('intake.form.item', 'Item')}</th><th style={{ textAlign: 'right' }}>{t('intake.form.amount', 'Amount')}</th><th></th></tr></thead>
                   <tbody>
                     {map.allocations.map((a, i) => {
@@ -329,7 +329,7 @@ export function IntakeRecordDrawer({ record, ctx, busy, onClose, onSave, onAppro
                               {!tpl && <option value={a.templateCode}>{a.templateCode} ?</option>}
                               {ctx?.templates.map((x) => <option key={x.code} value={x.code}>{x.code}{x.vendorName ? ` · ${x.vendorName}` : ''}{x.instanceState === 'SUBMITTED' || x.instanceState === 'CLOSED' ? ' ✓' : ''}</option>)}
                             </select>
-                            {submitted && <div className="muted" style={{ fontSize: 11 }}>{t('intake.form.alreadySubmitted', 'already submitted this period')}</div>}
+                            {submitted && <div className="muted" style={{ fontSize: 14 }}>{t('intake.form.alreadySubmitted', 'already submitted this period')}</div>}
                           </td>
                           <td>
                             <select className="input" value={a.itemKey} disabled={locked} onChange={(e) => setAlloc(i, { itemKey: e.target.value })}>
@@ -348,7 +348,7 @@ export function IntakeRecordDrawer({ record, ctx, busy, onClose, onSave, onAppro
               )}
               {map.allocations.length === 0 && (
                 <div className="row" style={{ gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                  <span className="muted" style={{ fontSize: 12 }}>{t('intake.form.fallbackHint', 'No template: the invoice is recorded on a fund, without expense lines.')}</span>
+                  <span className="muted" style={{ fontSize: 15 }}>{t('intake.form.fallbackHint', 'No template: the invoice is recorded on a fund, without expense lines.')}</span>
                   <select className="input" value={map.fallback?.fundCode ?? ''} disabled={locked} onChange={(e) => setMap((m) => ({ ...m, fallback: { fundCode: e.target.value || null, expenseTypeCode: m.fallback?.expenseTypeCode ?? null } }))}>
                     <option value="">{t('intake.form.fund', 'Fund')}…</option>
                     {ctx?.funds.map((f) => <option key={f.code} value={f.code}>{f.code} · {f.name}</option>)}
@@ -367,12 +367,12 @@ export function IntakeRecordDrawer({ record, ctx, busy, onClose, onSave, onAppro
               <div className="label">{t('intake.drawer.blockers', 'Checks')}</div>
               {hard.map((b, i) => <BlockerRow key={`h${i}`} b={b} label={localized(blockerMeta(b.code)) || labelOf(meta?.intakeBlockers, b.code)} hint={localizedHint(blockerMeta(b.code))} />)}
               {soft.map((b, i) => (
-                <label key={`s${i}`} className="row" style={{ gap: 8, alignItems: 'flex-start', fontSize: 13 }}>
+                <label key={`s${i}`} className="row" style={{ gap: 8, alignItems: 'flex-start', fontSize: 16 }}>
                   <input type="checkbox" checked={overrides.includes(b.code)} disabled={locked} onChange={() => toggle(b.code)} />
-                  <span><strong>{localized(blockerMeta(b.code)) || labelOf(meta?.intakeBlockers, b.code)}</strong> — {b.message}{localizedHint(blockerMeta(b.code)) && <div className="muted" style={{ fontSize: 12 }}>{localizedHint(blockerMeta(b.code))}</div>}</span>
+                  <span><strong>{localized(blockerMeta(b.code)) || labelOf(meta?.intakeBlockers, b.code)}</strong> — {b.message}{localizedHint(blockerMeta(b.code)) && <div className="muted" style={{ fontSize: 15 }}>{localizedHint(blockerMeta(b.code))}</div>}</span>
                 </label>
               ))}
-              {hard.length > 0 && <div className="muted" style={{ fontSize: 12 }}>{t('intake.drawer.hardHint', 'Red checks must be fixed (in the mapping above, or in the community setup) — they cannot be acknowledged.')}</div>}
+              {hard.length > 0 && <div className="muted" style={{ fontSize: 15 }}>{t('intake.drawer.hardHint', 'Red checks must be fixed (in the mapping above, or in the community setup) — they cannot be acknowledged.')}</div>}
             </div>
           )}
 
@@ -391,7 +391,7 @@ export function IntakeRecordDrawer({ record, ctx, busy, onClose, onSave, onAppro
 function Field({ label, value, onChange, disabled, placeholder }: { label: string; value: string; onChange: (v: string) => void; disabled?: boolean; placeholder?: string }) {
   return (
     <label className="stack" style={{ gap: 2, minWidth: 120, flex: '1 1 120px' }}>
-      <span className="muted" style={{ fontSize: 11 }}>{label}</span>
+      <span className="muted" style={{ fontSize: 14 }}>{label}</span>
       <input className="input" value={value} disabled={disabled} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
     </label>
   )
@@ -399,9 +399,9 @@ function Field({ label, value, onChange, disabled, placeholder }: { label: strin
 
 function BlockerRow({ b, label, hint }: { b: Blocker; label: string; hint: string | null }) {
   return (
-    <div style={{ fontSize: 13 }}>
+    <div style={{ fontSize: 16 }}>
       <span className="badge negative">{label}</span> {b.message}
-      {hint && <div className="muted" style={{ fontSize: 12 }}>{hint}</div>}
+      {hint && <div className="muted" style={{ fontSize: 15 }}>{hint}</div>}
     </div>
   )
 }

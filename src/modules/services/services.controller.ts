@@ -36,6 +36,12 @@ export class ServicesController {
     return this.svc.getEquipment(communityId, itemId)
   }
 
+  @Scopes({ role: ['COMMUNITY_ADMIN', 'CENSOR', 'EXECUTIVE_COMITEE_MEMBER'], scopeType: 'COMMUNITY', scopeParam: 'communityId' })
+  @Get(':itemId/contracts')
+  contracts(@Param('communityId') communityId: string, @Param('itemId') itemId: string, @Query('lang') lang?: string) {
+    return this.svc.getContracts(communityId, itemId, lang === 'en' ? 'en' : 'ro')
+  }
+
   @Scopes({ role: 'COMMUNITY_ADMIN', scopeType: 'COMMUNITY', scopeParam: 'communityId' })
   @Patch(':itemId/equipment')
   setEquipment(@Param('communityId') communityId: string, @Param('itemId') itemId: string, @Body() body: any) {

@@ -5,17 +5,17 @@ import type React from 'react'
 // services card both use these, so the page stays visually consistent.
 
 export const outerCardStyle: React.CSSProperties = {
-  background: 'var(--bg, #fff)', border: '1px solid var(--border, #e5e5e5)', borderRadius: 16,
-  padding: '18px 20px', boxShadow: '0 1px 2px rgba(0,0,0,0.04)',
+  background: 'var(--surface)', border: 0, borderRadius: 14,
+  padding: '20px 24px', boxShadow: 'none',
 }
 export const sectionLabelStyle: React.CSSProperties = {
-  fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--muted, #737373)', fontWeight: 500,
+  fontSize: 14, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--text)', fontWeight: 600,
 }
 export const bigNumberStyle: React.CSSProperties = { fontSize: 28, fontWeight: 700, letterSpacing: '-0.01em', marginTop: 6 }
 export const collapseBtnStyle: React.CSSProperties = {
-  width: 32, height: 32, borderRadius: 999, border: '1px solid var(--border, #e5e5e5)', background: '#eceef1',
-  color: 'var(--text, #1d1d1f)', cursor: 'pointer', fontSize: 16, lineHeight: 1, flexShrink: 0,
+  width: 32, height: 32, borderRadius: 999, border: '1px solid var(--border, #e5e5e5)', background: '#fff',
+  color: 'var(--text, #111111)', cursor: 'pointer', fontSize: 17, lineHeight: 1, flexShrink: 0,
 }
 export const innerCardStyle: React.CSSProperties = {
-  background: '#eceef1', border: '1px solid var(--border, #e5e5e5)', borderRadius: 12, padding: 14,
+  background: '#fff', border: 0, borderRadius: 12, padding: 14,
 }

@@ -49,13 +49,13 @@ export function AssociationSettingsPanel({ communityId }: { communityId: string 
   return (
     <div className="card" style={{ marginTop: 12 }}>
       <h4 style={{ marginTop: 0 }}>{t('assoc.title', 'Setări asociație')}</h4>
-      <div className="muted" style={{ fontSize: 12, marginBottom: 8 }}>
+      <div className="muted" style={{ fontSize: 15, marginBottom: 8 }}>
         {t('assoc.hint', 'Denumirea asociației, fusul orar și zilele de grație pentru penalizări.')}
       </div>
       {error && <div className="badge negative">{error}</div>}
       {!s ? <div className="empty">{t('common.loading', 'Loading…')}</div> : (
         <div className="stack" style={{ gap: 12 }}>
-          <div className="muted" style={{ fontSize: 12 }}>{t('assoc.code', 'Cod')}: <strong>{s.code}</strong></div>
+          <div className="muted" style={{ fontSize: 15 }}>{t('assoc.code', 'Cod')}: <strong>{s.code}</strong></div>
           <div className="stack" style={{ gap: 2 }}>
             <label className="label">{t('assoc.name', 'Denumire asociație')}</label>
             <input className="input" value={name} onChange={(e) => setName(e.target.value)} style={{ minWidth: 320 }} />
@@ -64,12 +64,12 @@ export function AssociationSettingsPanel({ communityId }: { communityId: string 
             <div className="stack" style={{ gap: 2 }}>
               <label className="label">{t('assoc.timezone', 'Fus orar')}</label>
               <input className="input" value={timezone} onChange={(e) => setTimezone(e.target.value)} style={{ width: 220 }} />
-              <span className="muted" style={{ fontSize: 11 }}>{t('assoc.timezoneHint', 'ex. Europe/Bucharest')}</span>
+              <span className="muted" style={{ fontSize: 14 }}>{t('assoc.timezoneHint', 'ex. Europe/Bucharest')}</span>
             </div>
             <div className="stack" style={{ gap: 2 }}>
               <label className="label">{t('assoc.grace', 'Zile de grație')}</label>
               <input className="input" type="number" min={0} max={365} value={graceDays} onChange={(e) => setGraceDays(e.target.value)} style={{ width: 120 }} />
-              <span className="muted" style={{ fontSize: 11 }}>{t('assoc.graceHint', 'valabil pentru toată asociația')}</span>
+              <span className="muted" style={{ fontSize: 14 }}>{t('assoc.graceHint', 'valabil pentru toată asociația')}</span>
             </div>
           </div>
           <div className="row" style={{ gap: 8, alignItems: 'center' }}>

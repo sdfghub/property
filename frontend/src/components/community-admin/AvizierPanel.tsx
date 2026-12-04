@@ -13,7 +13,7 @@ const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100
 // — always green, same convention Risc de expunere already uses for a credit row/fund. `base` is
 // the color a cell would otherwise carry (e.g. the muted gray restanțe columns already use).
 const negColor = (v: number | null | undefined, base?: string): React.CSSProperties =>
-  ({ color: Number(v) < 0 ? 'var(--success, #16a34a)' : base })
+  ({ color: Number(v) < 0 ? 'var(--success, #1a7f54)' : base })
 
 // Column labels come from the backend (avizier.categoryLabels — expense-type/fund names + APA_DIF);
 // the frontend no longer hardcodes any code→label knowledge and falls back to the raw code.
@@ -198,6 +198,9 @@ export function AvizierPanel({
   // 0 = every super-band collapsed, 1 = bands open but every fund collapsed, 2 = normal
   // (Curente/Restanțe per fund, the landing state), 3 = every multi-category fund expanded.
   const [zoomLevel, setZoomLevel] = React.useState(2)
+  // Column bands: the fund buckets (Întreținere / Fond Operațional / Fond Reabilitare) or, as an
+  // alternative, the management dimensions sent by the API (Operațional / Tactic / Strategic).
+  const [bandBy, setBandBy] = React.useState<'funds' | 'dims'>('funds')
   // Single-column sort applied to the row list (not the totals row, which stays a whole-community sum).
   const [sortKey, setSortKey] = React.useState<string | null>(null)
   const [sortDir, setSortDir] = React.useState<'asc' | 'desc'>('desc')
@@ -207,7 +210,7 @@ export function AvizierPanel({
   }
   const SortIcon = ({ k }: { k: string }) => (
     <button type="button" onClick={() => toggleSort(k)} title={t('avizier.sort', 'Sortează')}
-      style={{ background: 'none', border: 'none', padding: '0 0 0 3px', cursor: 'pointer', color: sortKey === k ? 'var(--accent, #0071e3)' : 'var(--border, #ccc)', fontSize: 10, verticalAlign: 'middle', flex: '0 0 auto' }}>
+      style={{ background: 'none', border: 'none', padding: '0 0 0 3px', cursor: 'pointer', color: sortKey === k ? 'var(--accent, #0e4d6b)' : 'var(--border, #ccc)', fontSize: 13, verticalAlign: 'middle', flex: '0 0 auto' }}>
       {sortKey === k ? (sortDir === 'asc' ? '↑' : '↓') : '↕'}
     </button>
   )
@@ -358,7 +361,7 @@ export function AvizierPanel({
     groupBy === 'unit' ? riskByUnit.get(r.units?.[0])?.[fundCode]
       : groupBy === 'entity' ? riskByBe.get(r.beCode)?.[fundCode]
         : undefined
-  const RISK_TONE: Record<string, string> = { success: '#16a34a', warning: '#eab308', orange: '#f97316', destructive: '#dc2626' }
+  const RISK_TONE: Record<string, string> = { success: '#1a7f54', warning: '#eab308', orange: '#f97316', destructive: '#c62828' }
   // Worst tier among the cell's own buckets — same "max, not average" rule as Risc de expunere
   // (a single ancient bucket behind several fresh ones must still flag), kept in sync with that
   // screen's own RiskDotSpan/tierForDays. Always same-size, transparent for no-risk instead of
@@ -462,9 +465,10 @@ export function AvizierPanel({
   // `superGroup` is the coarse avizier bucket (Întreținere / Fond Operațional / Fond Reabilitare)
   // the backend assigns each fund group, used to band the columns under a spanning header row.
   type SuperGroup = { key: string; label: string }
-  type Group = { key: string; label: string; superGroup?: SuperGroup; categories: string[] }
-  const groups: Group[] =
+  type Group = { key: string; label: string; superGroup?: SuperGroup; dimension?: SuperGroup; categories: string[] }
+  const rawGroups: Group[] =
     data?.groups ?? cats.map((c) => ({ key: c, label: catLabel(c), categories: [c] }))
+  const groups: Group[] = bandBy === 'dims' ? rawGroups.map((g) => (g.dimension ? { ...g, superGroup: g.dimension } : g)) : rawGroups
   // Column labels are supplied by the backend; fall back to the raw code.
   const catLabels: Record<string, string> = (data as any)?.categoryLabels ?? {}
   const catLabel = (c: string) => (c.startsWith('PEN:') ? `Penaliz. ${catLabels[c.slice(4)] ?? c.slice(4)}` : (catLabels[c] ?? c))
@@ -478,6 +482,7 @@ export function AvizierPanel({
     | { kind: 'pen'; scope: 'month' | 'total'; group: Group; sg?: SuperGroup }
     | { kind: 'bandTotal'; sg: SuperGroup; bandGroups: Group[] }
     | { kind: 'adjustments'; group: Group; sg?: SuperGroup }
+    | { kind: 'penDue'; group: Group; sg?: SuperGroup }
     | { kind: 'finalTotal'; group: Group; sg?: SuperGroup }
 
   // Synthetic pseudo-fund for the grand bottom line — mirrors the reference report's unified
@@ -512,6 +517,8 @@ export function AvizierPanel({
     setCollapsedFunds(nextFunds)
     setExpanded(nextExpanded)
   }
+
+  React.useEffect(() => { applyZoom(zoomLevel) }, [bandBy]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Print always renders the fully-expanded Proprietar view — regardless of whatever view the
   // admin happens to be looking at on screen — since a printed notice needs every unit's full
@@ -588,6 +595,7 @@ export function AvizierPanel({
       if (showIncasari) cols2.push({ kind: 'incasari', group: DEPLATA_GROUP, sg: DEPLATA_SG })
       cols2.push({ kind: 'curente', group: DEPLATA_GROUP, sg: DEPLATA_SG })
       if (!hideRestante) cols2.push({ kind: 'restante', group: DEPLATA_GROUP, sg: DEPLATA_SG })
+      cols2.push({ kind: 'penDue', group: DEPLATA_GROUP, sg: DEPLATA_SG })
       if (hasAdj) cols2.push({ kind: 'adjustments', group: DEPLATA_GROUP, sg: DEPLATA_SG })
       cols2.push({ kind: 'finalTotal', group: DEPLATA_GROUP, sg: DEPLATA_SG })
     }
@@ -622,6 +630,13 @@ export function AvizierPanel({
     if (idx >= 0 && idx < periods.length) setPeriod(periods[idx].code)
   }
   const sumCats = (charges: Record<string, number>, keys: string[]) => keys.reduce((s, c) => s + (Number(charges?.[c]) || 0), 0)
+  // "De plată" band: penalties apart from Curente / Restanțe, so Curente + Restanțe + Penalități + Ajustări = Total.
+  // Penalități = the penalty fund's closing balance (old + this month's); Curente drop this month's PEN:* charges;
+  // Restanțe is the rest of the total. Works on a row (charges) and on the totals row (byCategory).
+  const penCharged = (ch: Record<string, number> | undefined) => Object.entries(ch || {}).reduce((s, [k, v]) => s + (k.startsWith('PEN:') ? Number(v) || 0 : 0), 0)
+  const dpPen = (r: any) => Number(r?.penaltyTotal) || 0
+  const dpCur = (r: any) => round2((Number(r?.curentTotal) || 0) - penCharged(r?.charges ?? r?.byCategory))
+  const dpRest = (r: any) => round2((Number(r?.totalDue) || 0) - dpCur(r) - dpPen(r) - (Number(r?.adjustments) || 0))
   const leadColspan = 1 + infoCount
   // Screen-only sticky-left stack: identity, then whichever of CPI/Pers/Apă are visible, each
   // pinned right after the last so the whole lead block scrolls together as one frozen strip. Fixed
@@ -677,8 +692,9 @@ export function AvizierPanel({
     switch (col.kind) {
       case 'incasari': return isDeplata(col.group) ? (Number(r.payments) || 0) : (Number(r.paymentsByFund?.[col.group.key]) || 0)
       case 'cat': return Number(r.charges?.[col.cat]) || 0
-      case 'curente': return isDeplata(col.group) ? (Number(r.curentTotal) || 0) : sumCats(r.charges, col.group.categories)
-      case 'restante': return isDeplata(col.group) ? round2((Number(r.soldPrecedent) || 0) - (Number(r.payments) || 0)) : (Number(r.soldByFund?.[col.group.key]) || 0)
+      case 'curente': return isDeplata(col.group) ? dpCur(r) : sumCats(r.charges, col.group.categories)
+      case 'restante': return isDeplata(col.group) ? dpRest(r) : (Number(r.soldByFund?.[col.group.key]) || 0)
+      case 'penDue': return dpPen(r)
       case 'pen': return Number(r.penaltyByFund?.[col.group.key]?.[col.scope]) || 0
       case 'fundTotal': return round2(sumCats(r.charges, col.group.categories) + (Number(r.soldByFund?.[col.group.key]) || 0))
       case 'bandTotal': return round2(col.bandGroups.reduce((s, g) => s + sumCats(r.charges, g.categories) + (Number(r.soldByFund?.[g.key]) || 0), 0))
@@ -750,6 +766,7 @@ export function AvizierPanel({
       case 'restante': return t('avizier.soldPrec', 'Restanțe')
       case 'pen': return col.scope === 'total' ? t('avizier.penTotalShort', 'Penaliz. restante') : t('avizier.penMonthShort', 'Penaliz. curente')
       case 'adjustments': return t('avizier.adjustments', 'Ajustări')
+      case 'penDue': return t('avizier.penDue', 'Penalități')
       default: return t('avizier.total', 'Total') // fundTotal | bandTotal | finalTotal
     }
   }
@@ -832,11 +849,11 @@ export function AvizierPanel({
             <h2 style={{ margin: 0, fontSize: 22, fontWeight: 700, letterSpacing: -0.2 }}>{t('avizier.title', 'Avizier')}</h2>
             {data?.period?.status ? <span className={`badge ${data.period.status === 'CLOSED' ? 'secondary' : 'tertiary'}`}>{data.period.status}</span> : null}
           </div>
-          <div className="muted" style={{ fontSize: 13 }}>{t('avizier.list', 'Listă de întreținere')} · {periodLabel(data?.period?.code || period)}</div>
+          <div className="muted" style={{ fontSize: 16 }}>{t('avizier.list', 'Listă de întreținere')} · {periodLabel(data?.period?.code || period)}</div>
         </div>
         <div className="row" style={{ gap: 22, alignItems: 'flex-start', flexWrap: 'wrap' }}>
           {/* Data afișării / Scadență moved to the global PeriodSelectorBar (shared by every tab). */}
-          <button type="button" className="btn small" style={{ borderRadius: 999, background: 'none', color: 'var(--text, #1d1d1f)', borderColor: 'var(--border, #e5e5e5)' }}
+          <button type="button" className="btn small" style={{ borderRadius: 999, background: 'none', color: 'var(--text, #111111)', borderColor: 'var(--border, #e5e5e5)' }}
             onClick={handlePrint} title={t('avizier.print', 'Printează')}>
             🖨 {t('avizier.print', 'Printează')}
           </button>
@@ -875,16 +892,27 @@ export function AvizierPanel({
               </button>
             </div>
           )}
+          {(data?.groups ?? []).some((g: any) => g.dimension) && (
+            <div className="row" role="group" aria-label={t('avizier.bandBy', 'Grupează coloanele pe')} style={{ gap: 4, alignItems: 'center' }}>
+              <button type="button" className={bandBy === 'funds' ? 'btn primary small' : 'btn secondary small'} aria-pressed={bandBy === 'funds'} onClick={() => setBandBy('funds')}>
+                {t('avizier.bandFunds', 'Fonduri')}
+              </button>
+              <button type="button" className={bandBy === 'dims' ? 'btn primary small' : 'btn secondary small'} aria-pressed={bandBy === 'dims'} onClick={() => setBandBy('dims')}
+                title={t('avizier.bandDimsHint', 'Operațional (Întreținere + Penalități) · Tactic (Rulment, Reparații) · Strategic (Reabilitare 1–3)')}>
+                {t('avizier.bandDims', 'Dimensiuni')}
+              </button>
+            </div>
+          )}
           <div className="row" style={{ gap: 0, alignItems: 'center', border: '1px solid var(--border, #e5e5e5)', borderRadius: 999, padding: '2px 2px' }}>
             <button type="button" onClick={() => applyZoom(zoomLevel - 1)} disabled={zoomLevel <= 0}
               title={t('avizier.zoomOut', 'Comprimă o treaptă')} aria-label={t('avizier.zoomOut', 'Comprimă o treaptă')}
-              style={{ background: 'none', border: 'none', width: 24, height: 24, borderRadius: '50%', cursor: zoomLevel <= 0 ? 'default' : 'pointer', color: zoomLevel <= 0 ? 'var(--border, #ccc)' : 'var(--text, #1d1d1f)', fontSize: 15, lineHeight: 1 }}>
+              style={{ background: 'none', border: 'none', width: 24, height: 24, borderRadius: '50%', cursor: zoomLevel <= 0 ? 'default' : 'pointer', color: zoomLevel <= 0 ? 'var(--border, #ccc)' : 'var(--text, #111111)', fontSize: 17, lineHeight: 1 }}>
               −
             </button>
-            <span style={{ fontSize: 12, color: 'var(--muted, #666)', padding: '0 6px' }}>{t('avizier.zoom', 'Zoom')}</span>
+            <span style={{ fontSize: 15, color: 'var(--muted, #666)', padding: '0 6px' }}>{t('avizier.zoom', 'Zoom')}</span>
             <button type="button" onClick={() => applyZoom(zoomLevel + 1)} disabled={zoomLevel >= 3}
               title={t('avizier.zoomIn', 'Detaliază o treaptă')} aria-label={t('avizier.zoomIn', 'Detaliază o treaptă')}
-              style={{ background: 'none', border: 'none', width: 24, height: 24, borderRadius: '50%', cursor: zoomLevel >= 3 ? 'default' : 'pointer', color: zoomLevel >= 3 ? 'var(--border, #ccc)' : 'var(--text, #1d1d1f)', fontSize: 15, lineHeight: 1 }}>
+              style={{ background: 'none', border: 'none', width: 24, height: 24, borderRadius: '50%', cursor: zoomLevel >= 3 ? 'default' : 'pointer', color: zoomLevel >= 3 ? 'var(--border, #ccc)' : 'var(--text, #111111)', fontSize: 17, lineHeight: 1 }}>
               +
             </button>
           </div>
@@ -955,7 +983,7 @@ export function AvizierPanel({
         <div className="card soft row" style={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
           <div className="stack" style={{ gap: 2 }}>
             <strong>{t('avizier.signoffTitle', 'Semnătură cenzor')}</strong>
-            <span className="muted" style={{ fontSize: 13 }}>{t('avizier.signoffHint', 'Verificați lista și aprobați sau respingeți închiderea perioadei.')}</span>
+            <span className="muted" style={{ fontSize: 16 }}>{t('avizier.signoffHint', 'Verificați lista și aprobați sau respingeți închiderea perioadei.')}</span>
           </div>
           <div className="row" style={{ gap: 8, alignItems: 'center' }}>
             {signMsg && <span className="muted">{signMsg}</span>}
@@ -995,7 +1023,7 @@ export function AvizierPanel({
         }}>
           {/* Fit mode (fullscreen): CSS zoom shrinks/grows the whole table to the card — see fitScale. */}
           <div style={fitMode ? { zoom: fitScale } : undefined}>
-          <table ref={fitTableRef} className={fitMode ? 'avz-table avz-fit' : 'avz-table'} style={{ width: '100%', borderCollapse: 'collapse', fontSize: 16 }}>
+          <table ref={fitTableRef} className={fitMode ? 'avz-table avz-fit' : 'avz-table'} style={{ width: '100%', borderCollapse: 'collapse', fontSize: 17 }}>
             <thead style={{ position: 'sticky', top: 0, zIndex: 5 }}>
               <tr style={{ background: 'var(--muted-bg, #f4f4f5)' }}>
                 <th style={{ position: 'sticky', left: 0, zIndex: 2, background: 'var(--muted-bg, #f4f4f5)' }} colSpan={leadColspan} />
@@ -1007,8 +1035,8 @@ export function AvizierPanel({
                       onClick={collapsible ? () => toggleBand(run.key) : undefined}
                       title={collapsible ? t('avizier.collapseBand', 'Restrânge/extinde tot grupul') : undefined}
                       style={{
-                        padding: '4px 10px', textAlign: 'center', fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.3, fontWeight: 600,
-                        color: isCollapsed ? 'var(--accent, #0071e3)' : 'var(--muted, #666)', cursor: collapsible ? 'pointer' : 'default',
+                        padding: '4px 10px', textAlign: 'center', fontSize: 15, textTransform: 'uppercase', letterSpacing: 0.3, fontWeight: 600,
+                        color: isCollapsed ? 'var(--accent, #0e4d6b)' : 'var(--muted, #666)', cursor: collapsible ? 'pointer' : 'default',
                         boxShadow: (i === 0 || run.label) ? FUND_SEPARATOR_SHADOW : 'none',
                       }}>
                       {collapsible ? (isCollapsed ? '+ ' : '− ') : ''}{run.label}
@@ -1024,8 +1052,8 @@ export function AvizierPanel({
                     onClick={run.kind === 'fund' ? () => toggleFund(run.key) : undefined}
                     title={run.kind === 'fund' ? t('avizier.collapseFund', 'Restrânge/extinde acest fond') : undefined}
                     style={{
-                      padding: '4px 10px', textAlign: 'center', fontSize: 12, fontWeight: 500,
-                      color: run.kind === 'fund' && collapsedFunds.has(run.key) ? 'var(--accent, #0071e3)' : 'var(--muted, #666)',
+                      padding: '4px 10px', textAlign: 'center', fontSize: 15, fontWeight: 500,
+                      color: run.kind === 'fund' && collapsedFunds.has(run.key) ? 'var(--accent, #0e4d6b)' : 'var(--muted, #666)',
                       cursor: run.kind === 'fund' ? 'pointer' : 'default', boxShadow: FUND_SEPARATOR_SHADOW,
                     }}>
                     {run.kind === 'fund' ? `${collapsedFunds.has(run.key) ? '+' : '−'} ${run.label}` : ''}
@@ -1045,7 +1073,7 @@ export function AvizierPanel({
                         setFilterOpen((v) => !v)
                       }}
                       title={t('avizier.filter', 'Filtrează')}
-                      style={{ background: 'none', border: 'none', padding: '0 0 0 4px', cursor: 'pointer', fontSize: 13, color: filterActive ? 'var(--accent, #0071e3)' : 'var(--border, #ccc)' }}>
+                      style={{ background: 'none', border: 'none', padding: '0 0 0 4px', cursor: 'pointer', fontSize: 16, color: filterActive ? 'var(--accent, #0e4d6b)' : 'var(--border, #ccc)' }}>
                       ▽
                     </button>
                   </span>
@@ -1087,6 +1115,9 @@ export function AvizierPanel({
                     <th key={`bt${i}`} style={{ ...TH_WRAP, padding: '8px 10px', fontWeight: 700 }} title={t('avizier.bandCollapsedHint', 'Grup restrâns — sumă pe toate fondurile din grup')}>
                       <HLabel>{t('avizier.total', 'Total')}<SortIcon k={colKey(col)} /></HLabel>
                     </th>
+                  )
+                  if (col.kind === 'penDue') return (
+                    <th key={`pd${i}`} style={{ ...TH_WRAP, padding: '8px 10px', color: '#b45309' }} title={t('avizier.penDueHint', 'Penalități totale: restante + calculate luna aceasta')}><HLabel>{t('avizier.penDue', 'Penalități')}<SortIcon k={colKey(col)} /></HLabel></th>
                   )
                   if (col.kind === 'adjustments') return (
                     <th key={`a${i}`} style={{ ...TH_WRAP, padding: '8px 10px' }} title={t('avizier.adjustmentsHint', 'Corecții fără numerar (ex. scutire penalizări)')}><HLabel>{t('avizier.adjustments', 'Ajustări')}<SortIcon k={colKey(col)} /></HLabel></th>
@@ -1132,7 +1163,7 @@ export function AvizierPanel({
                         <input className="input" autoFocus value={editBe.value} placeholder={beLabel({ ...r, displayName: null }).primary}
                           onChange={(e) => setEditBe({ be: r.beCode, value: e.target.value })}
                           onKeyDown={(e) => { if (e.key === 'Enter') saveDisplayName(); if (e.key === 'Escape') setEditBe(null) }}
-                          style={{ fontSize: 13, padding: '2px 4px', width: 150 }} />
+                          style={{ fontSize: 16, padding: '2px 4px', width: 150 }} />
                         <button type="button" className="btn ghost small" onClick={saveDisplayName} title={t('common.save', 'Salvează')}>✓</button>
                       </span>
                     ) : (
@@ -1141,7 +1172,7 @@ export function AvizierPanel({
                           {expandable ? (
                             <button type="button" onClick={() => toggleExpandedBe(r.beCode)}
                               title={isExpanded ? t('avizier.collapseUnits', 'Ascunde unitățile') : t('avizier.expandUnits', 'Arată unitățile')}
-                              style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, marginRight: 4, fontSize: 12, color: 'var(--muted, #666)' }}>
+                              style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, marginRight: 4, fontSize: 15, color: 'var(--muted, #666)' }}>
                               {isExpanded ? '▾' : '▸'}
                             </button>
                           ) : null}
@@ -1155,31 +1186,31 @@ export function AvizierPanel({
                             </button>
                           )}
                           {indent && r.trusted === false ? (
-                            <span title={t('avizier.unitEstimateHint', 'Restanțe necunoscute la nivel de unitate pentru această perioadă — doar taxele curente sunt reale aici')} style={{ marginLeft: 6, fontSize: 12, opacity: 0.6 }}>🔗</span>
+                            <span title={t('avizier.unitEstimateHint', 'Restanțe necunoscute la nivel de unitate pentru această perioadă — doar taxele curente sunt reale aici')} style={{ marginLeft: 6, fontSize: 15, opacity: 0.6 }}>🔗</span>
                           ) : null}
                           {!indent && !RO && r.sharedWithUnits?.length ? (
                             <button type="button" onClick={(e) => { e.stopPropagation(); openSold(r.beCode, r) }}
                               title={`${t('avizier.sharedArrearsHint', 'Restanțe comune cu')} ${r.sharedWithUnits.map(shortUnit).join(', ')} — ${t('avizier.entityOwner', 'Proprietar')}`}
-                              style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, marginLeft: 6, fontSize: 12, opacity: 0.7 }}>
+                              style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, marginLeft: 6, fontSize: 15, opacity: 0.7 }}>
                               🔗
                             </button>
                           ) : null}
                           {!indent && r.inheritedFrom ? (
                             <span title={`${t('avizier.inheritedFromHint', 'Include')} ${money(r.inheritedFrom.total)} RON ${t('avizier.inheritedFromHint2', 'restanță moștenită de la')} ${r.inheritedFrom.beName}`}
-                              style={{ marginLeft: 6, fontSize: 12, opacity: 0.7, cursor: 'help' }}>
+                              style={{ marginLeft: 6, fontSize: 15, opacity: 0.7, cursor: 'help' }}>
                               ↩
                             </span>
                           ) : null}
                           {!indent && isAdmin && hov && !publicMode ? <button type="button" title={t('avizier.rename', 'Redenumește')}
                             onClick={(e) => { e.stopPropagation(); setEditBe({ be: r.beCode, value: r.displayName || '' }) }}
-                            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--link, #2563eb)', fontSize: 12, marginLeft: 6, padding: 0 }}>✎</button> : null}
+                            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--link, #0e4d6b)', fontSize: 15, marginLeft: 6, padding: 0 }}>✎</button> : null}
                           {!indent && isAdmin && hov && !publicMode ? <button type="button" title={t('avizier.renameFromPeriod', 'Redenumește de la o perioadă')}
                             onClick={(e) => { e.stopPropagation(); setRenamingBe({ be: r.beCode, displayName: r.displayName || '' }); setRenameEffectiveFrom(data?.period?.code || ''); setRenameError(null) }}
-                            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--link, #2563eb)', fontSize: 12, marginLeft: 4, padding: 0 }}>🕐</button> : null}
+                            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--link, #0e4d6b)', fontSize: 15, marginLeft: 4, padding: 0 }}>🕐</button> : null}
                         </span>
                         {/* Complementary name (unit's owner, or owner's unit code) on its own line below
                             the row's primary label — see beLabel()'s {primary, secondary} contract. */}
-                        {secondary ? <span style={r.contactMismatch ? { color: 'var(--danger, #d32f2f)', fontWeight: 600, fontSize: 12 } : { fontSize: 12 }} className={r.contactMismatch ? undefined : 'muted'}>{secondary}</span> : null}
+                        {secondary ? <span style={r.contactMismatch ? { color: 'var(--danger, #d32f2f)', fontWeight: 600, fontSize: 15 } : { fontSize: 15 }} className={r.contactMismatch ? undefined : 'muted'}>{secondary}</span> : null}
                       </span>
                     )}
                   </td>
@@ -1193,7 +1224,7 @@ export function AvizierPanel({
                       if (isDeplata(col.group)) return (
                         <td key={`i${i}`} style={{ padding: '6px 10px', color: 'var(--muted, #666)', fontStyle: 'italic' }}>{r.payments ? (RO ? money(r.payments) : (
                           <button type="button" onClick={() => openPayments(r.beCode)} title={t('avizier.paymentsLog', 'Jurnal încasări')}
-                            style={{ background: 'none', border: 'none', padding: 0, font: 'inherit', fontStyle: 'italic', color: 'var(--link, #2563eb)', cursor: 'pointer', textDecoration: 'underline dotted' }}>
+                            style={{ background: 'none', border: 'none', padding: 0, font: 'inherit', fontStyle: 'italic', color: 'var(--link, #0e4d6b)', cursor: 'pointer', textDecoration: 'underline dotted' }}>
                             {money(r.payments)}
                           </button>
                         )) : ''}</td>
@@ -1216,7 +1247,7 @@ export function AvizierPanel({
                     }
                     if (col.kind === 'curente') {
                       if (isDeplata(col.group)) return (
-                        <td key={`cu${i}`} style={{ padding: '6px 10px', fontWeight: 700, ...negColor(r.curentTotal) }}>{r.curentTotal ? money(r.curentTotal) : ''}</td>
+                        <td key={`cu${i}`} style={{ padding: '6px 10px', fontWeight: 700, ...negColor(dpCur(r)) }}>{dpCur(r) ? money(dpCur(r)) : ''}</td>
                       )
                       const single = col.group.categories.length === 1
                       const v = sumCats(r.charges, col.group.categories)
@@ -1235,7 +1266,7 @@ export function AvizierPanel({
                       // Net of this period's fund-scoped payments (dueStart − payments), NOT clamped at
                       // zero — an owner who paid more than they owed shows a negative (credit) figure.
                       if (isDeplata(col.group)) {
-                        const v = round2((Number(r.soldPrecedent) || 0) - (Number(r.payments) || 0))
+                        const v = dpRest(r)
                         return <td key={`r${i}`} style={{ padding: '6px 10px', ...negColor(v, 'var(--muted, #666)') }}>{v ? money(v) : ''}</td>
                       }
                       const v = r.soldByFund?.[col.group.key]
@@ -1262,10 +1293,19 @@ export function AvizierPanel({
                       const v = round2(col.bandGroups.reduce((s, g) => s + sumCats(r.charges, g.categories) + (Number(r.soldByFund?.[g.key]) || 0), 0))
                       return <td key={`bt${i}`} style={{ padding: '6px 10px', fontWeight: 700, ...negColor(v) }}>{v ? money(v) : ''}</td>
                     }
+                    if (col.kind === 'penDue') {
+                      const v = dpPen(r)
+                      return <td key={`pd${i}`} style={{ padding: '6px 10px', ...negColor(v, '#b45309') }}>{v ? (RO ? money(v) : (
+                        <button type="button" onClick={() => openPenalty(r.beCode, 'total')} title={t('avizier.explain', 'Cum s-a calculat?')}
+                          style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'inherit', textDecoration: 'underline dotted', fontVariantNumeric: 'tabular-nums' }}>
+                          {money(v)}
+                        </button>
+                      )) : ''}</td>
+                    }
                     if (col.kind === 'adjustments') return (
                       <td key={`a${i}`} style={{ padding: '6px 10px', ...negColor(r.adjustments) }}>{r.adjustments ? (RO ? money(r.adjustments) : (
                         <button type="button" onClick={() => openAdjustments(r.beCode)} title={t('avizier.adjustments', 'Ajustări')}
-                          style={{ background: 'none', border: 'none', padding: 0, font: 'inherit', color: r.adjustments < 0 ? 'inherit' : 'var(--link, #2563eb)', cursor: 'pointer', textDecoration: 'underline dotted' }}>
+                          style={{ background: 'none', border: 'none', padding: 0, font: 'inherit', color: r.adjustments < 0 ? 'inherit' : 'var(--link, #0e4d6b)', cursor: 'pointer', textDecoration: 'underline dotted' }}>
                           {money(r.adjustments)}
                         </button>
                       )) : ''}</td>
@@ -1296,11 +1336,11 @@ export function AvizierPanel({
                       <td key={`i${i}`} style={{ padding: '8px 10px', fontStyle: 'italic' }}>{money(isDeplata(col.group) ? totals.payments : totals.paymentsByFund?.[col.group.key])}</td>
                     )
                     if (col.kind === 'curente') {
-                      const v = isDeplata(col.group) ? totals.curentTotal : sumCats(totals.byCategory || {}, col.group.categories)
+                      const v = isDeplata(col.group) ? dpCur(totals) : sumCats(totals.byCategory || {}, col.group.categories)
                       return <td key={`cu${i}`} style={{ padding: '8px 10px', ...negColor(v) }}>{money(v)}</td>
                     }
                     if (col.kind === 'restante') {
-                      const v = isDeplata(col.group) ? round2((Number(totals.soldPrecedent) || 0) - (Number(totals.payments) || 0)) : totals.soldByFund?.[col.group.key]
+                      const v = isDeplata(col.group) ? dpRest(totals) : totals.soldByFund?.[col.group.key]
                       return <td key={`r${i}`} style={{ padding: '8px 10px', ...negColor(v, 'var(--muted, #666)') }}>{money(v)}</td>
                     }
                     if (col.kind === 'cat') {
@@ -1315,6 +1355,9 @@ export function AvizierPanel({
                       const v = round2(col.bandGroups.reduce((s, g) => s + sumCats(totals.byCategory || {}, g.categories) + (Number(totals.soldByFund?.[g.key]) || 0), 0))
                       return <td key={`bt${i}`} style={{ padding: '8px 10px', ...negColor(v) }}>{money(v)}</td>
                     }
+                    if (col.kind === 'penDue') return (
+                      <td key={`pd${i}`} style={{ padding: '8px 10px', ...negColor(dpPen(totals), '#b45309') }}>{money(dpPen(totals))}</td>
+                    )
                     if (col.kind === 'adjustments') return (
                       <td key={`a${i}`} style={{ padding: '8px 10px', ...negColor(totals.adjustments) }}>{money(totals.adjustments)}</td>
                     )
@@ -1343,10 +1386,10 @@ export function AvizierPanel({
         }}>
           {signatories.map((s, i) => (
             <div key={i} className="stack" style={{ gap: 4, flex: '1 1 200px', minWidth: 180 }}>
-              <div style={{ fontWeight: 600, fontSize: 13 }}>{s.role}</div>
-              <div className="muted" style={{ fontSize: 12.5 }}>{s.name || '—'}</div>
+              <div style={{ fontWeight: 600, fontSize: 16 }}>{s.role}</div>
+              <div className="muted" style={{ fontSize: 15 }}>{s.name || '—'}</div>
               <div style={{ borderTop: '1px solid var(--border, #ccc)', marginTop: 10, paddingTop: 3 }}>
-                <span className="muted" style={{ fontSize: 11 }}>{t('avizier.signature', 'Semnătură')}</span>
+                <span className="muted" style={{ fontSize: 14 }}>{t('avizier.signature', 'Semnătură')}</span>
               </div>
             </div>
           ))}
@@ -1443,7 +1486,7 @@ export function AvizierPanel({
                       padding: '0.25em 0.3em', textAlign: 'center',
                       fontWeight: (col.kind === 'fundTotal' || col.kind === 'bandTotal' || col.kind === 'finalTotal') ? 700 : 400,
                       fontStyle: col.kind === 'incasari' ? 'italic' : 'normal',
-                      color: col.kind === 'pen' ? '#b45309' : undefined,
+                      color: (col.kind === 'pen' || col.kind === 'penDue') ? '#b45309' : undefined,
                     }}>
                       {colHeaderLabel(col, page.expanded)}
                     </th>
@@ -1481,7 +1524,7 @@ export function AvizierPanel({
                           <td key={i} style={{
                             textAlign: 'center', padding: '0.15em 0.3em', fontWeight: isBold ? 700 : 400,
                             fontStyle: col.kind === 'incasari' ? 'italic' : 'normal',
-                            color: Number(v) < 0 ? 'var(--success, #16a34a)' : (col.kind === 'pen' ? '#b45309' : undefined),
+                            color: Number(v) < 0 ? 'var(--success, #1a7f54)' : ((col.kind === 'pen' || col.kind === 'penDue') ? '#b45309' : undefined),
                           }}>
                             {v ? money(v) : ''}
                           </td>
@@ -1503,8 +1546,9 @@ export function AvizierPanel({
                       let v: number | undefined
                       switch (col.kind) {
                         case 'incasari': v = isDeplata(col.group) ? totals.payments : totals.paymentsByFund?.[col.group.key]; break
-                        case 'curente': v = isDeplata(col.group) ? totals.curentTotal : sumCats(totals.byCategory || {}, col.group.categories); break
-                        case 'restante': v = isDeplata(col.group) ? round2((Number(totals.soldPrecedent) || 0) - (Number(totals.payments) || 0)) : totals.soldByFund?.[col.group.key]; break
+                        case 'curente': v = isDeplata(col.group) ? dpCur(totals) : sumCats(totals.byCategory || {}, col.group.categories); break
+                        case 'restante': v = isDeplata(col.group) ? dpRest(totals) : totals.soldByFund?.[col.group.key]; break
+                        case 'penDue': v = dpPen(totals); break
                         case 'cat': v = totals.byCategory?.[col.cat]; break
                         case 'pen': v = totals.penaltyByFund?.[col.group.key]?.[col.scope]; break
                         case 'fundTotal': v = round2(sumCats(totals.byCategory || {}, col.group.categories) + (Number(totals.soldByFund?.[col.group.key]) || 0)); break
@@ -1542,26 +1586,26 @@ export function AvizierPanel({
             style={{ position: 'fixed', top: filterAnchor.top, left: filterAnchor.left, width: 260, zIndex: 1001, textAlign: 'left', fontWeight: 400, background: 'var(--bg, #fff)', boxShadow: '0 8px 24px rgba(0,0,0,0.18)', padding: 12 }}>
             <div className="stack" style={{ gap: 8 }}>
               <div>
-                <label className="muted" style={{ fontSize: 11 }}>{t('avizier.cpi', 'CPI')}</label>
+                <label className="muted" style={{ fontSize: 14 }}>{t('avizier.cpi', 'CPI')}</label>
                 <div className="row" style={{ gap: 6, marginTop: 2 }}>
                   <input className="input" type="number" step="0.01" placeholder={t('avizier.min', 'Min')} value={filterCpiMin}
-                    onChange={(e) => setFilterCpiMin(e.target.value)} style={{ width: '50%', fontSize: 12, padding: '4px 6px' }} />
+                    onChange={(e) => setFilterCpiMin(e.target.value)} style={{ width: '50%', fontSize: 15, padding: '4px 6px' }} />
                   <input className="input" type="number" step="0.01" placeholder={t('avizier.max', 'Max')} value={filterCpiMax}
-                    onChange={(e) => setFilterCpiMax(e.target.value)} style={{ width: '50%', fontSize: 12, padding: '4px 6px' }} />
+                    onChange={(e) => setFilterCpiMax(e.target.value)} style={{ width: '50%', fontSize: 15, padding: '4px 6px' }} />
                 </div>
               </div>
               <input className="input" placeholder={t('avizier.searchUnit', 'Caută apartament')} value={unitSearch}
-                onChange={(e) => setUnitSearch(e.target.value)} style={{ fontSize: 12, padding: '4px 6px' }} />
+                onChange={(e) => setUnitSearch(e.target.value)} style={{ fontSize: 15, padding: '4px 6px' }} />
               <button type="button"
                 onClick={() => setHiddenUnits(hiddenUnits.size ? new Set() : new Set(rows.map((r) => r.rowKey ?? r.beCode)))}
-                style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--link, #2563eb)', fontSize: 12, textAlign: 'left' }}>
+                style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--link, #0e4d6b)', fontSize: 15, textAlign: 'left' }}>
                 {hiddenUnits.size ? t('avizier.selectAll', 'Selectează tot') : t('avizier.deselectAll', 'Deselectează tot')}
               </button>
               <div style={{ maxHeight: 220, overflow: 'auto' }} className="stack">
                 {rows
                   .filter((r) => !unitSearch || beLabel(r, { publicMode }).primary.toLowerCase().includes(unitSearch.toLowerCase()))
                   .map((r) => (
-                    <label key={r.rowKey ?? r.beCode} className="row" style={{ gap: 6, alignItems: 'center', fontSize: 12, padding: '2px 0' }}>
+                    <label key={r.rowKey ?? r.beCode} className="row" style={{ gap: 6, alignItems: 'center', fontSize: 15, padding: '2px 0' }}>
                       <input type="checkbox" checked={!hiddenUnits.has(r.rowKey ?? r.beCode)} onChange={() => toggleUnitHidden(r.rowKey ?? r.beCode)} />
                       <span style={{ flex: 1 }}>{beLabel(r, { publicMode }).primary}</span>
                       <span className="muted">{r.cpi != null ? money(r.cpi) : ''}</span>
@@ -1582,7 +1626,7 @@ export function AvizierPanel({
               <h4 style={{ margin: 0 }}>{t('avizier.soldTitle', 'Restanțe — pe fonduri')}</h4>
               <button className="btn ghost small" onClick={() => setSoldDetail(null)}>✕</button>
             </div>
-            <div className="muted" style={{ fontSize: 12, marginBottom: 8 }}>{soldDetail.data?.beName || soldDetail.be} · {data?.period?.code}</div>
+            <div className="muted" style={{ fontSize: 15, marginBottom: 8 }}>{soldDetail.data?.beName || soldDetail.be} · {data?.period?.code}</div>
             {!soldDetail.data ? (
               <div className="empty">{t('common.loading', 'Loading…')}</div>
             ) : soldDetail.data.error ? (
@@ -1593,7 +1637,7 @@ export function AvizierPanel({
               const riskFunds = groupBy === 'unit' ? riskByUnit.get(soldDetail.riskRow?.units?.[0])
                 : groupBy === 'entity' ? riskByBe.get(soldDetail.riskRow?.beCode) : undefined
               return (
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, fontVariantNumeric: 'tabular-nums' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 16, fontVariantNumeric: 'tabular-nums' }}>
                 <thead>
                   <tr style={{ textAlign: 'right', color: 'var(--muted, #666)' }}>
                     <th style={{ textAlign: 'left', padding: '4px 8px', fontWeight: 400 }}>{t('avizier.fund', 'Fond')}</th>
@@ -1668,7 +1712,7 @@ export function AvizierPanel({
                 <h4 style={{ margin: 0 }}>{t('avizier.bucketDetailTitle', 'Detalii restanță')}</h4>
                 <button className="btn ghost small" onClick={() => setBucketDetail(null)}>✕</button>
               </div>
-              <div className="muted" style={{ fontSize: 12, marginBottom: 8 }}>{l.primary} · {fundName} · {data?.period?.code}</div>
+              <div className="muted" style={{ fontSize: 15, marginBottom: 8 }}>{l.primary} · {fundName} · {data?.period?.code}</div>
               <SliceTable rows={slices} showFundColumn={false} weightedAgeDays={cell?.weightedAgeDays ?? 0} tiers={riskData?.tiers ?? []} t={t} />
             </div>
           </div>
@@ -1684,7 +1728,7 @@ export function AvizierPanel({
               <h4 style={{ margin: 0 }}>{t('avizier.riskTotalTitle', 'Risc de expunere — comunitate')}</h4>
               <button className="btn ghost small" onClick={() => setRiskTotalOpen(false)}>✕</button>
             </div>
-            <div className="muted" style={{ fontSize: 12, marginBottom: 10 }}>{data?.period?.code}</div>
+            <div className="muted" style={{ fontSize: 15, marginBottom: 10 }}>{data?.period?.code}</div>
             {(() => {
               const tt: Record<string, number> = riskData.tierTotals || {}
               const tierAmt = (key: string) => Number(tt[key] || 0)
@@ -1693,7 +1737,7 @@ export function AvizierPanel({
               const minPenalty = tierAmt('penalty') + tierAmt('cf') + tierAmt('court')
               return (
                 <>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, fontVariantNumeric: 'tabular-nums', marginBottom: 14 }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 16, fontVariantNumeric: 'tabular-nums', marginBottom: 14 }}>
                     <thead>
                       <tr style={{ textAlign: 'right', color: 'var(--muted, #666)' }}>
                         <th style={{ textAlign: 'left', padding: '4px 8px', fontWeight: 400 }}>{t('avizier.riskLevel', 'Nivel de risc')}</th>
@@ -1712,8 +1756,8 @@ export function AvizierPanel({
                       ))}
                     </tbody>
                   </table>
-                  <div className="muted" style={{ fontSize: 12, marginBottom: 6 }}>{t('avizier.minPayTitle', 'Minim de plată pentru a evita')}</div>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, fontVariantNumeric: 'tabular-nums' }}>
+                  <div className="muted" style={{ fontSize: 15, marginBottom: 6 }}>{t('avizier.minPayTitle', 'Minim de plată pentru a evita')}</div>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 16, fontVariantNumeric: 'tabular-nums' }}>
                     <tbody>
                       <tr style={{ borderTop: '1px solid var(--border, #eee)' }}>
                         <td style={{ padding: '6px 8px' }}>{t('avizier.minPayCourt', 'Acțiune în instanță')}</td>
@@ -1745,7 +1789,7 @@ export function AvizierPanel({
               <h4 style={{ margin: 0 }}>{t('avizier.paymentsTitle', 'Jurnal încasări — plăți proprietar')}</h4>
               <button className="btn ghost small" onClick={() => setPayDetail(null)}>✕</button>
             </div>
-            <div className="muted" style={{ fontSize: 12, marginBottom: 8 }}>{payDetail.data?.beName || payDetail.be} · {data?.period?.code}</div>
+            <div className="muted" style={{ fontSize: 15, marginBottom: 8 }}>{payDetail.data?.beName || payDetail.be} · {data?.period?.code}</div>
             {!payDetail.data ? (
               <div className="empty">{t('common.loading', 'Loading…')}</div>
             ) : payDetail.data.error ? (
@@ -1753,7 +1797,7 @@ export function AvizierPanel({
             ) : !(payDetail.data.rows || []).length ? (
               <div className="empty">{t('avizier.paymentsNone', 'Fără încasări înregistrate pentru această perioadă.')}</div>
             ) : (
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, fontVariantNumeric: 'tabular-nums' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 16, fontVariantNumeric: 'tabular-nums' }}>
                 <thead>
                   <tr style={{ textAlign: 'left', color: 'var(--muted, #666)' }}>
                     <th style={{ padding: '4px 8px' }}>{t('avizier.payDate', 'Data')}</th>
@@ -1769,7 +1813,7 @@ export function AvizierPanel({
                       <td style={{ padding: '6px 8px' }}>{r.account}{r.cycle === 'prior' ? <span className="badge warn" style={{ marginLeft: 4 }} title={t('avizier.payPrior', 'Achitare ciclu anterior')}>{t('avizier.abbrevPrev', 'ant.')}</span> : null}</td>
                       <td style={{ padding: '6px 8px' }}>
                         <div>{r.memo || ''}</div>
-                        <div className="muted" style={{ fontSize: 11 }}>
+                        <div className="muted" style={{ fontSize: 14 }}>
                           {r.ref ? `${r.ref} · ` : ''}{r.payer || ''}
                           {r.funds ? ' · ' + Object.entries(r.funds).map(([f, a]: any) => `${f}: ${money(a)}`).join(', ') : ''}
                         </div>
@@ -1797,7 +1841,7 @@ export function AvizierPanel({
               <h4 style={{ margin: 0 }}>{t('avizier.adjTitle', 'Ajustări — corecții fără numerar')}</h4>
               <button className="btn ghost small" onClick={() => setAdjDetail(null)}>✕</button>
             </div>
-            <div className="muted" style={{ fontSize: 12, marginBottom: 8 }}>{adjDetail.data?.beName || adjDetail.be} · {data?.period?.code}</div>
+            <div className="muted" style={{ fontSize: 15, marginBottom: 8 }}>{adjDetail.data?.beName || adjDetail.be} · {data?.period?.code}</div>
             {!adjDetail.data ? (
               <div className="empty">{t('common.loading', 'Loading…')}</div>
             ) : adjDetail.data.error ? (
@@ -1805,13 +1849,13 @@ export function AvizierPanel({
             ) : !(adjDetail.data.rows || []).length ? (
               <div className="empty">{t('avizier.adjNone', 'Fără ajustări.')}</div>
             ) : (
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, fontVariantNumeric: 'tabular-nums' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 16, fontVariantNumeric: 'tabular-nums' }}>
                 <tbody>
                   {(adjDetail.data.rows || []).map((r: any) => (
                     <tr key={r.fundCode} style={{ borderTop: '1px solid var(--border, #eee)' }}>
                       <td style={{ padding: '6px 8px' }}>
                         {r.fundName}
-                        {r.reason ? <span className="muted" style={{ fontSize: 11, marginLeft: 6 }}>{r.reason === 'scutire-penalizari' ? t('avizier.adjForgive', 'scutire penalizări') : r.reason}</span> : null}
+                        {r.reason ? <span className="muted" style={{ fontSize: 14, marginLeft: 6 }}>{r.reason === 'scutire-penalizari' ? t('avizier.adjForgive', 'scutire penalizări') : r.reason}</span> : null}
                       </td>
                       <td style={{ padding: '6px 8px', textAlign: 'right', ...negColor(r.amount) }}>{money(r.amount)}</td>
                     </tr>
@@ -1836,7 +1880,7 @@ export function AvizierPanel({
               <h4 style={{ margin: 0 }}>{t('avizier.howCalc', 'Cum s-a calculat')}: {catLabels[explain.cat] ?? explain.cat}</h4>
               <button className="btn ghost small" onClick={() => setExplain(null)}>✕</button>
             </div>
-            <div className="muted" style={{ fontSize: 12, marginBottom: 8 }}>{explain.data?.beName || explain.be} · {data?.period?.code}</div>
+            <div className="muted" style={{ fontSize: 15, marginBottom: 8 }}>{explain.data?.beName || explain.be} · {data?.period?.code}</div>
             {!explain.data ? (
               <div className="empty">{t('common.loading', 'Loading…')}</div>
             ) : explain.data.error ? (
@@ -1849,10 +1893,10 @@ export function AvizierPanel({
                       <strong>{p.label}</strong>
                       <span className="badge secondary">{p.methodLabel}</span>
                     </div>
-                    <div className="muted" style={{ fontSize: 12, margin: '4px 0' }}>
+                    <div className="muted" style={{ fontSize: 15, margin: '4px 0' }}>
                       {t('avizier.distributed', 'Total distribuit')}: {money(p.chargeTotal)}
                     </div>
-                    <ul style={{ margin: '4px 0 0', paddingLeft: 18, fontSize: 13 }}>
+                    <ul style={{ margin: '4px 0 0', paddingLeft: 18, fontSize: 16 }}>
                       {(p.lines || []).map((l: any, j: number) => (
                         <li key={j} style={{ fontVariantNumeric: 'tabular-nums' }}>
                           <span className="muted">{l.unit}:</span> {l.formula}
@@ -1883,7 +1927,7 @@ export function AvizierPanel({
               </h4>
               <button className="btn ghost small" onClick={() => setPenDetail(null)}>✕</button>
             </div>
-            <div className="muted" style={{ fontSize: 12, marginBottom: 8 }}>
+            <div className="muted" style={{ fontSize: 15, marginBottom: 8 }}>
               {penDetail.data?.beName || penDetail.be} · {data?.period?.code}
             </div>
             {!penDetail.data ? (
@@ -1896,26 +1940,26 @@ export function AvizierPanel({
               <div className="stack" style={{ gap: 12 }}>
                 <div className="row" style={{ gap: 16, flexWrap: 'wrap' }}>
                   <div className="card soft" style={{ flex: 1, minWidth: 160 }}>
-                    <div className="muted" style={{ fontSize: 12 }}>{t('avizier.penMonth', 'Penalizări curente')}</div>
+                    <div className="muted" style={{ fontSize: 15 }}>{t('avizier.penMonth', 'Penalizări curente')}</div>
                     <strong style={{ fontSize: 18, color: 'var(--danger, #b45309)' }}>{money(penDetail.data.monthTotal)}</strong>
                   </div>
                   <div className="card soft" style={{ flex: 1, minWidth: 160 }}>
-                    <div className="muted" style={{ fontSize: 12 }}>{t('avizier.penTotal', 'Penalizări restante')}</div>
+                    <div className="muted" style={{ fontSize: 15 }}>{t('avizier.penTotal', 'Penalizări restante')}</div>
                     <strong style={{ fontSize: 18, color: 'var(--danger, #b45309)' }}>{money(penDetail.data.grandTotal)}</strong>
                   </div>
                 </div>
                 {penDetail.data.override ? (
                   <div className="card" style={{ background: 'var(--info-bg,#e3f2fd)', borderLeft: '3px solid var(--info,#1565c0)', padding: '8px 10px' }}>
-                    <div style={{ fontWeight: 700, fontSize: 13 }}>✎ {t('avizier.penCorrTitle', 'Corecție manuală aplicată')}</div>
-                    <div style={{ fontSize: 13, marginTop: 2 }}>
+                    <div style={{ fontWeight: 700, fontSize: 16 }}>✎ {t('avizier.penCorrTitle', 'Corecție manuală aplicată')}</div>
+                    <div style={{ fontSize: 16, marginTop: 2 }}>
                       {t('avizier.penCorrCalc', 'Calculat')}: <strong style={{ textDecoration: 'line-through' }}>{money(penDetail.data.override.computed)}</strong>
                       {' → '}{t('avizier.penCorrApproved', 'aprobat')}: <strong>{money(penDetail.data.override.approved)}</strong>
                     </div>
-                    {penDetail.data.override.comment ? <div className="muted" style={{ fontSize: 12, fontStyle: 'italic', marginTop: 2 }}>“{penDetail.data.override.comment}”</div> : null}
-                    <div className="muted" style={{ fontSize: 11, marginTop: 2 }}>{penDetail.data.override.actor} · {new Date(penDetail.data.override.at).toLocaleString('ro-RO')}</div>
+                    {penDetail.data.override.comment ? <div className="muted" style={{ fontSize: 15, fontStyle: 'italic', marginTop: 2 }}>“{penDetail.data.override.comment}”</div> : null}
+                    <div className="muted" style={{ fontSize: 14, marginTop: 2 }}>{penDetail.data.override.actor} · {new Date(penDetail.data.override.at).toLocaleString('ro-RO')}</div>
                   </div>
                 ) : null}
-                <div className="muted" style={{ fontSize: 12 }}>
+                <div className="muted" style={{ fontSize: 15 }}>
                   {t('avizier.penIntro', 'Fiecare sumă neachitată acumulează penalizări zilnic, din ziua de după scadență + perioada de grație, plafonat la valoarea datoriei.')}
                 </div>
                 {(() => {
@@ -1925,7 +1969,7 @@ export function AvizierPanel({
                   const td = { padding: '4px 8px' } as React.CSSProperties
                   const sum = (k: string) => rows.reduce((s: number, b: any) => s + (Number(b[k]) || 0), 0)
                   return (
-                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12, fontVariantNumeric: 'tabular-nums' }}>
+                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 15, fontVariantNumeric: 'tabular-nums' }}>
                       <thead>
                         <tr style={{ textAlign: 'right', borderBottom: '1px solid var(--border,#ddd)' }}>
                           <th style={{ ...th, textAlign: 'left' }}>{t('riskDetail.colOrigin', 'Lună origine')}</th>
@@ -1980,18 +2024,18 @@ export function AvizierPanel({
               <h4 style={{ margin: 0 }}>{t('avizier.renameFromPeriodTitle', 'Redenumește de la o perioadă')}</h4>
               <button className="btn ghost small" onClick={() => setRenamingBe(null)}>✕</button>
             </div>
-            <div className="muted" style={{ fontSize: 12, marginBottom: 8 }}>
+            <div className="muted" style={{ fontSize: 15, marginBottom: 8 }}>
               {t('avizier.renameFromPeriodHint', 'Perioadele anterioare vor păstra numele vechi; de la perioada aleasă înainte se va afișa numele nou.')}
             </div>
             {renameError && <div className="badge negative" style={{ marginBottom: 8 }}>{renameError}</div>}
             <div className="stack" style={{ gap: 10 }}>
               <div className="stack" style={{ gap: 3 }}>
-                <label className="label" style={{ fontSize: 12 }}>{t('avizier.renameNewName', 'Nume nou')}</label>
+                <label className="label" style={{ fontSize: 15 }}>{t('avizier.renameNewName', 'Nume nou')}</label>
                 <input className="input" autoFocus value={renamingBe.displayName}
                   onChange={(e) => setRenamingBe({ ...renamingBe, displayName: e.target.value })} />
               </div>
               <div className="stack" style={{ gap: 3 }}>
-                <label className="label" style={{ fontSize: 12 }}>{t('avizier.renameEffectiveFrom', 'Valabil de la perioada')}</label>
+                <label className="label" style={{ fontSize: 15 }}>{t('avizier.renameEffectiveFrom', 'Valabil de la perioada')}</label>
                 <select className="input" value={renameEffectiveFrom} onChange={(e) => setRenameEffectiveFrom(e.target.value)}>
                   {periods.map((p) => <option key={p.code} value={p.code}>{p.code}</option>)}
                 </select>
@@ -2089,11 +2133,11 @@ function AvizierAssociationTable({ communityId, avizierBase, period }: { communi
   const renderRowCells = (r: AvizierExpenseRow) => colGroups.flatMap((g) => {
     if (collapsedGroups.has(g.key)) {
       const c = colByKey.get(g.collapsedKey)!
-      return [<td key={g.key} style={{ padding: '6px 10px', textAlign: c.num ? 'right' : 'left', color: 'var(--text, #1d1d1f)' }}>{c.render(r)}</td>]
+      return [<td key={g.key} style={{ padding: '6px 10px', textAlign: c.num ? 'right' : 'left', color: 'var(--text, #111111)' }}>{c.render(r)}</td>]
     }
     return g.keys.map((k) => {
       const c = colByKey.get(k)!
-      return <td key={String(c.key)} style={{ padding: '6px 10px', textAlign: c.num ? 'right' : 'left', color: 'var(--text, #1d1d1f)' }}>{c.render(r)}</td>
+      return <td key={String(c.key)} style={{ padding: '6px 10px', textAlign: c.num ? 'right' : 'left', color: 'var(--text, #111111)' }}>{c.render(r)}</td>
     })
   })
 
@@ -2112,14 +2156,14 @@ function AvizierAssociationTable({ communityId, avizierBase, period }: { communi
   return (
     <div className="stack" style={{ gap: 8 }}>
       <div className="row" style={{ gap: 4, alignItems: 'center' }}>
-        <span className="muted" style={{ fontSize: 12 }}>{t('avizier.expGroupBy', 'Grupează după')}:</span>
+        <span className="muted" style={{ fontSize: 15 }}>{t('avizier.expGroupBy', 'Grupează după')}:</span>
         <button type="button" className={groupField === 'none' ? 'btn primary small' : 'btn secondary small'} onClick={() => setGroupField('none')}>{t('avizier.expGroupNone', 'Fără grupare')}</button>
         <button type="button" className={groupField === 'service' ? 'btn primary small' : 'btn secondary small'} onClick={() => setGroupField('service')}>{t('avizier.expGroupService', 'Serviciu')}</button>
         <button type="button" className={groupField === 'domain' ? 'btn primary small' : 'btn secondary small'} onClick={() => setGroupField('domain')}>{t('avizier.expGroupDomain', 'Domeniu')}</button>
         <button type="button" className={groupField === 'vendor' ? 'btn primary small' : 'btn secondary small'} onClick={() => setGroupField('vendor')}>{t('avizier.expGroupVendor', 'Furnizor')}</button>
       </div>
     <div className="card" style={{ overflowX: 'auto', overflowY: 'auto', maxHeight: '70vh', padding: 0, minWidth: 0 }}>
-      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 16 }}>
         <thead style={{ position: 'sticky', top: 0, zIndex: 5, background: 'var(--bg, #fff)' }}>
           <tr>
             {colGroups.map((g) => {

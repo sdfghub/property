@@ -34,7 +34,7 @@ export function BeAllocationDetailTable({ lines }: { title?: string | null; line
   if (!lines || lines.length === 0) return null
   return (
     <div className="stack" style={{ marginTop: 6, gap: 4 }}>
-      <table className="table muted" style={{ margin: 0, fontSize: 12 }}>
+      <table className="table muted" style={{ margin: 0, fontSize: 15 }}>
         <tbody>
           {lines.map((ln: Detail, i: number) => (
             <React.Fragment key={ln.allocationId || i}>
@@ -45,7 +45,7 @@ export function BeAllocationDetailTable({ lines }: { title?: string | null; line
               </tr>
               {Array.isArray(ln.splitTrailPhrases) && ln.splitTrailPhrases.length > 0 ? (
                 <tr>
-                  <td colSpan={4} className="muted" style={{ fontSize: 11 }}>
+                  <td colSpan={4} className="muted" style={{ fontSize: 14 }}>
                     <div className="stack" style={{ gap: 4 }}>
                       {ln.splitTrailPhrases.map((phrase, idx) => (
                         <div key={`${ln.allocationId || i}-phrase-${idx}`} style={{ paddingLeft: idx * 8 }}>

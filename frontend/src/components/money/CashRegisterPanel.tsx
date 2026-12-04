@@ -179,15 +179,15 @@ export function CashRegisterPanel({ communityId }: { communityId: string }) {
 
   const SortIcon = ({ k }: { k: SortKey }) => (
     <button type="button" onClick={() => toggleSort(k)} title={t('avizier.sort', 'Sortează')}
-      style={{ background: 'none', border: 'none', padding: '0 0 0 3px', cursor: 'pointer', color: sortKey === k ? 'var(--accent, #0071e3)' : 'var(--border, #ccc)', fontSize: 10, verticalAlign: 'middle' }}>
+      style={{ background: 'none', border: 'none', padding: '0 0 0 3px', cursor: 'pointer', color: sortKey === k ? 'var(--accent, #0e4d6b)' : 'var(--border, #ccc)', fontSize: 13, verticalAlign: 'middle' }}>
       {sortKey === k ? (sortDir === 'asc' ? '↑' : '↓') : '↕'}
     </button>
   )
 
   // Filter-row controls: compact, full-width in their cell, highlighted while active.
   const ctl = (active: boolean): React.CSSProperties => ({
-    width: '100%', minWidth: 0, boxSizing: 'border-box', fontSize: 12, padding: '4px 6px', borderRadius: 6,
-    border: `1px solid ${active ? 'var(--accent, #0071e3)' : 'var(--border, #ddd)'}`,
+    width: '100%', minWidth: 0, boxSizing: 'border-box', fontSize: 15, padding: '4px 6px', borderRadius: 6,
+    border: `1px solid ${active ? 'var(--accent, #0e4d6b)' : 'var(--border, #ddd)'}`,
     background: active ? 'var(--accent-soft, rgba(0,113,227,.08))' : 'var(--panel, #fff)', font: 'inherit',
   })
   const textFilter = (k: keyof Filters, label: string) => (
@@ -256,13 +256,13 @@ export function CashRegisterPanel({ communityId }: { communityId: string }) {
             ✕ {t('cashRegister.resetFilters', 'Resetează filtrele')} ({activeFilterCount})
           </button>
         ) : null}
-        <span className="muted" style={{ fontSize: 12 }}>
+        <span className="muted" style={{ fontSize: 15 }}>
           {t('cashRegister.shown', '{shown} din {total} tranzacții').replace('{shown}', String(filteredRows.length)).replace('{total}', String(rows.length))}
         </span>
       </div>
 
       {!isReceiptsScope && selectedAccountId && (
-        <details className="card soft" style={{ fontSize: 13 }}>
+        <details className="card soft" style={{ fontSize: 16 }}>
           <summary style={{ cursor: 'pointer' }}>
             {t('cashRegister.opening', 'Sold inițial (migrare)')}
             {openings.filter((o) => o.accountId === selectedAccountId).length > 0 && <span className="muted"> · {openings.filter((o) => o.accountId === selectedAccountId).map((o) => `${o.fundCode} ${money(o.amount, accounts.find((a) => a.id === selectedAccountId)?.currency || 'RON')} (${o.date})`).join(' · ')}</span>}
@@ -281,13 +281,13 @@ export function CashRegisterPanel({ communityId }: { communityId: string }) {
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
         <div className="row" style={{ gap: 12, flexWrap: 'wrap' }}>
           {Object.entries(total).map(([ccy, sum]) => (
-            <span key={ccy} className="badge secondary" style={{ fontSize: 12 }}>
+            <span key={ccy} className="badge secondary" style={{ fontSize: 15 }}>
               {t('cashRegister.net', 'Net')}: <strong>{money(sum, ccy)}</strong>
             </span>
           ))}
         </div>
         <div className="row" style={{ gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
-          <span className="muted" style={{ fontSize: 12 }}>{t('cashRegister.groupBy', 'Grupează după')}:</span>
+          <span className="muted" style={{ fontSize: 15 }}>{t('cashRegister.groupBy', 'Grupează după')}:</span>
           <button type="button" className={`btn ghost small ${groupBy === 'none' ? 'primary' : 'secondary'}`}
             onClick={() => setGroupBy('none')}>{t('cashRegister.groupNone', 'Fără')}</button>
           <button type="button" className={`btn ghost small ${groupBy === 'account' ? 'primary' : 'secondary'}`}
@@ -311,7 +311,7 @@ export function CashRegisterPanel({ communityId }: { communityId: string }) {
         <div className="empty">{t('cashRegister.none', 'Nicio tranzacție.')}</div>
       ) : (
         <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 16 }}>
             <thead>
               <tr style={{ textAlign: 'left' }}>
                 <th style={{ padding: '6px 8px' }}><span style={{ display: 'inline-flex', alignItems: 'center' }}>{t('cashRegister.date', 'Dată')}<SortIcon k="date" /></span></th>
@@ -362,7 +362,7 @@ export function CashRegisterPanel({ communityId }: { communityId: string }) {
                   <React.Fragment key={g.key}>
                     <tr onClick={() => toggleGroup(g.key)} title={t('cashRegister.groupToggle', 'Click pentru a deschide / închide grupul')}
                       style={{ cursor: 'pointer', background: 'var(--muted-bg, #f4f4f5)', borderTop: '2px solid var(--border, #ddd)' }}>
-                      <td colSpan={4} style={{ padding: '8px', fontWeight: 700, fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.3 }}>
+                      <td colSpan={4} style={{ padding: '8px', fontWeight: 700, fontSize: 15, textTransform: 'uppercase', letterSpacing: 0.3 }}>
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                           <span className="muted" style={{ width: 10 }}>{open ? '▾' : '▸'}</span>
                           {g.key}

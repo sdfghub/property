@@ -113,6 +113,18 @@ SERVICE_ALIASES = {
     'comisioane banca': 'comisioane bancare',
 }
 # Services used in "Proiect - Serviciu" but missing from "Structura buget".
+# Strategic lines that serve a single service (Contract-Factura "Arie", compared with key()).
+LINE_SERVICE_BY_AREA = {key('8.2. Interfon'): 'INTERFON'}
+# Payments made but not (yet) in Contract-Factura: (project code, vendor) -> entries.
+EXTRA_PAYMENTS = {
+    ('PRJ-004', 'Schmidt'): [
+        {'date': '2026-09-28', 'amount': 12080.0, 'fundCode': 'REABILITARE_3', 'fundLabel': 'Reabilitare 3', 'documentRef': 'SCCOTM 49411',
+         'description': 'Interfon video – rata 1 (avans)', 'note': 'Plată bancară 28.09.2026 (fct SCCOTM 49411/22.09.2026).'},
+        {'date': '2026-09-30', 'amount': 5568.0, 'fundCode': 'REABILITARE_3', 'fundLabel': 'Reabilitare 3', 'documentRef': 'Schmidt – rest instalare',
+         'description': 'Interfon video – restul părții strategice (22.110 + 253 − 4.715 operațional − 12.080)', 'note': 'Pusă pe septembrie la cererea utilizatorului (2026-11-25); data exactă și factura de confirmat.'},
+    ],
+}
+
 EXTRA_SERVICES = [
     {'name': 'Supraveghere Video', 'category': 'Servicii Asociatie', 'domain': 'Securitate & Acces'},
     {'name': 'Internet', 'category': 'Servicii Asociatie', 'domain': 'Comunicatii'},
@@ -443,6 +455,16 @@ def main(path, year):
         l['serviceSplit'] = [{'code': 'STRUCTURA', 'weight': 1}] if key(l['area']) in STRUCTURE_AREAS else resplit(l['serviceSplit'])
     for l in lines:
         l['serviceSplit'] = resplit(l['serviceSplit'])
+    # ---- Lines whose whole cost belongs to one service (by area), overriding the project's split
+    # (the budget then attributes that line's money to the service and the rest of the project by its
+    # split minus that service), plus payments the workbook does not record yet. ----
+    for l in strategic:
+        svc_code = LINE_SERVICE_BY_AREA.get(key(l['area']))
+        if svc_code:
+            l['serviceSplit'] = [{'code': svc_code, 'weight': 1}]
+        for e in EXTRA_PAYMENTS.get((l['projectCode'], l['vendor']), []):
+            if not any(x['kind'] == 'PAYMENT' and x.get('documentRef') == e['documentRef'] and x['amount'] == e['amount'] for x in l['entries']):
+                l['entries'].append(dict(e, kind='PAYMENT', sourceRow=None, fundInferred=False))
     # The catalogue entry "Cladire" becomes its three catalogue services, in its place.
     building = services['cladire']
     services = dict(sum(([(k, v)] if k != 'cladire' else [

@@ -13,9 +13,9 @@ export type Trend = { from: number; to: number; delta: number; count?: number } 
 export type Agg = { status: number | null; statusCount: number; statusCode: string | null; satisfaction: number | null; satisfactionCount: number; total: number; trend?: Trend }
 type CodeLabel = { code: string; label: string }
 // `satisfaction` = the level the dashboard shows (null for a service that does not exist now).
-type Item = { id: string; domain: string; name: string; sortOrder: number; level: number | null; satisfaction: number | null; status: string | null; trend?: Trend; providedBy?: string | null; tier?: string | null; openIncidents?: number }
+type Item = { id: string; domain: string; name: string; sortOrder: number; level: number | null; satisfaction: number | null; status: string | null; trend?: Trend; providedBy?: string | null; tier?: string | null; description?: string | null; openIncidents?: number; openProblems?: number }
 type Tier = { code: string; label: string; definition: string; examples: string }
-type Catalog = { openIncidents?: number; statuses: Status[]; items: Item[]; aggregates: { domains: Array<Agg & { domain: string }>; tiers?: Array<Agg & { tier: string }>; overall: Agg }; trendSince: string; workStatuses: CodeLabel[]; priorities: CodeLabel[]; providers?: Array<{ code: string; label: string; note: string }>; tiers?: Tier[] }
+type Catalog = { openIncidents?: number; openProblems?: number; statuses: Status[]; items: Item[]; aggregates: { domains: Array<Agg & { domain: string }>; tiers?: Array<Agg & { tier: string }>; overall: Agg }; trendSince: string; workStatuses: CodeLabel[]; priorities: CodeLabel[]; providers?: Array<{ code: string; label: string; note: string }>; tiers?: Tier[] }
 // A card on the dashboard: one domain, or one service class (Vitale / Esențiale / Suplimentare).
 type Card = { key: string; name: string; agg: Agg | undefined; items: Item[]; gi: number; definition?: string }
 
@@ -25,7 +25,7 @@ const whole = (v: number) => String(Math.round(v))
 
 export const TONE: Record<Status['tone'], string> = {
   red: 'var(--svc-red, #b3261e)', orange: 'var(--svc-orange, #e8590c)', yellow: 'var(--svc-yellow, #f2a900)', green: 'var(--svc-green, #3f9c4a)',
-  grey: 'var(--svc-grey, #a1a1a6)', black: 'var(--svc-black, #1d1d1f)',
+  grey: 'var(--svc-grey, #a1a1a6)', black: 'var(--svc-black, #111111)',
 }
 
 export function Dot({ status, size = 12 }: { status: Status | undefined; size?: number }) {
@@ -95,7 +95,7 @@ function ChangeLog({ communityId, item, cat, onClose }: { communityId: string; i
         <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
           <div>
             <h4 style={{ margin: 0 }}>{t('svcdash.log', { s: item.name })}</h4>
-            <div className="muted" style={{ fontSize: 12 }}>{item.domain}</div>
+            <div className="muted" style={{ fontSize: 15 }}>{item.domain}</div>
           </div>
           <button className="btn ghost small" onClick={onClose} aria-label={t('svcdash.close', 'Închide')}>✕</button>
         </div>
@@ -105,12 +105,12 @@ function ChangeLog({ communityId, item, cat, onClose }: { communityId: string; i
         <ol style={{ listStyle: 'none', margin: '12px 0 0', padding: 0, display: 'grid', gap: 12 }}>
           {entries.map(({ r, first, changes }) => (
             <li key={r.id} style={{ borderLeft: '3px solid var(--border, #e5e5ea)', paddingLeft: 10 }}>
-              <div style={{ fontSize: 12 }} className="muted">
+              <div style={{ fontSize: 15 }} className="muted">
                 {new Date(r.createdAt).toLocaleString(lang === 'ro' ? 'ro-RO' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                 {r.assessedBy ? ` · ${r.assessedBy.name ?? r.assessedBy.email}` : ''}
                 {first ? ` · ${t('svcdash.logFirst', 'prima evaluare')}` : ''}
               </div>
-              <ul style={{ margin: '4px 0 0', paddingLeft: 16, fontSize: 13 }}>
+              <ul style={{ margin: '4px 0 0', paddingLeft: 16, fontSize: 16 }}>
                 {changes.map(({ f, from, to }) => (
                   <li key={f.key}>
                     <strong>{f.name}:</strong> {f.text || first ? f.show(to) : `${f.show(from)} → ${f.show(to)}`}
@@ -137,6 +137,29 @@ export function aggState(agg: Agg | undefined, statuses: Status[]) {
   return { own, dot }
 }
 
+/** Open incidents (red ⚠) and open problems (orange ⓘ-style circle) attached to a service or a group. */
+export function OpenBadges({ incidents = 0, problems = 0, onIncidents, onProblems }: { incidents?: number; problems?: number; onIncidents?: () => void; onProblems?: () => void }) {
+  const { t } = useI18n()
+  const btn: React.CSSProperties = { border: 0, fontSize: 14, padding: '1px 6px', display: 'inline-flex', alignItems: 'center', gap: 3, lineHeight: 1.3 }
+  return (
+    <>
+      {!!incidents && (
+        <button type="button" onClick={onIncidents} className="badge negative" style={{ ...btn, cursor: onIncidents ? 'pointer' : 'default' }}
+          title={incidents === 1 ? t('svcdash.incidentsOne', '1 incident deschis') : t('svcdash.incidents', { n: incidents })}>
+          ⚠ {incidents}
+        </button>
+      )}
+      {!!problems && (
+        <button type="button" onClick={onProblems} className="badge" style={{ ...btn, cursor: onProblems ? 'pointer' : 'default', color: TONE.orange, background: 'rgba(242, 140, 40, 0.12)' }}
+          title={problems === 1 ? t('svcdash.problemsOne', '1 problemă deschisă') : t('svcdash.problems', { n: problems })}>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5.5M12 16.5h.01" /></svg>
+          {problems}
+        </button>
+      )}
+    </>
+  )
+}
+
 export function AggregateRow({ name, agg, statuses, children, large, since }: { name: React.ReactNode; agg: Agg | undefined; statuses: Status[]; children?: React.ReactNode; large?: boolean; since: string }) {
   const { t } = useI18n()
   // No service available → the group takes that state (same look as such a service); otherwise the
@@ -161,7 +184,7 @@ export function AggregateRow({ name, agg, statuses, children, large, since }: { 
   )
 }
 
-export function ServicesDashboard({ communityId, canEdit, onOpenIncidents }: { communityId: string; canEdit: boolean; onOpenIncidents?: () => void }) {
+export function ServicesDashboard({ communityId, canEdit, onOpenIncidents, onOpenProblems }: { communityId: string; canEdit: boolean; onOpenIncidents?: () => void; onOpenProblems?: () => void }) {
   const { api } = useAuth()
   const { t, lang } = useI18n()
   const [cat, setCat] = React.useState<Catalog | null>(null)
@@ -223,7 +246,10 @@ export function ServicesDashboard({ communityId, canEdit, onOpenIncidents }: { c
         { key: '__none', name: t('svcdash.noTier', 'Neclasificate'), gi: -1, items: items.filter((i) => !i.tier || !cat.tiers!.some((tr) => tr.code === i.tier)), agg: undefined },
       ].filter((c) => c.items.length)
     : groups.map((g, gi) => ({ key: g.domain, name: g.domain, gi, items: g.items, agg: cat.aggregates?.domains.find((d) => d.domain === g.domain) }))
-  const visible = (g: { items: Item[] }) => (editing || showMissing ? g.items : g.items.filter((it) => !isMissing(it)))
+  const hasOpen = (it: Item) => !!(it.openIncidents || it.openProblems)
+  // Unavailable services stay hidden unless asked for — except those with an open incident or problem.
+  const visible = (g: { items: Item[] }) => (editing || showMissing ? g.items : g.items.filter((it) => !isMissing(it) || hasOpen(it)))
+  const sumOpen = (list: Item[], k: 'openIncidents' | 'openProblems') => list.reduce((a, it) => a + (it[k] ?? 0), 0)
 
   const flatten = (gs: typeof groups) => gs.flatMap((g) => g.items)
   const moveDomain = (i: number, d: -1 | 1) => {
@@ -297,18 +323,21 @@ export function ServicesDashboard({ communityId, canEdit, onOpenIncidents }: { c
             <span>{t('svcdash.overallLabel', 'Stare servicii')}</span>
             <span title={overall?.satisfaction == null ? undefined : t('svcdash.satHover', { v: num(overall.satisfaction), n: overall.satisfactionCount })}>
               {overall?.satisfaction == null ? '–' : whole(overall.satisfaction)}
-              <span style={{ fontSize: 16, fontWeight: 500, color: 'var(--muted, #737373)' }}>/5</span>
+              <span style={{ fontSize: 17, fontWeight: 500, color: 'var(--muted, #737373)' }}>/5</span>
             </span>
             {overall?.trend?.delta ? (
               <span title={t('svcdash.trend', { m: monthName(cat.trendSince, lang), a: num(overall.trend.from), b: num(overall.trend.to) })}
-                style={{ fontSize: 16, fontWeight: 600, color: overall.trend.delta > 0 ? TONE.green : TONE.red }}>
+                style={{ fontSize: 17, fontWeight: 600, color: overall.trend.delta > 0 ? TONE.green : TONE.red }}>
                 {overall.trend.delta > 0 ? '▲ +' : '▼ −'}{num(Math.abs(overall.trend.delta))}
               </span>
             ) : null}
+            <span className="row" style={{ gap: 6, fontSize: 15 }}>
+              <OpenBadges incidents={cat.openIncidents} problems={cat.openProblems} onIncidents={onOpenIncidents} onProblems={onOpenProblems} />
+            </span>
           </div>
 
           {/* Compact summary: label column + values, in the cards' muted "label:" style. */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'max-content 1fr', columnGap: 12, rowGap: 4, fontSize: 12, marginTop: 8, alignItems: 'center' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'max-content 1fr', columnGap: 12, rowGap: 4, fontSize: 15, marginTop: 8, alignItems: 'center' }}>
             <span className="muted">{t('svcdash.sumByStatus', { n: available })}:</span>
             <div className="row" style={values}>
               {counts.map(({ s, n }) => (
@@ -330,6 +359,15 @@ export function ServicesDashboard({ communityId, canEdit, onOpenIncidents }: { c
                 <button key={it.id} type="button" onClick={onOpenIncidents} className="row" style={{ ...linkStyle, ...chip }}
                   title={it.openIncidents === 1 ? t('svcdash.incidentsOne', '1 incident deschis') : t('svcdash.incidents', { n: it.openIncidents ?? 0 })}>
                   <Dot status={statusOf(it.status)} size={10} /><span>{it.name}</span> <strong style={{ color: TONE.red }}>{it.openIncidents}</strong>
+                </button>
+              )) : <span className="muted">{t('svcdash.none', 'niciunul')}</span>}
+            </div>
+            <span className="muted">{t('svcdash.problemsTitle', 'Probleme deschise')}: <strong style={{ color: cat.openProblems ? TONE.orange : undefined }}>{cat.openProblems ?? 0}</strong></span>
+            <div className="row" style={values}>
+              {cat.items.some((it) => it.openProblems) ? cat.items.filter((it) => it.openProblems).map((it) => (
+                <button key={it.id} type="button" onClick={onOpenProblems} className="row" style={{ ...linkStyle, ...chip }}
+                  title={it.openProblems === 1 ? t('svcdash.problemsOne', '1 problemă deschisă') : t('svcdash.problems', { n: it.openProblems ?? 0 })}>
+                  <Dot status={statusOf(it.status)} size={10} /><span>{it.name}</span> <strong style={{ color: TONE.orange }}>{it.openProblems}</strong>
                 </button>
               )) : <span className="muted">{t('svcdash.none', 'niciunul')}</span>}
             </div>
@@ -355,7 +393,7 @@ export function ServicesDashboard({ communityId, canEdit, onOpenIncidents }: { c
       <div className="stack" style={{ gap: 10, marginTop: 16 }}>
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         <div className="row" style={{ gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-          <div className="row" role="group" aria-label={t('svcdash.groupBy', 'Grupare')} style={{ gap: 4, alignItems: 'center', fontSize: 12 }}>
+          <div className="row" role="group" aria-label={t('svcdash.groupBy', 'Grupare')} style={{ gap: 4, alignItems: 'center', fontSize: 15 }}>
             <span className="muted">{t('svcdash.groupBy', 'Grupare')}:</span>
             {(['tier', 'domain'] as const).map((g) => (
               <button key={g} type="button" className="btn ghost small" disabled={editing} aria-pressed={groupBy === g}
@@ -365,7 +403,7 @@ export function ServicesDashboard({ communityId, canEdit, onOpenIncidents }: { c
               </button>
             ))}
           </div>
-          <label className="row" style={{ gap: 6, alignItems: 'center', fontSize: 12 }}>
+          <label className="row" style={{ gap: 6, alignItems: 'center', fontSize: 15 }}>
             <input type="checkbox" checked={showMissing} onChange={(e) => setShowMissing(e.target.checked)} />
             {t('svcdash.showMissing', { n: missingCount })}
           </label>
@@ -389,6 +427,7 @@ export function ServicesDashboard({ communityId, canEdit, onOpenIncidents }: { c
           <div key={g.key} style={innerCardStyle}>
             <div style={{ marginBottom: 8, paddingBottom: 6, borderBottom: '1px solid var(--border, #e5e5e5)' }}>
               <AggregateRow name={`${g.name} (${g.items.filter((it) => !isMissing(it)).length})`} agg={g.agg} statuses={cat.statuses} since={cat.trendSince}>
+                <OpenBadges incidents={sumOpen(g.items, 'openIncidents')} problems={sumOpen(g.items, 'openProblems')} onIncidents={onOpenIncidents} onProblems={onOpenProblems} />
                 {editing && (
                   <>
                     {arrow(-1, () => moveDomain(g.gi, -1), g.gi === 0)}
@@ -396,7 +435,7 @@ export function ServicesDashboard({ communityId, canEdit, onOpenIncidents }: { c
                   </>
                 )}
               </AggregateRow>
-              {g.definition && <div className="muted" style={{ fontSize: 11, marginTop: 4, lineHeight: 1.35 }}>{g.definition}</div>}
+              {g.definition && <div className="muted" style={{ fontSize: 14, marginTop: 4, lineHeight: 1.35 }}>{g.definition}</div>}
             </div>
             <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 6 }}>
               {visible(g).map((it, vi, list) => {
@@ -408,7 +447,7 @@ export function ServicesDashboard({ communityId, canEdit, onOpenIncidents }: { c
                 return (
                   <React.Fragment key={it.id}>
                   {domainHead && (
-                    <li className="muted" style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: 0.4, marginTop: vi === 0 ? 0 : 4, opacity: 0.8 }}>{it.domain}</li>
+                    <li className="muted" style={{ fontSize: 13, textTransform: 'uppercase', letterSpacing: 0.4, marginTop: vi === 0 ? 0 : 4, opacity: 0.8 }}>{it.domain}</li>
                   )}
                   <li className="row" style={{ gap: 8, alignItems: 'center' }} title={`${byTier ? `${it.domain} · ` : ''}${st?.label ?? t('svcdash.unset', 'Stare nesetată')}`}>
                     <Dot status={st} />
@@ -416,16 +455,12 @@ export function ServicesDashboard({ communityId, canEdit, onOpenIncidents }: { c
                       style={{ flex: 1, minWidth: 0, textAlign: 'left', background: 'none', border: 0, padding: 0, font: 'inherit', cursor: 'pointer', color: 'inherit', fontStyle: provider ? 'italic' : undefined, ...grey }}>
                       {it.name}
                       {provider && <sup title={`${provider.label}: ${provider.note}`} aria-label={`${provider.label}: ${provider.note}`} style={{ marginLeft: 2, fontStyle: 'normal', cursor: 'help' }}>*</sup>}
+                      {it.description && <span className="muted" style={{ display: 'block', fontSize: 13, fontStyle: 'normal', lineHeight: 1.35, marginTop: 1 }}>{it.description}</span>}
                     </button>
-                    {!!it.openIncidents && (
-                      <button type="button" onClick={onOpenIncidents} className="badge negative" style={{ border: 0, cursor: onOpenIncidents ? 'pointer' : 'default', fontSize: 11, padding: '1px 6px' }}
-                        title={it.openIncidents === 1 ? t('svcdash.incidentsOne', '1 incident deschis') : t('svcdash.incidents', { n: it.openIncidents ?? 0 })}>
-                        ⚠ {it.openIncidents}
-                      </button>
-                    )}
+                    <OpenBadges incidents={it.openIncidents} problems={it.openProblems} onIncidents={onOpenIncidents} onProblems={onOpenProblems} />
                     {editing ? (
                       <>
-                        <select className="input" style={{ fontSize: 12, padding: '2px 4px', maxWidth: 130 }} value={it.status ?? ''} onChange={(e) => setStatus(it, e.target.value)} aria-label={t('svcdash.status', 'Stare')}>
+                        <select className="input" style={{ fontSize: 15, padding: '2px 4px', maxWidth: 130 }} value={it.status ?? ''} onChange={(e) => setStatus(it, e.target.value)} aria-label={t('svcdash.status', 'Stare')}>
                           <option value="">{t('svcdash.unset', 'Stare nesetată')}</option>
                           {cat.statuses.map((s) => <option key={s.code} value={s.code}>{s.label}</option>)}
                         </select>
@@ -435,7 +470,7 @@ export function ServicesDashboard({ communityId, canEdit, onOpenIncidents }: { c
                     ) : (
                       <>
                         <TrendMark trend={it.trend} since={cat.trendSince} />
-                        <span className="muted" style={{ fontSize: 12, whiteSpace: 'nowrap', ...grey }} title={t('svcdash.satisfaction', 'Grad de satisfacție')}>
+                        <span className="muted" style={{ fontSize: 15, whiteSpace: 'nowrap', ...grey }} title={t('svcdash.satisfaction', 'Grad de satisfacție')}>
                           {it.satisfaction == null ? '–' : it.satisfaction}/5
                         </span>
                       </>
@@ -449,9 +484,9 @@ export function ServicesDashboard({ communityId, canEdit, onOpenIncidents }: { c
         ))}
       </div>
       {(cat.providers ?? []).filter((p) => items.some((i) => i.providedBy === p.code)).map((p) => (
-        <div key={p.code} className="muted" style={{ fontSize: 12 }}><em>{t('svcdash.italicNote', 'Serviciile cu italic')}</em> <sup>*</sup> — {p.note}</div>
+        <div key={p.code} className="muted" style={{ fontSize: 15 }}><em>{t('svcdash.italicNote', 'Serviciile cu italic')}</em> <sup>*</sup> — {p.note}</div>
       ))}
-      <details style={{ fontSize: 12 }}>
+      <details style={{ fontSize: 15 }}>
         <summary style={{ cursor: 'pointer' }}>{t('svcdash.defsTitle', 'Ce înseamnă stările și cum se calculează media')}</summary>
         <table className="table" style={{ marginTop: 6 }}>
           <tbody>
@@ -485,9 +520,9 @@ export function ServicesDashboard({ communityId, canEdit, onOpenIncidents }: { c
       </div>
       )}
       {err && <div className="badge negative">{err}</div>}
-      {saved && <div className="muted" style={{ fontSize: 12 }}>{saved}</div>}
+      {saved && <div className="muted" style={{ fontSize: 15 }}>{saved}</div>}
       {logItem && <ChangeLog communityId={communityId} item={logItem} cat={cat} onClose={() => setLogItem(null)} />}
-      {editing && <div className="muted" style={{ fontSize: 12 }}>{t('svcdash.orderHelp', 'Ordinea de aici se aplică și pe avizier (coloanele serviciilor) și în buget. Starea se salvează imediat; ordinea, la „Salvează ordinea”.')}</div>}
+      {editing && <div className="muted" style={{ fontSize: 15 }}>{t('svcdash.orderHelp', 'Ordinea de aici se aplică și pe avizier (coloanele serviciilor) și în buget. Starea se salvează imediat; ordinea, la „Salvează ordinea”.')}</div>}
     </div>
   )
 }

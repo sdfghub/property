@@ -1,5 +1,5 @@
 {
-  "_note": "Account balances taken from bank statements / registers (balance at the END of `date`). The latest checkpoint per account anchors the app's balances: opening = that balance − every movement recorded up to that day; earlier checkpoints are shown as checks (statement vs app). Loaded by `npm run seed:cash-balances -- Kralik` into CashAccount.notes.balanceCheckpoints. `fxRates` = RON per 1 unit for non-RON accounts, with its date: `buy` = what the bank pays for 1 EUR (EUR → lei conversions), `sell` = what 1 EUR costs (lei → EUR conversions) (statement rate when the statement shows one; otherwise the bank's published rate that day) → CashAccount.notes.fxRates; each period's total uses the rate valid at its end.",
+  "_note": "Account balances taken from bank statements / registers (balance at the END of `date`). The latest checkpoint per account anchors the app's balances: opening = that balance − every movement recorded up to that day; earlier checkpoints are shown as checks (statement vs app). Loaded by `npm run seed:cash-balances -- Kralik` into CashAccount.notes.balanceCheckpoints. `fxRates` = RON per 1 unit for non-RON accounts, with its date: `buy` = what the bank pays for 1 EUR (EUR → lei conversions), `sell` = what 1 EUR costs (lei → EUR conversions) (for the EUR account: the register's rate = register lei balance ÷ EUR balance, i.e. each receipt at its lei value on the day it came in) → CashAccount.notes.fxRates; each period's total uses the rate valid at its end.",
   "accounts": {
     "BANK_LIBRA_RON": [
       {
@@ -51,12 +51,43 @@
   "fxRates": {
     "BANK_LIBRA_EUR": [
       {
-        "date": "2026-11-20",
-        "buy": 5.29,
-        "sell": 5.4,
-        "bnr": 5.3442,
-        "source": "Libra Bank, curs online EUR: Primești 5,2900 / Plătești 5,4000 (librabank.ro/Curs_valutar); BNR 5,3442; extrasele EUR nu conțin curs"
+        "date": "2026-06-30",
+        "buy": 5.302407161244463,
+        "sell": 5.302407161244463,
+        "lei": 52813.46,
+        "eur": 9960.28,
+        "source": "Registru bancă cont euro libra 01.07–19.08.2026 – sold inițial: 52813.46 lei / 9960.28 EUR = 5.3024 lei/EUR (curs mediu al registrului: fiecare încasare în lei la data ei)"
+      },
+      {
+        "date": "2026-08-19",
+        "buy": 5.251308012614654,
+        "sell": 5.251308012614654,
+        "lei": 87320.22,
+        "eur": 16628.28,
+        "source": "Registru bancă cont euro libra 01.07–19.08.2026 – sold final: 87320.22 lei / 16628.28 EUR = 5.2513 lei/EUR (curs mediu al registrului: fiecare încasare în lei la data ei)"
+      },
+      {
+        "date": "2026-11-19",
+        "buy": 5.264863757802518,
+        "sell": 5.264863757802518,
+        "lei": 103340.22,
+        "eur": 19628.28,
+        "source": "Registru bancă cont euro libra 01.11–19.11.2026 – sold final: 103340.22 lei / 19628.28 EUR = 5.2649 lei/EUR (curs mediu al registrului: fiecare încasare în lei la data ei)"
       }
     ]
+  },
+  "funds": {
+    "_note": "Fund balances from the per-fund registers (Homefile Registru FOND_*, lei, end of `date`). Each named fund is anchored to its register; `remainder` takes the rest of the accounts’ anchored balance (Σ funds = bank + cash). Loaded by `npm run seed:cash-balances -- Kralik` into Community.features.fundBalanceCheckpoint.",
+    "date": "2026-11-19",
+    "remainder": "EXPENSES",
+    "source": "Registre fonduri 16.10–19.11.2026 (2026.09 – Kralik – Cheltuieli lunare): FOND DE REPARATII, FOND PROIECT+REABILITARE, FOND RULMENT, Fond Pod si Fatada, Fond penalizari; Fond reabilitare 3 = Registru 01.09–13.10.2026 (2026-08) sold final 179636.95 + mișcările 14.10–19.11.2026 din registrele Bancă / cont euro",
+    "balances": {
+      "REPARATII": 5634.7,
+      "REABILITARE_1": 36833.3,
+      "RULMENT": 10003.3,
+      "REABILITARE_2": 244478.55,
+      "PENALIZARI": 1967.77,
+      "REABILITARE_3": 230910.13
+    }
   }
 }

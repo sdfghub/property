@@ -2816,32 +2816,8 @@
    "name": "Schmidt",
    "serviceSplit": [
     {
-     "code": "ILUMINAT",
-     "weight": 0.4
-    },
-    {
      "code": "INTERFON",
-     "weight": 0.1
-    },
-    {
-     "code": "SUPRAVEGHERE_VIDEO",
-     "weight": 0.1
-    },
-    {
-     "code": "ACCES",
-     "weight": 0.1
-    },
-    {
-     "code": "SIGURANTA_PSI",
-     "weight": 0.1
-    },
-    {
-     "code": "LIFT",
-     "weight": 0.1
-    },
-    {
-     "code": "INTERNET",
-     "weight": 0.1
+     "weight": 1
     }
    ],
    "entries": [
@@ -2872,6 +2848,30 @@
      "amount": 4910.0,
      "inBaseline": true,
      "baselineFlag": "personal"
+    },
+    {
+     "date": "2026-09-28",
+     "amount": 12080.0,
+     "fundCode": "REABILITARE_3",
+     "fundLabel": "Reabilitare 3",
+     "documentRef": "SCCOTM 49411",
+     "description": "Interfon video – rata 1 (avans)",
+     "note": "Plată bancară 28.09.2026 (fct SCCOTM 49411/22.09.2026).",
+     "kind": "PAYMENT",
+     "sourceRow": null,
+     "fundInferred": false
+    },
+    {
+     "date": "2026-09-30",
+     "amount": 5568.0,
+     "fundCode": "REABILITARE_3",
+     "fundLabel": "Reabilitare 3",
+     "documentRef": "Schmidt – rest instalare",
+     "description": "Interfon video – restul părții strategice (22.110 + 253 − 4.715 operațional − 12.080)",
+     "note": "Pusă pe septembrie la cererea utilizatorului (2026-11-25); data exactă și factura de confirmat.",
+     "kind": "PAYMENT",
+     "sourceRow": null,
+     "fundInferred": false
     }
    ],
    "fundCode": "REABILITARE_3",

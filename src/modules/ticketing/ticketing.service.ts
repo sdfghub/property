@@ -7,7 +7,7 @@ import { SERVICE_STATUSES, equipmentDefsOf } from '../services/services.service'
 
 type RoleAssignment = { role: string; scopeType: string; scopeId?: string | null }
 
-const TICKET_TYPES = new Set(['INCIDENT', 'TASK', 'REQUEST'])
+const TICKET_TYPES = new Set(['INCIDENT', 'TASK', 'REQUEST', 'PROBLEM'])
 const TICKET_STATUSES = new Set(['NEW', 'IN_PROGRESS', 'RESOLVED', 'CLOSED', 'CANCELED', 'REOPENED'])
 const TICKET_PRIORITIES = new Set(['LOW', 'MEDIUM', 'HIGH'])
 const TICKET_IMPACTS = new Set([
@@ -160,8 +160,8 @@ export class TicketingService {
     return rows.map((r) => ({
       ...r,
       affectedUnits: r.serviceItemId && r.equipmentName
-        ? eq.filter((e) => e.serviceItemId === r.serviceItemId && e.name === r.equipmentName && (!r.equipmentVariant || e.variant === r.equipmentVariant))
-          .map((e) => ({ id: e.unit.id, label: unitShort(e.unit.code) }))
+        ? eq.filter((e) => e.unit && e.serviceItemId === r.serviceItemId && e.name === r.equipmentName && (!r.equipmentVariant || e.variant === r.equipmentVariant))
+          .map((e) => ({ id: e.unit!.id, label: unitShort(e.unit!.code) }))
         : [],
     }))
   }
@@ -259,6 +259,36 @@ export class TicketingService {
     return out
   }
 
+  /** A date field from the API ("YYYY-MM-DD" or ISO); empty clears it. */
+  private date(raw: any): Date | null {
+    const v = this.text(raw)
+    if (!v) return null
+    const d = new Date(v)
+    if (Number.isNaN(d.getTime())) throw new BadRequestException('Invalid date')
+    return d
+  }
+
+  /**
+   * Fields shared by INCIDENT and PROBLEM tickets: when it was observed (openedAt), when it is expected
+   * to be fixed (dueAt). A PROBLEM also names its service and the planned fix (resolution).
+   */
+  private async trackedFields(communityId: string, type: string, input: any) {
+    const out: Record<string, any> = {}
+    for (const k of ['openedAt', 'dueAt'] as const) if (k in (input ?? {})) out[k] = this.date(input[k])
+    if (type === 'PROBLEM') {
+      if ('resolution' in (input ?? {})) out.resolution = this.text(input.resolution)
+      if ('serviceItemId' in (input ?? {})) {
+        const id = this.text(input.serviceItemId)
+        if (id) {
+          const item = await this.prisma.serviceItem.findFirst({ where: { id, communityId }, select: { id: true } })
+          if (!item) throw new BadRequestException('Unknown service')
+        }
+        out.serviceItemId = id
+      }
+    }
+    return out
+  }
+
   /** An incident's action lowers the service's status when it is worse (history row included). */
   private async applyServiceStatus(serviceItemId: string | null, action: string | null, userId: string) {
     if (!serviceItemId || !action) return
@@ -312,6 +342,7 @@ export class TicketingService {
       createdById: userId,
         tags: tags.length ? { create: tags.map((tag) => ({ tag })) } : undefined,
     }
+    if (type === 'INCIDENT' || type === 'PROBLEM') Object.assign(data, await this.trackedFields(communityId, type, input))
     if (type === 'INCIDENT') {
       Object.assign(data, await this.incidentFields(communityId, input))
       // No reporter given: the creator reports for their own unit (residents), with their contact.
@@ -385,6 +416,7 @@ export class TicketingService {
       if (input?.impact != null) data.impact = this.parseImpact(input.impact)
       if (input?.requestKind != null) data.requestKind = this.parseRequestKind(input.requestKind)
     }
+    if (ticket.type === 'INCIDENT' || ticket.type === 'PROBLEM') Object.assign(data, await this.trackedFields(communityId, ticket.type, input))
     if (ticket.type === 'INCIDENT') Object.assign(data, await this.incidentFields(communityId, input, ticket))
 
     const tags = this.normalizeTags(input?.tags)

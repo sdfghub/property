@@ -275,6 +275,25 @@ export class VendorInvoiceService {
       }
       return Array.from(map.values()).map((x) => ({ ...x, amount: round2(x.amount) })).sort((a, b) => b.amount - a.amount)
     }
+    // Cheltuieli așteptate pe fonduri (Curente / Restanțe — what is due by this period's scadență):
+    // each invoice's gross split over its FundInvoice lines in proportion to their amounts; an invoice
+    // without fund lines lands on fundCode '' (no fund). Same rows and gross basis as the totals.
+    const byFund = (rows: any[]) => {
+      const map = new Map<string, { fundCode: string; fundName: string | null; amount: number }>()
+      const add = (code: string, name: string | null, v: number) => {
+        const cur = map.get(code) ?? { fundCode: code, fundName: name, amount: 0 }
+        cur.amount += v
+        map.set(code, cur)
+      }
+      for (const inv of rows) {
+        const gross = Number(inv.gross ?? 0)
+        const lines = (Array.isArray(inv.fundInvoices) ? inv.fundInvoices : []).filter((l: any) => l.fund?.code)
+        const base = lines.reduce((x: number, l: any) => x + Math.abs(Number(l.amount || 0)), 0)
+        if (!lines.length || base < 0.005) { add('', null, gross); continue }
+        for (const l of lines) add(l.fund.code, l.fund.name, (gross * Math.abs(Number(l.amount || 0))) / base)
+      }
+      return Array.from(map.values()).map((x) => ({ ...x, amount: round2(x.amount) })).filter((x) => Math.abs(x.amount) >= 0.005)
+    }
     const currentByVendor = byVendor(currentRows)
     const overdueByVendor = byVendor(overdueRows)
     const paidByVendor = byVendor(paidRows)
@@ -325,6 +344,9 @@ export class VendorInvoiceService {
       paidCount: paidRows.length,
       paidVendorCount: paidByVendor.length,
       paidByVendor,
+      currentByFund: byFund(currentRows),
+      overdueByFund: byFund(overdueRows),
+      dueDate: period?.dueDate ?? null,
     }
   }
 

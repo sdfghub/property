@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common'
 import { PrismaService } from '../user/prisma.service'
-import { AVIZIER_FUND_GROUP_META } from '../../common/enums-meta'
+import { AVIZIER_DIMENSION_META, AVIZIER_FUND_GROUP_META } from '../../common/enums-meta'
 import { resolveBeName as resolveBeNameShared } from '../../common/billing-entity-name.util'
 import { isUnitSplitTrusted } from './split-trusted'
 import { PenaltyReconciliationService, penaltyAccrualWindow, penaltyAsOf, slicePenaltyInWindow, type ReconciledAging } from '../period/penalty-reconciliation.service'
@@ -1273,12 +1273,19 @@ export class FinanceService {
             : fundDomain.get(groupKey) === 'strategic' ? 'reabilitare'
               : 'operational')
     const sgLabelOf = (sgKey: string, fallback: string) => cfg.fundGroupLabels[sgKey] ?? superGroupMeta.get(sgKey)?.label ?? fallback
-    const groupMap = new Map<string, { key: string; label: string; superGroup: { key: string; label: string }; categories: string[] }>()
+    // Alternative banding by management dimension (see AVIZIER_DIMENSION_META) — the UI offers it as a
+    // second view; same per-fund derivation, ignoring the admin's fund-group overrides.
+    const dimMeta = new Map(AVIZIER_DIMENSION_META.map((g) => [g.key, g]))
+    const dimensionOf = (groupKey: string) => {
+      const key = groupKey === 'EXPENSES' || groupKey === 'PENALIZARI' ? 'OPERATIONAL' : fundDomain.get(groupKey) === 'strategic' ? 'STRATEGIC' : 'TACTIC'
+      return { key, label: dimMeta.get(key)?.label ?? key }
+    }
+    const groupMap = new Map<string, { key: string; label: string; superGroup: { key: string; label: string }; dimension: { key: string; label: string }; categories: string[] }>()
     for (const c of categories) {
       const g = catToGroup.get(c) || { key: 'ALTELE', label: 'Altele' }
       const sgKey = superGroupKeyOf(g.key)
       const entry = groupMap.get(g.key)
-        ?? { key: g.key, label: g.label, superGroup: { key: sgKey, label: sgLabelOf(sgKey, g.label) }, categories: [] }
+        ?? { key: g.key, label: g.label, superGroup: { key: sgKey, label: sgLabelOf(sgKey, g.label) }, dimension: dimensionOf(g.key), categories: [] }
       entry.categories.push(c)
       groupMap.set(g.key, entry)
     }
@@ -1291,7 +1298,7 @@ export class FinanceService {
       const fundRow = funds.find((f) => f.code === code)
       const label = code === 'PENALIZARI' ? 'Penalizări' : (fundRow?.name ?? (code === 'ALTELE' ? 'Altele' : code))
       const sgKey = superGroupKeyOf(code)
-      groupMap.set(code, { key: code, label, superGroup: { key: sgKey, label: sgLabelOf(sgKey, label) }, categories: [] })
+      groupMap.set(code, { key: code, label, superGroup: { key: sgKey, label: sgLabelOf(sgKey, label) }, dimension: dimensionOf(code), categories: [] })
     }
     // #16 explicit admin order (config.groupOrder / config.fundOrder) wins; anything not listed keeps
     // the old default rank but sorts after every explicitly-ordered entry.
@@ -1588,7 +1595,7 @@ export class FinanceService {
     const groupOrder = new Map(groups.map((g, i) => [g.key, i]))
     const penaltyFunds = [...penaltyFundSet].sort((a, b) => (groupOrder.get(a) ?? 99) - (groupOrder.get(b) ?? 99))
 
-    return { period: { code: p?.code, status: p?.status, dueDate: p?.dueDate, afisareDate: p?.afisareDate }, groupBy: mode, categories, categoryLabels, groups, fundGroups: AVIZIER_FUND_GROUP_META, config: cfg, penaltyFunds, rows, totals }
+    return { period: { code: p?.code, status: p?.status, dueDate: p?.dueDate, afisareDate: p?.afisareDate }, groupBy: mode, categories, categoryLabels, groups, fundGroups: AVIZIER_FUND_GROUP_META, dimensions: AVIZIER_DIMENSION_META, config: cfg, penaltyFunds, rows, totals }
   }
 
   /**

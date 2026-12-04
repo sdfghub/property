@@ -65,3 +65,30 @@ export function rateAt(rates: FxRate[], date: string): (FxRate & { estimated: bo
   const hit = [...rates].reverse().find((r) => r.date <= d)
   return hit ? { ...hit, estimated: false } : { ...rates[0], estimated: true }
 }
+
+// Fund balances anchored the same way. Community.features.fundBalanceCheckpoint = { date, source,
+// remainder: fund code, balances: { FUND_CODE: lei } } — the per-fund registers' balances at the END of
+// `date` (data/<COMM>/cash-balances.json `funds`, `npm run seed:cash-balances`). For each named fund:
+// offset = register balance − Σ its movements up to that day (lei; non-RON movements at the account's rate
+// on that day). The `remainder` fund takes whatever of the accounts' anchored balance is left, so
+// Σ funds = Σ accounts and nothing stays "not split by fund".
+export type FundCheckpoint = { date: string; source?: string; remainder?: string; balances: Record<string, number> }
+
+export function fundCheckpointOf(features: unknown): FundCheckpoint | null {
+  const c = features && typeof features === 'object' ? (features as any).fundBalanceCheckpoint : null
+  if (!c || typeof c.date !== 'string' || !c.balances || typeof c.balances !== 'object') return null
+  const balances: Record<string, number> = {}
+  for (const [k, v] of Object.entries(c.balances)) if (Number.isFinite(Number(v))) balances[k] = Number(v)
+  return { date: c.date, source: c.source, remainder: typeof c.remainder === 'string' ? c.remainder : undefined, balances }
+}
+
+/** Per fund code: the lei to add to its Σ movements (named funds only; the remainder is the caller's). */
+export function fundOffsets(cp: FundCheckpoint, moves: Array<{ fundCode: string; ts: Date; lei: number }>) {
+  const cutoff = checkpointCutoff({ date: cp.date, balance: 0 })
+  const out = new Map<string, number>()
+  for (const [code, bal] of Object.entries(cp.balances)) {
+    if (code === cp.remainder) continue
+    out.set(code, bal - moves.reduce((s, m) => (m.fundCode === code && m.ts < cutoff ? s + m.lei : s), 0))
+  }
+  return out
+}

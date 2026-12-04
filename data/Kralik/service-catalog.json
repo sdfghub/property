@@ -12,7 +12,9 @@
       "priority": null,
       "nameEn": "Aesthetics",
       "domainEn": "Building",
-      "tier": "SUPPLEMENTARY"
+      "tier": "SUPPLEMENTARY",
+      "description": "Clădirea și spațiile comune arată îngrijit: fațade, casa scării, uși și finisaje fără degradări vizibile.",
+      "descriptionEn": "The building and common areas look cared for: façades, stairwell, doors and finishes without visible damage."
     },
     {
       "domain": "Clădire",
@@ -24,7 +26,9 @@
       "priority": null,
       "nameEn": "Functionality",
       "domainEn": "Building",
-      "tier": "ESSENTIAL"
+      "tier": "ESSENTIAL",
+      "description": "Elementele clădirii funcționează: uși, porți, ferestre, balamale, încuietori și feronerie.",
+      "descriptionEn": "Building elements work: doors, gates, windows, hinges, locks and hardware."
     },
     {
       "domain": "Clădire",
@@ -52,7 +56,9 @@
         "3": "Safe and functional",
         "4": "Good condition",
         "5": "Rehabilitated + preventive maintenance"
-      }
+      },
+      "description": "Structura clădirii (fundații, ziduri, planșee, acoperiș) este stabilă și nu pune oamenii în pericol.",
+      "descriptionEn": "The structure (foundations, walls, floors, roof) is sound and puts nobody at risk."
     },
     {
       "domain": "Apă",
@@ -80,7 +86,9 @@
         "3": "Functional",
         "4": "Good infrastructure",
         "5": "Modernised + monitored"
-      }
+      },
+      "description": "Apa rece ajunge la toate unitățile, cu presiune și calitate bune, și este contorizată corect.",
+      "descriptionEn": "Cold water reaches every unit with good pressure and quality, and is metered correctly."
     },
     {
       "domain": "Apă",
@@ -92,7 +100,9 @@
       "comment": null,
       "actions": null,
       "workStatus": null,
-      "priority": null
+      "priority": null,
+      "description": "Apa caldă ajunge la unități la temperatura și presiunea potrivite.",
+      "descriptionEn": "Hot water reaches the units at the right temperature and pressure."
     },
     {
       "domain": "Apă",
@@ -120,7 +130,9 @@
         "3": "Functional",
         "4": "Good condition + maintained",
         "5": "Modernised + preventive maintenance"
-      }
+      },
+      "description": "Apele uzate se scurg fără refulări, mirosuri sau infiltrații; coloanele și căminele sunt întreținute.",
+      "descriptionEn": "Waste water drains without backflow, smells or leaks; stacks and manholes are maintained."
     },
     {
       "domain": "Apă",
@@ -148,7 +160,9 @@
         "3": "Functional",
         "4": "Complete + maintained",
         "5": "Modernised + preventively managed"
-      }
+      },
+      "description": "Apa de ploaie este colectată de pe acoperiș și dusă departe de clădire: jgheaburi, burlane și guri de scurgere libere.",
+      "descriptionEn": "Rainwater is collected from the roof and led away from the building: gutters, downpipes and drains kept clear."
     },
     {
       "domain": "Energie",
@@ -160,7 +174,9 @@
       "comment": null,
       "actions": null,
       "workStatus": null,
-      "priority": null
+      "priority": null,
+      "description": "Agentul termic ajunge în clădire și este distribuit și contorizat corect.",
+      "descriptionEn": "Heating energy reaches the building and is distributed and metered correctly."
     },
     {
       "domain": "Energie",
@@ -172,7 +188,9 @@
       "comment": null,
       "actions": null,
       "workStatus": null,
-      "priority": null
+      "priority": null,
+      "description": "Instalația electrică a spațiilor comune este sigură, funcțională și verificată periodic.",
+      "descriptionEn": "The common-area electrical installation is safe, working and checked regularly."
     },
     {
       "domain": "Iluminat",
@@ -200,7 +218,9 @@
         "3": "All areas lit",
         "4": "Complete + automated",
         "5": "Automated + energy-efficient + optimised"
-      }
+      },
+      "description": "Casa scării, holurile, intrările și curtea sunt luminate când e nevoie; becurile și senzorii funcționează.",
+      "descriptionEn": "Stairwell, halls, entrances and courtyard are lit when needed; bulbs and sensors work."
     },
     {
       "domain": "Iluminat",
@@ -213,7 +233,9 @@
       "priority": null,
       "nameEn": "Street lighting",
       "domainEn": "Lighting",
-      "tier": "ESSENTIAL"
+      "tier": "ESSENTIAL",
+      "description": "Strada din fața clădirii este iluminată (asigurat de Primărie).",
+      "descriptionEn": "The street in front of the building is lit (provided by the city hall)."
     },
     {
       "domain": "Încălzire, Răcire & Ventilație",
@@ -241,7 +263,9 @@
         "3": "Gas + working flues",
         "4": "Chimney plan/regulations",
         "5": "Complete system, managed and inspected"
-      }
+      },
+      "description": "Spațiile comune și unitățile sunt încălzite la temperatura potrivită în sezonul rece.",
+      "descriptionEn": "Common areas and units are heated to the right temperature in the cold season."
     },
     {
       "domain": "Încălzire, Răcire & Ventilație",
@@ -269,7 +293,9 @@
         "3": "AC regulations",
         "4": "Regulations + maintenance access + condensate",
         "5": "Complete system, implemented and enforced"
-      }
+      },
+      "description": "Spațiile care au nevoie sunt răcite vara.",
+      "descriptionEn": "Spaces that need it are cooled in summer."
     },
     {
       "domain": "Încălzire, Răcire & Ventilație",
@@ -297,7 +323,9 @@
         "3": "Basement + stairwells",
         "4": "Level 3 + smoke-exhaust infrastructure",
         "5": "Complete + maintained"
-      }
+      },
+      "description": "Aerul se schimbă în spațiile comune, subsol și băi, fără umezeală sau mucegai.",
+      "descriptionEn": "Air is renewed in common areas, basement and bathrooms, without damp or mould."
     },
     {
       "domain": "Comunicații",
@@ -309,7 +337,9 @@
       "comment": null,
       "actions": null,
       "workStatus": null,
-      "priority": null
+      "priority": null,
+      "description": "Clădirea are acces la internet de la cel puțin un furnizor, cu cablare ordonată.",
+      "descriptionEn": "The building has internet from at least one provider, with tidy cabling."
     },
     {
       "domain": "Mobilitate",
@@ -321,7 +351,9 @@
       "comment": null,
       "actions": null,
       "workStatus": null,
-      "priority": null
+      "priority": null,
+      "description": "Liftul funcționează în siguranță și are verificările la zi (ISCIR).",
+      "descriptionEn": "The lift runs safely and its inspections are up to date (ISCIR)."
     },
     {
       "domain": "Mobilitate",
@@ -333,7 +365,39 @@
       "comment": null,
       "actions": null,
       "workStatus": null,
-      "priority": null
+      "priority": null,
+      "description": "Persoanele cu mobilitate redusă, cărucioarele și bicicletele pot intra și circula în clădire.",
+      "descriptionEn": "People with reduced mobility, prams and bikes can get in and move around the building."
+    },
+    {
+      "domain": "Securitate & Acces",
+      "domainEn": "Security & Access",
+      "level": null,
+      "comment": null,
+      "actions": null,
+      "workStatus": null,
+      "priority": null,
+      "name": "Acces",
+      "nameEn": "Access",
+      "tier": "ESSENTIAL",
+      "levelDefs": {
+        "0": "Acces blocat",
+        "1": "Uși defecte frecvent",
+        "2": "Parțial: unele accese nu se deschid",
+        "3": "Funcțional, cu defecte ocazionale",
+        "4": "Funcțional",
+        "5": "Funcțional, cu mentenanță preventivă"
+      },
+      "levelDefsEn": {
+        "0": "Access blocked",
+        "1": "Doors often faulty",
+        "2": "Partial: some entrances do not open",
+        "3": "Working, with occasional faults",
+        "4": "Working",
+        "5": "Working, with preventive maintenance"
+      },
+      "description": "Accesul în imobil, spre unitățile locative și spre spațiile comune este liber, iar ușile se deschid.",
+      "descriptionEn": "Access into the building, to the units and to the common areas is free, and the doors open."
     },
     {
       "domain": "Securitate & Acces",
@@ -361,7 +425,9 @@
         "3": "Fully functional",
         "4": "Video + modern infrastructure",
         "5": "Integrated with access + central management"
-      }
+      },
+      "description": "Vizitatorii pot suna la fiecare unitate, iar locatarii pot deschide ușa de la distanță.",
+      "descriptionEn": "Visitors can call every unit and residents can open the door remotely."
     },
     {
       "domain": "Securitate & Acces",
@@ -389,7 +455,39 @@
         "3": "All sensitive areas controlled",
         "4": "Centralised",
         "5": "Integrated + permissions + traceability"
-      }
+      },
+      "description": "În spațiile cu acces restricționat (subsol, pod, camere tehnice) intră doar cine are drept.",
+      "descriptionEn": "Only authorised people enter restricted areas (basement, attic, technical rooms)."
+    },
+    {
+      "domain": "Securitate & Acces",
+      "domainEn": "Security & Access",
+      "level": null,
+      "comment": null,
+      "actions": null,
+      "workStatus": null,
+      "priority": null,
+      "name": "Evacuare",
+      "nameEn": "Evacuation",
+      "tier": "VITAL",
+      "levelDefs": {
+        "0": "Căi de evacuare blocate",
+        "1": "Obstrucții majore",
+        "2": "Obstrucții frecvente",
+        "3": "Libere, cu excepții",
+        "4": "Libere și semnalizate",
+        "5": "Libere, semnalizate și verificate periodic"
+      },
+      "levelDefsEn": {
+        "0": "Escape routes blocked",
+        "1": "Major obstructions",
+        "2": "Frequent obstructions",
+        "3": "Clear, with exceptions",
+        "4": "Clear and signposted",
+        "5": "Clear, signposted and checked regularly"
+      },
+      "description": "Căile de evacuare sunt libere: fără lucruri depozitate și fără trasee obturate (holuri, căi de acces, cursive etc. de pe traseul de evacuare în caz de incendiu).",
+      "descriptionEn": "Escape routes are clear: nothing stored and nothing blocking the way (halls, passageways, open galleries and the rest of the fire escape route)."
     },
     {
       "domain": "Securitate & Acces",
@@ -417,7 +515,9 @@
         "3": "Relevant areas covered",
         "4": "Complete and reliable system",
         "5": "Optimised system + events/notifications"
-      }
+      },
+      "description": "Intrările și spațiile comune sensibile sunt supravegheate video, cu respectarea GDPR.",
+      "descriptionEn": "Entrances and sensitive common areas are under video surveillance, in line with the GDPR."
     },
     {
       "domain": "Securitate & Acces",
@@ -429,7 +529,9 @@
       "priority": null,
       "nameEn": "Order and quiet",
       "domainEn": "Security & Access",
-      "tier": "ESSENTIAL"
+      "tier": "ESSENTIAL",
+      "description": "În clădire se respectă regulamentul: orele de liniște, curățenia și folosirea spațiilor comune.",
+      "descriptionEn": "Building rules are kept: quiet hours, tidiness and use of the common areas."
     },
     {
       "domain": "Securitate & Acces",
@@ -442,7 +544,9 @@
       "priority": null,
       "nameEn": "Public order and quiet",
       "domainEn": "Security & Access",
-      "tier": "ESSENTIAL"
+      "tier": "ESSENTIAL",
+      "description": "Ordinea și liniștea în jurul clădirii (asigurate de Poliția Locală).",
+      "descriptionEn": "Order and quiet around the building (provided by the local police)."
     },
     {
       "domain": "Siguranță",
@@ -473,7 +577,9 @@
         "3": "Extinguishing + evacuation + signage",
         "4": "Level 3 + smoke/fire detection and alarm",
         "5": "Level 4 + gas detection + automation/solenoid valves"
-      }
+      },
+      "description": "Mijloacele de prevenire și stingere a incendiilor există și sunt verificate: stingătoare, hidranți, semnalizare.",
+      "descriptionEn": "Fire prevention and fire-fighting equipment is in place and checked: extinguishers, hydrants, signs."
     },
     {
       "domain": "Siguranță",
@@ -501,7 +607,9 @@
         "3": "Functional",
         "4": "Inspected + documented",
         "5": "Complete + preventive maintenance"
-      }
+      },
+      "description": "Paratrăsnetul și împământarea există și sunt verificate periodic.",
+      "descriptionEn": "The lightning rod and earthing are in place and checked regularly."
     },
     {
       "domain": "Siguranță",
@@ -513,7 +621,9 @@
       "comment": null,
       "actions": null,
       "workStatus": null,
-      "priority": null
+      "priority": null,
+      "description": "Subsolul și clădirea sunt protejate de inundații: pompe, clapete, scurgeri libere.",
+      "descriptionEn": "The basement and building are protected from flooding: pumps, non-return valves, clear drains."
     },
     {
       "domain": "Igienă & Îngrijire",
@@ -541,7 +651,9 @@
         "3": "Basic standard",
         "4": "Good standard",
         "5": "Very good standard + quality control"
-      }
+      },
+      "description": "Spațiile comune sunt curățate regulat: casa scării, holuri, geamuri, curte.",
+      "descriptionEn": "Common areas are cleaned regularly: stairwell, halls, windows, courtyard."
     },
     {
       "domain": "Igienă & Îngrijire",
@@ -569,7 +681,9 @@
         "3": "Functional",
         "4": "Well organised",
         "5": "Optimised + sanitation + separate collection"
-      }
+      },
+      "description": "Deșeurile menajere și reciclabile sunt ridicate la timp, iar locul pentru pubele e curat.",
+      "descriptionEn": "Household waste and recyclables are collected on time and the bin area is clean."
     },
     {
       "domain": "Igienă & Îngrijire",
@@ -581,7 +695,9 @@
       "comment": null,
       "actions": null,
       "workStatus": null,
-      "priority": null
+      "priority": null,
+      "description": "Clădirea este fără dăunători: dezinsecție, dezinfecție și deratizare periodice.",
+      "descriptionEn": "The building is free of pests: regular pest control and disinfection."
     },
     {
       "domain": "Igienă & Îngrijire",
@@ -593,7 +709,9 @@
       "comment": null,
       "actions": null,
       "workStatus": null,
-      "priority": null
+      "priority": null,
+      "description": "Spațiile verzi sunt îngrijite: tuns, udat, plantat.",
+      "descriptionEn": "Green spaces are looked after: mowing, watering, planting."
     },
     {
       "domain": "Igienă & Îngrijire",
@@ -606,7 +724,9 @@
       "priority": null,
       "nameEn": "Public-space upkeep",
       "domainEn": "Hygiene & Care",
-      "tier": "SUPPLEMENTARY"
+      "tier": "SUPPLEMENTARY",
+      "description": "Trotuarul și zona publică din jurul clădirii sunt curate (asigurat de Primărie).",
+      "descriptionEn": "The pavement and public area around the building are clean (provided by the city hall)."
     },
     {
       "domain": "Igienă & Îngrijire",
@@ -619,7 +739,9 @@
       "priority": null,
       "nameEn": "Snow and ice clearing",
       "domainEn": "Hygiene & Care",
-      "tier": "ESSENTIAL"
+      "tier": "ESSENTIAL",
+      "description": "Trotuarul și accesele sunt curățate la timp de zăpadă și gheață.",
+      "descriptionEn": "The pavement and entrances are cleared of snow and ice in time."
     },
     {
       "domain": "Administrativ",
@@ -647,7 +769,9 @@
         "3": "Functional",
         "4": "Clear processes + communication + ROI",
         "5": "Proactive + transparent + digital + indicators"
-      }
+      },
+      "description": "Asociația este administrată la timp: liste de plată, registre, adunări, contracte.",
+      "descriptionEn": "The association is run on time: payment lists, registers, meetings, contracts."
     },
     {
       "domain": "Administrativ",
@@ -675,7 +799,9 @@
         "3": "Budget + execution",
         "4": "Level 3 + forecast + variances",
         "5": "Level 4 + cash flow + scenarios + funding needs"
-      }
+      },
+      "description": "Banii asociației sunt evidențiați corect: încasări, plăți, fonduri, bugete, rapoarte.",
+      "descriptionEn": "The association's money is accounted for correctly: collections, payments, funds, budgets, reports."
     },
     {
       "domain": "Administrativ",
@@ -703,7 +829,9 @@
         "3": "Adequate",
         "4": "Optimised",
         "5": "Efficient + automated + competitive cost"
-      }
+      },
+      "description": "Conturile bancare sunt la zi și reconciliate, iar plățile se fac sigur.",
+      "descriptionEn": "Bank accounts are up to date and reconciled, and payments are made securely."
     },
     {
       "domain": "Administrativ",
@@ -715,7 +843,9 @@
       "comment": null,
       "actions": null,
       "workStatus": null,
-      "priority": null
+      "priority": null,
+      "description": "Asociația respectă legea și își apără drepturile: contracte, recuperarea restanțelor, litigii.",
+      "descriptionEn": "The association complies with the law and defends its rights: contracts, arrears recovery, disputes."
     },
     {
       "domain": "Administrativ",
@@ -727,7 +857,9 @@
       "priority": null,
       "nameEn": "Risk management",
       "domainEn": "Administration",
-      "tier": "ESSENTIAL"
+      "tier": "ESSENTIAL",
+      "description": "Riscurile clădirii și ale asociației sunt identificate, asigurate și urmărite.",
+      "descriptionEn": "Risks to the building and the association are identified, insured and tracked."
     }
   ]
 }

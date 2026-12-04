@@ -1,4 +1,5 @@
 import React from 'react'
+import { CHART } from '../chartTheme'
 import { useAuth } from '../../hooks/useAuth'
 import { useI18n } from '../../i18n/useI18n'
 import { usePeriodOptional } from '../../contexts/PeriodContext'
@@ -22,10 +23,10 @@ type EntityMode = 'be' | 'unit'
 // two neighbouring hues — 9.9% and 10.1% look almost identical instead of jumping orange -> red.
 // Green joins the same gradient: full green at 0% (paid up or in credit), fading into full
 // yellow at +0.5%, so the smallest arrears read as "almost paid up" rather than a hard edge.
-const STATUS_GOOD = '#0ca30c'
-const STATUS_WARNING = '#fab219'
-const STATUS_SERIOUS = '#ec835a'
-const STATUS_CRITICAL = '#d03b3b'
+const STATUS_GOOD = CHART.status.good
+const STATUS_WARNING = CHART.status.warning
+const STATUS_SERIOUS = CHART.status.serious
+const STATUS_CRITICAL = CHART.status.critical
 const hexToRgb = (hex: string): [number, number, number] => {
   const n = parseInt(hex.slice(1), 16)
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
@@ -212,7 +213,7 @@ export function DebtorsPanel({ communityId, onPick }: { communityId: string; onP
   }
   const SortIcon = ({ k }: { k: SortKey }) => (
     <button type="button" onClick={() => toggleSort(k)} title={t('avizier.sort', 'Sortează')}
-      style={{ background: 'none', border: 'none', padding: '0 0 0 3px', cursor: 'pointer', color: sortKey === k ? 'var(--accent, #0071e3)' : 'var(--border, #ccc)', fontSize: 10, verticalAlign: 'middle' }}>
+      style={{ background: 'none', border: 'none', padding: '0 0 0 3px', cursor: 'pointer', color: sortKey === k ? 'var(--accent, #0e4d6b)' : 'var(--border, #ccc)', fontSize: 13, verticalAlign: 'middle' }}>
       {sortKey === k ? (sortDir === 'asc' ? '↑' : '↓') : '↕'}
     </button>
   )
@@ -226,7 +227,7 @@ export function DebtorsPanel({ communityId, onPick }: { communityId: string; onP
     return '0%'
   }
   const ColorLegend = () => (
-    <div className="row" style={{ gap: 16, flexWrap: 'wrap', fontSize: 11 }}>
+    <div className="row" style={{ gap: 16, flexWrap: 'wrap', fontSize: 14 }}>
       {CATEGORY_LIST.map((c) => (
         <span key={c.key} className="row" style={{ gap: 6, alignItems: 'center' }}>
           <span style={{ width: 12, height: 12, borderRadius: 3, background: CATEGORY_COLOR[c.key], display: 'inline-block', flex: 'none' }} />
@@ -457,12 +458,12 @@ export function DebtorsPanel({ communityId, onPick }: { communityId: string; onP
     borderRadius: 999,
     background: on ? 'var(--muted-bg, #eef2ff)' : undefined,
     fontWeight: on || partial ? 600 : 400,
-    border: on ? '1px solid var(--accent, #0071e3)' : partial ? '1px dashed var(--accent, #0071e3)' : undefined,
+    border: on ? '1px solid var(--accent, #0e4d6b)' : partial ? '1px dashed var(--accent, #0e4d6b)' : undefined,
   })
   const fundFilter = fundGroups.length ? (
     <div className="card" style={{ padding: '8px 12px' }} title={t('debtors.fundsHint', 'Show arrears only for the selected funds; click a group to select all its funds')}>
       <div className="row" style={{ gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
-        <span className="muted" style={{ fontSize: 12, marginRight: 4 }}>{t('debtors.funds', 'Funds')}:</span>
+        <span className="muted" style={{ fontSize: 15, marginRight: 4 }}>{t('debtors.funds', 'Funds')}:</span>
         <button type="button" className="btn ghost small" style={chipStyle(!selectedFunds.length)} aria-pressed={!selectedFunds.length}
           onClick={() => setSelectedFunds([])}>
           {t('debtors.fundsAll', 'All funds')}
@@ -477,7 +478,7 @@ export function DebtorsPanel({ communityId, onPick }: { communityId: string; onP
                 {g.label}
               </button>
               {codes.length > 1 ? g.funds.map((f) => (
-                <button key={f.code} type="button" className="btn ghost small" style={{ ...chipStyle(selectedFunds.includes(f.code)), fontSize: 11 }}
+                <button key={f.code} type="button" className="btn ghost small" style={{ ...chipStyle(selectedFunds.includes(f.code)), fontSize: 14 }}
                   aria-pressed={selectedFunds.includes(f.code)} onClick={() => toggleFund(f.code)}>
                   {selectedFunds.includes(f.code) ? '☑ ' : '☐ '}{f.name}
                 </button>
@@ -564,22 +565,22 @@ export function DebtorsPanel({ communityId, onPick }: { communityId: string; onP
           <div className="empty">{t('debtors.clear', 'No debtors 🎉')}</div>
         ) : view === 'heatmap' ? (
           <div className="stack" style={{ gap: 10 }}>
-            <div className="muted" style={{ fontSize: 12 }}>{t('debtors.heatmapHint', 'Tile size = CPI (share of common ownership); color = arrears size.')}</div>
-            <div ref={treemapRef} style={{ position: 'relative', width: '100%', height: HEATMAP_HEIGHT, borderRadius: 8, overflow: 'hidden' }}>
+            <div className="muted" style={{ fontSize: 15 }}>{t('debtors.heatmapHint', 'Tile size = CPI (share of common ownership); color = arrears size.')}</div>
+            <div ref={treemapRef} style={{ position: 'relative', width: '100%', height: HEATMAP_HEIGHT, borderRadius: 14, overflow: 'hidden' }}>
               {treemapRects.map((r: any) => {
                 const bg = heatColor(Number(r.debt) || 0, Number(r.pctOfTotal) || 0, maxPositivePct)
-                const textColor = isLightColor(hexToRgb(bg)) ? '#1a1a19' : '#ffffff'
+                const textColor = isLightColor(hexToRgb(bg)) ? '#111111' : '#ffffff'
                 const label = rowLabel(r)
                 const secondary = rowSecondary(r)
                 const showLabel = r.w >= 46 && r.h >= 30
-                const fontSize = Math.max(10, Math.min(15, Math.min(r.w, r.h) / 6))
+                const fontSize = Math.max(12, Math.min(16, Math.min(r.w, r.h) / 6))
                 return (
                   <div key={rowKey(r)}
                     onClick={onPick ? () => onPick(r) : undefined}
                     title={`${label}${secondary ? ` — ${secondary}` : ''} · ${money(r.debt)} · ${pct(r.pctOfTotal)} · CPI ${cpiFmt(r.cpi)}`}
                     style={{
                       position: 'absolute', left: r.x, top: r.y, width: r.w, height: r.h,
-                      background: bg, boxSizing: 'border-box', border: '1px solid rgba(255,255,255,0.55)',
+                      background: bg, boxSizing: 'border-box', border: '2px solid #fff', borderRadius: 8,
                       display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
                       overflow: 'hidden', padding: 2, cursor: onPick ? 'pointer' : 'default',
                       color: textColor, textAlign: 'center', lineHeight: 1.2,
@@ -597,19 +598,19 @@ export function DebtorsPanel({ communityId, onPick }: { communityId: string; onP
               })}
             </div>
             <ColorLegend />
-            {hasMissingCpi ? <div className="muted" style={{ fontSize: 11 }}>{t('debtors.heatmapNoCpi', 'No CPI on file for some units — shown at default size.')}</div> : null}
+            {hasMissingCpi ? <div className="muted" style={{ fontSize: 14 }}>{t('debtors.heatmapNoCpi', 'No CPI on file for some units — shown at default size.')}</div> : null}
           </div>
         ) : view === 'pareto' ? (
           <div className="stack" style={{ gap: 10 }}>
-            <div className="muted" style={{ fontSize: 12 }}>{t('debtors.paretoHint', "Sorted by arrears, largest first. Bars = each debtor's own share of total arrears; the line = the running cumulative share.")}</div>
+            <div className="muted" style={{ fontSize: 15 }}>{t('debtors.paretoHint', "Sorted by arrears, largest first. Bars = each debtor's own share of total arrears; the line = the running cumulative share.")}</div>
             <div ref={paretoRef} style={{ width: '100%', overflow: 'hidden' }}>
               <div style={{ position: 'relative', width: Math.max(paretoChartWidth, paretoWidth), height: PARETO_HEIGHT + paretoLabelBand }}>
                 {[0.5, 0.8].map((frac) => (
-                  <div key={frac} style={{ position: 'absolute', left: 0, right: 0, top: PARETO_HEIGHT - frac * PARETO_HEIGHT, borderTop: '1px solid var(--border, #ddd)' }} />
+                  <div key={frac} style={{ position: 'absolute', left: 0, right: 0, top: PARETO_HEIGHT - frac * PARETO_HEIGHT, borderTop: `1px dashed ${CHART.grid}` }} />
                 ))}
                 {paretoBoundaries.map((bnd, i) => (
-                  <div key={i} style={{ position: 'absolute', left: bnd.x - 1, top: 0, height: PARETO_HEIGHT, borderLeft: '2px solid var(--text, #1a1a19)' }}>
-                    <span style={{ position: 'absolute', left: 4, top: 2 + i * 14, fontSize: 10, fontWeight: 700, whiteSpace: 'nowrap', background: 'var(--bg, #fff)', padding: '0 3px', borderRadius: 3 }}>{bnd.label}</span>
+                  <div key={i} style={{ position: 'absolute', left: bnd.x - 0.5, top: 0, height: PARETO_HEIGHT, borderLeft: `1px dashed ${CHART.accent}` }}>
+                    <span style={{ position: 'absolute', left: 6, top: 2 + i * 22, fontSize: 13, fontWeight: 600, color: CHART.accent, whiteSpace: 'nowrap', background: '#fff', border: '1px solid rgba(14,77,107,0.25)', padding: '1px 8px', borderRadius: 999 }}>{bnd.label}</span>
                   </div>
                 ))}
                 {paretoBars.map((b) => {
@@ -621,17 +622,17 @@ export function DebtorsPanel({ communityId, onPick }: { communityId: string; onP
                       style={{
                         position: 'absolute', left: b.x, top: b.y, width: b.w, height: Math.max(2, b.h),
                         background: bg, cursor: onPick ? 'pointer' : 'default',
-                        borderRadius: '3px 3px 0 0',
+                        borderRadius: `${CHART.radius}px ${CHART.radius}px 0 0`,
                       }}
                     />
                   )
                 })}
                 <svg width={Math.max(paretoChartWidth, paretoWidth)} height={PARETO_HEIGHT} style={{ position: 'absolute', left: 0, top: 0, pointerEvents: 'none', overflow: 'visible' }}>
-                  <polyline points={paretoLinePoints} fill="none" stroke="var(--text, #1a1a19)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+                  <polyline points={paretoLinePoints} fill="none" stroke={CHART.accent} strokeWidth={CHART.line} strokeLinejoin="round" strokeLinecap="round" />
                   {paretoBars.length ? (
                     <>
-                      <circle cx={paretoBars[0].cx} cy={paretoBars[0].cy} r={4} fill="var(--text, #1a1a19)" stroke="var(--bg, #fff)" strokeWidth={2} />
-                      <circle cx={paretoBars[paretoBars.length - 1].cx} cy={paretoBars[paretoBars.length - 1].cy} r={4} fill="var(--text, #1a1a19)" stroke="var(--bg, #fff)" strokeWidth={2} />
+                      <circle cx={paretoBars[0].cx} cy={paretoBars[0].cy} r={CHART.dot} fill={CHART.accent} stroke="#fff" strokeWidth={2} />
+                      <circle cx={paretoBars[paretoBars.length - 1].cx} cy={paretoBars[paretoBars.length - 1].cy} r={CHART.dot} fill={CHART.accent} stroke="#fff" strokeWidth={2} />
                     </>
                   ) : null}
                 </svg>
@@ -647,7 +648,7 @@ export function DebtorsPanel({ communityId, onPick }: { communityId: string; onP
                     // 'end' = bottom before the 180° turn = right under the axis after it, so every
                     // line (unit AND owner name, whatever their lengths) ends flush with the axis.
                     textAlign: 'end',
-                    fontSize: 10, lineHeight: '12px', color: 'var(--muted, #666)',
+                    fontSize: 13, lineHeight: '12px', color: 'var(--muted, #666)',
                   }}>
                     {b.axis}
                     {/* Owner name as a second line — "under" the unit label once rotated. */}
@@ -656,12 +657,12 @@ export function DebtorsPanel({ communityId, onPick }: { communityId: string; onP
                 ))}
               </div>
             </div>
-            <div className="row" style={{ gap: 6, alignItems: 'center', fontSize: 11 }}>
-              <div style={{ width: 18, height: 2, background: 'var(--text, #1a1a19)', display: 'inline-block' }} />
+            <div className="row" style={{ gap: 6, alignItems: 'center', fontSize: 14 }}>
+              <div style={{ width: 14, height: 3, borderRadius: 2, background: CHART.accent, display: 'inline-block' }} />
               <span className="muted">{t('debtors.paretoCumLabel', 'Cumulative %')}</span>
             </div>
             <ColorLegend />
-            {hasMissingCpi ? <div className="muted" style={{ fontSize: 11 }}>{t('debtors.heatmapNoCpi', 'No CPI on file for some units — shown at default size.')}</div> : null}
+            {hasMissingCpi ? <div className="muted" style={{ fontSize: 14 }}>{t('debtors.heatmapNoCpi', 'No CPI on file for some units — shown at default size.')}</div> : null}
           </div>
         ) : (
           <div className="stack" style={{ gap: 12 }}>
@@ -686,7 +687,7 @@ export function DebtorsPanel({ communityId, onPick }: { communityId: string; onP
                       <td style={{ padding: '6px 8px', background: `rgba(${gr},${gg},${gb},0.12)`, borderTop: '2px solid var(--border, #ddd)' }} />
                       <td style={{ padding: '6px 8px', background: `rgba(${gr},${gg},${gb},0.12)`, borderTop: '2px solid var(--border, #ddd)', fontWeight: 600 }}>
                         <span className="row" style={{ gap: 6, alignItems: 'center' }}>
-                          <span className="muted" style={{ fontSize: 10, width: 10, textAlign: 'center', flex: 'none' }}>{isCollapsed ? '▸' : '▾'}</span>
+                          <span className="muted" style={{ fontSize: 13, width: 10, textAlign: 'center', flex: 'none' }}>{isCollapsed ? '▸' : '▾'}</span>
                           <span style={{ width: 10, height: 10, borderRadius: 3, background: CATEGORY_COLOR[g.key], display: 'inline-block', flex: 'none' }} />
                           {t(g.labelKey, g.fallback)}
                           <span className="muted" style={{ fontWeight: 400 }}>({g.rows.length})</span>
@@ -714,10 +715,10 @@ export function DebtorsPanel({ communityId, onPick }: { communityId: string; onP
                             onClick={expandable ? (e) => { e.stopPropagation(); toggleExpandedBe(d.beCode) } : undefined}
                             title={expandable ? (isExpanded ? t('avizier.collapseUnits', 'Ascunde unitățile') : t('avizier.expandUnits', 'Arată unitățile')) : undefined}>
                             <span className="row" style={{ gap: 4, alignItems: 'flex-start', flexWrap: 'nowrap' }}>
-                              {expandable ? <span className="muted" style={{ fontSize: 12, width: 10, flex: 'none' }}>{isExpanded ? '▾' : '▸'}</span> : null}
+                              {expandable ? <span className="muted" style={{ fontSize: 15, width: 10, flex: 'none' }}>{isExpanded ? '▾' : '▸'}</span> : null}
                               <span style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                                 <span>{rowLabel(d)}</span>
-                                {rowSecondary(d) ? <span className="muted" style={{ fontSize: 12 }}>{rowSecondary(d)}</span> : null}
+                                {rowSecondary(d) ? <span className="muted" style={{ fontSize: 15 }}>{rowSecondary(d)}</span> : null}
                               </span>
                             </span>
                           </td>
@@ -730,7 +731,7 @@ export function DebtorsPanel({ communityId, onPick }: { communityId: string; onP
                         {/* The entity's individual units (same figures as the Unitate view), indented
                             under it; no rank/cumulative — those belong to the entity row. */}
                         {isExpanded && units.map((u: any) => (
-                          <tr key={`${d.beCode}-${u.unitCode}`} style={{ background: 'var(--muted-bg, #f7f7f8)', fontSize: 12 }}>
+                          <tr key={`${d.beCode}-${u.unitCode}`} style={{ background: 'var(--muted-bg, #f7f7f8)', fontSize: 15 }}>
                             <td />
                             <td style={{ padding: '4px 8px 4px 28px' }}>{shortUnit(u.unitCode) || u.unitCode}</td>
                             <td style={{ padding: '4px 8px', textAlign: 'right', fontVariantNumeric: 'tabular-nums', color: 'var(--muted, #666)' }}>{cpiFmt(u.cpi)}</td>

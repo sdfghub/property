@@ -49,7 +49,7 @@ const FOOTER_KEY = '__total__'
 const money = (n?: number | null) => (n == null ? '—' : Number(n).toLocaleString('ro-RO', { minimumFractionDigits: 2, maximumFractionDigits: 2 }))
 export const fmtDate = (d?: string | null) => (d ? new Date(d).toLocaleDateString('ro-RO') : '—')
 // Verde / Galben / Portocaliu / Roșu — four clearly distinct hues per tier, not two shades of orange.
-const TONE: Record<string, string> = { success: '#16a34a', warning: '#eab308', orange: '#f97316', destructive: '#dc2626' }
+const TONE: Record<string, string> = { success: '#1a7f54', warning: '#eab308', orange: '#f97316', destructive: '#c62828' }
 export const toneColor = (tone?: string) => TONE[tone || ''] || 'var(--muted, #888)'
 // Pure lookup (usable outside the component, e.g. per-bucket rows in the expand drilldown, and by
 // AvizierPanel's own restanță-cell drilldown, which reuses this same tiering) — mirrors the
@@ -63,7 +63,7 @@ export const monthLabel = (code?: string | null) => {
 
 function SortArrow({ active, dir }: { active: boolean; dir: 'asc' | 'desc' }) {
   if (!active) return null
-  return <span style={{ marginLeft: 3, fontSize: 10 }}>{dir === 'desc' ? '▼' : '▲'}</span>
+  return <span style={{ marginLeft: 3, fontSize: 13 }}>{dir === 'desc' ? '▼' : '▲'}</span>
 }
 
 // Always renders a same-size dot — transparent (not omitted) for a no-risk tier — so a column of
@@ -100,7 +100,7 @@ function AgeSubtitle({ avg, max, t }: { avg: number; max: number; t: (k: string,
   if (avgR <= 0 && maxR <= 0) return null
   const parts = [avgR > 0 ? `${avgR}z` : null, maxR > 0 ? `${maxR}z` : null].filter(Boolean)
   const title = `${t('riskDetail.avgLabel', 'Vechime medie')}: ${fmtDaysPrecise(avg)}z · ${t('riskDetail.maxLabel', 'Vechime maximă')}: ${fmtDaysPrecise(max)}z`
-  return <div className="muted" style={{ fontSize: 10, fontWeight: 400 }} title={title}>{parts.join(' / ')}</div>
+  return <div className="muted" style={{ fontSize: 13, fontWeight: 400 }} title={title}>{parts.join(' / ')}</div>
 }
 
 export function RiskPanel({ communityId }: { communityId: string }) {
@@ -361,7 +361,7 @@ export function RiskPanel({ communityId }: { communityId: string }) {
   const colToggle = (k: string) => (
     <button type="button" onClick={() => toggleCol(k)}
       title={hiddenCols.has(k) ? t('riskDetail.colSelect', 'Include coloana în Total selecție') : t('riskDetail.colDeselect', 'Exclude coloana din Total selecție')}
-      style={{ background: 'none', border: 'none', padding: 0, marginRight: 2, cursor: 'pointer', fontSize: 12, color: 'var(--muted, #666)' }}>
+      style={{ background: 'none', border: 'none', padding: 0, marginRight: 2, cursor: 'pointer', fontSize: 15, color: 'var(--muted, #666)' }}>
       {hiddenCols.has(k) ? '☐' : '☑'}
     </button>
   )
@@ -383,11 +383,11 @@ export function RiskPanel({ communityId }: { communityId: string }) {
         title={expandable ? (isOpen ? t('avizier.collapseUnits', 'Ascunde unitățile') : t('avizier.expandUnits', 'Arată unitățile')) : undefined}>
         <span style={{ display: 'inline-flex', alignItems: 'flex-start', gap: 6 }}>
           <RiskDotSpan tier={tierOfDays(rowMaxAge.get(row.key) ?? 0)} total={row.outstanding} t={t} />
-          {!child ? <span className="muted" style={{ fontSize: 11, minWidth: 16, textAlign: 'right' }}>{row.order || ''}</span> : null}
-          {expandable ? <span className="muted" style={{ fontSize: 11, width: 10 }}>{isOpen ? '▾' : '▸'}</span> : null}
+          {!child ? <span className="muted" style={{ fontSize: 14, minWidth: 16, textAlign: 'right' }}>{row.order || ''}</span> : null}
+          {expandable ? <span className="muted" style={{ fontSize: 14, width: 10 }}>{isOpen ? '▾' : '▸'}</span> : null}
           <span style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <span style={{ fontWeight: child ? 400 : 600 }}>{row.label.primary}</span>
-            {showNames && !child && row.label.secondary ? <span className="muted" style={{ fontSize: 11 }}>{row.label.secondary}</span> : null}
+            {showNames && !child && row.label.secondary ? <span className="muted" style={{ fontSize: 14 }}>{row.label.secondary}</span> : null}
           </span>
         </span>
       </td>
@@ -401,7 +401,7 @@ export function RiskPanel({ communityId }: { communityId: string }) {
   const renderTotalCell = (row: Row) => {
     const isOpen = openTotal === row.key
     const hasSlices = rowSlices(row, false).some((s) => s.principal > 0.005)
-    const amount = <div style={{ fontWeight: 700, color: row.outstanding > 0.005 ? undefined : 'var(--success,#16a34a)' }}>{money(row.outstanding)}</div>
+    const amount = <div style={{ fontWeight: 700, color: row.outstanding > 0.005 ? undefined : 'var(--success,#1a7f54)' }}>{money(row.outstanding)}</div>
     return (
       <td style={{ padding: '6px 10px' }}>
         {hasSlices ? (
@@ -433,7 +433,7 @@ export function RiskPanel({ communityId }: { communityId: string }) {
     const openFund = expanded?.key === row.key ? expanded.fundCode : null
     return (
       <React.Fragment key={row.key}>
-        <tr style={{ borderTop: '1px solid var(--border, #eee)', textAlign: 'right', ...(child ? { background: 'var(--muted-bg, #fafafa)', fontSize: 12 } : {}) }}>
+        <tr style={{ borderTop: '1px solid var(--border, #eee)', textAlign: 'right', ...(child ? { background: 'var(--muted-bg, #fafafa)', fontSize: 15 } : {}) }}>
           {renderNameCell(row, child)}
           {data.funds.map((f) => {
             const k = `fund:${f.fundCode}`
@@ -443,7 +443,7 @@ export function RiskPanel({ communityId }: { communityId: string }) {
             // (which never hides a negative/credit fund) — a fund the unit is actually AHEAD on
             // renders as plain credit text, not a button, rather than disappearing.
             if (cell.liveTotal < 0) {
-              return <td key={f.fundId} style={{ padding: '6px 10px', color: 'var(--success,#16a34a)', ...dim(k) }}>{money(cell.liveTotal)}</td>
+              return <td key={f.fundId} style={{ padding: '6px 10px', color: 'var(--success,#1a7f54)', ...dim(k) }}>{money(cell.liveTotal)}</td>
             }
             // Dot color keys off the OLDEST slice in this cell, not the cell's own (average-based)
             // tier — a single ancient bucket hiding behind several fresh ones must still flag red.
@@ -489,7 +489,7 @@ export function RiskPanel({ communityId }: { communityId: string }) {
     const openTier = expandedTier?.key === row.key ? expandedTier.tierKey : null
     return (
       <React.Fragment key={row.key}>
-        <tr style={{ borderTop: '1px solid var(--border, #eee)', textAlign: 'right', ...(child ? { background: 'var(--muted-bg, #fafafa)', fontSize: 12 } : {}) }}>
+        <tr style={{ borderTop: '1px solid var(--border, #eee)', textAlign: 'right', ...(child ? { background: 'var(--muted-bg, #fafafa)', fontSize: 15 } : {}) }}>
           {renderNameCell(row, child)}
           {data.tiers.map((tr) => {
             const k = `tier:${tr.key}`
@@ -637,7 +637,7 @@ export function RiskPanel({ communityId }: { communityId: string }) {
           </button>
         </div>
       </div>
-      <div className="muted" style={{ fontSize: 12 }}>
+      <div className="muted" style={{ fontSize: 15 }}>
         {viewMode === 'fund'
           ? t('riskDetail.hint', 'Vechimea medie ponderată a restanțelor (de la scadență) încadrează fiecare unitate într-un nivel de risc, pe fiecare fond — inclusiv cele fără penalizare configurată.')
           : t('riskDetail.hintAge', 'Suma restanțelor fiecărei unități, pe fiecare nivel de risc — fiecare restanță e încadrată după propria vechime, însumată pe toate fondurile.')}
@@ -656,10 +656,10 @@ export function RiskPanel({ communityId }: { communityId: string }) {
                 boxShadow: tierFilter.size === 0 ? '0 0 0 2px var(--muted, #9ca3af)' : undefined,
               }}
             >
-              <div className="muted" style={{ fontSize: 12 }}>{t('riskDetail.allUnits', 'Toate unitățile')}</div>
+              <div className="muted" style={{ fontSize: 15 }}>{t('riskDetail.allUnits', 'Toate unitățile')}</div>
               <strong style={{ fontSize: 22, color: 'var(--muted, #6b7280)' }}>{rows.length}</strong>
-              <div className="muted" style={{ fontSize: 11 }}>{t('riskDetail.allUnitsHint', 'Fără filtru pe nivel de risc')}</div>
-              <div style={{ fontSize: 12, marginTop: 2 }}>{money(round2(rows.reduce((s, r) => s + r.outstanding, 0)))}</div>
+              <div className="muted" style={{ fontSize: 14 }}>{t('riskDetail.allUnitsHint', 'Fără filtru pe nivel de risc')}</div>
+              <div style={{ fontSize: 15, marginTop: 2 }}>{money(round2(rows.reduce((s, r) => s + r.outstanding, 0)))}</div>
             </button>
             {data.tiers.map((tr) => {
               const card = tierCards.get(tr.key) ?? { count: 0, outstanding: 0 }
@@ -674,17 +674,17 @@ export function RiskPanel({ communityId }: { communityId: string }) {
                   boxShadow: active ? `0 0 0 2px ${toneColor(tr.tone)}` : undefined,
                 }}
               >
-                <div className="muted" style={{ fontSize: 12 }}>{active ? '☑ ' : '☐ '}{tr.label}</div>
+                <div className="muted" style={{ fontSize: 15 }}>{active ? '☑ ' : '☐ '}{tr.label}</div>
                 <strong style={{ fontSize: 22, color: toneColor(tr.tone) }}>{card.count}</strong>
-                <div className="muted" style={{ fontSize: 11 }}>{tr.hint}</div>
-                <div style={{ fontSize: 12, marginTop: 2 }}>{money(card.outstanding)}</div>
+                <div className="muted" style={{ fontSize: 14 }}>{tr.hint}</div>
+                <div style={{ fontSize: 15, marginTop: 2 }}>{money(card.outstanding)}</div>
               </button>
               )
             })}
           </div>
 
           <div className="card" style={{ overflowX: 'auto', padding: 0 }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 16 }}>
               <thead>
                 <tr style={{ textAlign: 'right', background: 'var(--muted-bg, #f4f4f5)' }}>
                   <th style={{ textAlign: 'left', padding: '8px 10px' }}>{entityHeader}</th>
@@ -720,7 +720,7 @@ export function RiskPanel({ communityId }: { communityId: string }) {
                       <button type="button" onClick={() => toggleSort('total')} className="btn ghost small" style={{ padding: '2px 4px', fontWeight: 600 }}>
                         {t('riskDetail.total', 'Total')}<SortArrow active={sortKey === 'total'} dir={sortDir} />
                       </button>
-                      <button type="button" onClick={() => toggleSort('age')} className="btn ghost small" style={{ padding: '0 4px', fontWeight: 400, fontSize: 11 }}>
+                      <button type="button" onClick={() => toggleSort('age')} className="btn ghost small" style={{ padding: '0 4px', fontWeight: 400, fontSize: 14 }}>
                         {t('riskDetail.avgAge', 'Vechime medie')}<SortArrow active={sortKey === 'age'} dir={sortDir} />
                       </button>
                     </div>
@@ -807,7 +807,7 @@ function RowSliceTable({ row, funds, tiers, onlyFundCode, t, isAdmin, onReconcil
   return (
     <div style={{ overflowX: 'auto' }}>
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-        <strong style={{ fontSize: 12 }}>{fundMeta?.fundName ?? onlyFundCode}</strong>
+        <strong style={{ fontSize: 15 }}>{fundMeta?.fundName ?? onlyFundCode}</strong>
         {isAdmin && onReconcile ? (
           <button className="btn ghost small" onClick={() => onReconcile(onlyFundCode)}>
             {t('riskDetail.reconcileFund', 'Reconciliază')}
@@ -840,10 +840,10 @@ function RowTierSliceTable({ tierLabel, entry, funds, t }: {
   return (
     <div style={{ overflowX: 'auto' }}>
       <div style={{ marginBottom: 4 }}>
-        <strong style={{ fontSize: 12 }}>{tierLabel}</strong>
+        <strong style={{ fontSize: 15 }}>{tierLabel}</strong>
       </div>
-      {!entry.slices.length ? <div className="muted" style={{ fontSize: 12 }}>{t('risk.noRows', 'Nicio restanță urmărită.')}</div> : (
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12, fontVariantNumeric: 'tabular-nums' }}>
+      {!entry.slices.length ? <div className="muted" style={{ fontSize: 15 }}>{t('risk.noRows', 'Nicio restanță urmărită.')}</div> : (
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 15, fontVariantNumeric: 'tabular-nums' }}>
           <thead>
             <tr style={{ textAlign: 'right', borderBottom: '1px solid var(--border,#ddd)' }}>
               <th style={{ textAlign: 'left', padding: '4px 8px' }}>{t('riskDetail.colOrigin', 'Lună origine')}</th>
@@ -928,17 +928,17 @@ function AllSlicesTable({ slices, groupBy, funds, tiers, credit, outstanding, de
   // period's charges that aren't due yet (no age, so no slice)
   const notDue = round2(outstanding - totalP - credit)
 
-  if (!live.length) return <div className="muted" style={{ fontSize: 12 }}>{t('risk.noRows', 'Nicio restanță urmărită.')}</div>
+  if (!live.length) return <div className="muted" style={{ fontSize: 15 }}>{t('risk.noRows', 'Nicio restanță urmărită.')}</div>
   return (
     <div style={{ overflowX: 'auto' }}>
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-        <strong style={{ fontSize: 12 }}>{t('riskDetail.allSlices', 'Toate restanțele')} · {groupBy === 'fund' ? t('riskDetail.viewFund', 'Pe fonduri') : t('riskDetail.viewAge', 'Pe vechime')}</strong>
+        <strong style={{ fontSize: 15 }}>{t('riskDetail.allSlices', 'Toate restanțele')} · {groupBy === 'fund' ? t('riskDetail.viewFund', 'Pe fonduri') : t('riskDetail.viewAge', 'Pe vechime')}</strong>
         <span className="row" style={{ gap: 4 }}>
           <button type="button" className="btn ghost small" onClick={() => setCollapsed(new Set())}>{t('riskDetail.expandAll', 'Extinde tot')}</button>
           <button type="button" className="btn ghost small" onClick={() => setCollapsed(new Set(shown.map((g) => g.key)))}>{t('riskDetail.collapseAll', 'Restrânge tot')}</button>
         </span>
       </div>
-      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12, fontVariantNumeric: 'tabular-nums' }}>
+      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 15, fontVariantNumeric: 'tabular-nums' }}>
         <thead>
           <tr style={{ textAlign: 'right', borderBottom: '1px solid var(--border,#ddd)' }}>
             <th style={{ textAlign: 'left', padding: '4px 8px' }}>{groupBy === 'fund' ? t('riskDetail.colTier', 'Nivel risc') : t('riskDetail.colFund', 'Fond')}</th>
@@ -1006,12 +1006,12 @@ function AllSlicesTable({ slices, groupBy, funds, tiers, credit, outstanding, de
         </tbody>
       </table>
       {notDue > 0.005 ? (
-        <div className="muted" style={{ fontSize: 11, marginTop: 4 }}>
+        <div className="muted" style={{ fontSize: 14, marginTop: 4 }}>
           {t('riskDetail.notDueNote', 'Sume curente, încă nescadente (nelistate): {amount}').replace('{amount}', money(notDue))}
         </div>
       ) : null}
       {credit < -0.005 ? (
-        <div className="muted" style={{ fontSize: 11, marginTop: 4, color: 'var(--success,#16a34a)' }}>
+        <div className="muted" style={{ fontSize: 14, marginTop: 4, color: 'var(--success,#1a7f54)' }}>
           {t('riskDetail.creditNote', 'Credite pe alte fonduri (nelistate): {amount}').replace('{amount}', money(credit))}
         </div>
       ) : null}
@@ -1026,9 +1026,9 @@ function AllSlicesTable({ slices, groupBy, funds, tiers, credit, outstanding, de
 export function SliceTable({ rows, showFundColumn, weightedAgeDays, tiers, t }: {
   rows: (Slice & { fundCode?: string })[]; showFundColumn: boolean; weightedAgeDays: number; tiers: TierMeta[]; t: (k: string, d?: string) => string
 }) {
-  if (!rows.length) return <div className="muted" style={{ fontSize: 12 }}>{t('risk.noRows', 'Nicio restanță urmărită.')}</div>
+  if (!rows.length) return <div className="muted" style={{ fontSize: 15 }}>{t('risk.noRows', 'Nicio restanță urmărită.')}</div>
   return (
-    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12, fontVariantNumeric: 'tabular-nums' }}>
+    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 15, fontVariantNumeric: 'tabular-nums' }}>
       <thead>
         <tr style={{ textAlign: 'right', borderBottom: '1px solid var(--border,#ddd)' }}>
           {showFundColumn ? <th style={{ textAlign: 'left', padding: '4px 8px' }}>{t('riskDetail.colFund', 'Fond')}</th> : null}
@@ -1102,16 +1102,16 @@ function ReconcileDialog({ communityId, periodCode, target, onClose, onApplied, 
       <div className="card" style={{ maxWidth: 520, width: '90%', maxHeight: '80vh', overflow: 'auto' }} onClick={(e) => e.stopPropagation()}>
         <h4 style={{ marginTop: 0 }}>
           {t('riskDetail.reconcileTitle', 'Reconciliere penalizări')}
-          {target.unitCode ? <span className="muted" style={{ fontWeight: 400, fontSize: 13, marginLeft: 6 }}>{shortUnit(target.unitCode)}{target.fundCode ? ` · ${target.fundCode}` : ''}</span> : null}
+          {target.unitCode ? <span className="muted" style={{ fontWeight: 400, fontSize: 16, marginLeft: 6 }}>{shortUnit(target.unitCode)}{target.fundCode ? ` · ${target.fundCode}` : ''}</span> : null}
         </h4>
-        <div className="muted" style={{ fontSize: 12, marginBottom: 10 }}>
+        <div className="muted" style={{ fontSize: 15, marginBottom: 10 }}>
           {t('riskDetail.reconcileHint', 'Reface vechimea penalizărilor din restanța curentă a ledger-ului — nu modifică nimic până confirmi.')}
         </div>
         {loading ? <div className="empty">{t('common.loading', 'Loading…')}</div> : !preview ? (
           <div className="badge negative">{t('common.error', 'Error')}</div>
         ) : (
           <>
-            <div style={{ fontSize: 13, marginBottom: 10 }}>
+            <div style={{ fontSize: 16, marginBottom: 10 }}>
               {t('riskDetail.reconcilePairs', 'Unități/fonduri afectate')}: <strong>{preview.results?.length ?? 0}</strong>
             </div>
             <div className="row" style={{ gap: 8, justifyContent: 'flex-end' }}>

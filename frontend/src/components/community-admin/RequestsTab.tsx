@@ -268,7 +268,7 @@ export function RequestsTab({ communityId, readOnly = false }: Props) {
                     <div className="row" style={{ gap: 8, flexWrap: 'wrap', marginTop: 2 }}>
                       {r.impact && <span className="badge secondary">{labelOf(meta?.requestImpacts, r.impact)}</span>}
                       {r.requestKind && <span className="badge secondary">{labelOf(meta?.requestKinds, r.requestKind)}</span>}
-                      {r.createdAt && <span className="muted" style={{ fontSize: 12 }}>{new Date(r.createdAt).toLocaleString()}</span>}
+                      {r.createdAt && <span className="muted" style={{ fontSize: 15 }}>{new Date(r.createdAt).toLocaleString()}</span>}
                     </div>
                     {r.description && <div className="muted" style={{ marginTop: 4 }}>{r.description}</div>}
                   </div>

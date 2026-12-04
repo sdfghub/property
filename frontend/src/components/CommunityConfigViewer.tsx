@@ -108,8 +108,8 @@ export function CommunityConfigViewer({ config, metersConfig }: Props) {
             onClick={() => setActiveTab(k)}
             style={{
               padding: '8px 12px',
-              background: activeTab === k ? 'rgba(43,212,213,0.15)' : undefined,
-              borderColor: activeTab === k ? 'rgba(43,212,213,0.5)' : undefined,
+              background: activeTab === k ? 'var(--accent-soft)' : undefined,
+              borderColor: activeTab === k ? 'var(--accent-border)' : undefined,
             }}
           >
             {t(`config.tab.${k}`, k)}
