@@ -1,0 +1,446 @@
+/* Signed-out landing (sign in / invitation / password reset). Same tokens and measures as the
+   public site's landing page, site/pages/lista-de-asteptare.html — keep the two in step.
+   Everything is scoped under .vic-landing so the console's own styles are untouched.
+   The phone's styles are generated: landing-phone.generated.css. */
+
+.vic-landing {
+  --ink: #111111;
+  --muted: #4f5a62;
+  --faint: #7a858c;
+  --bg: #ffffff;
+  --panel: #f5f7f8;
+  --line: rgba(17, 17, 17, 0.1);
+  --petrol: #0e4d6b;
+  /* VICUSIA lights: status only, always next to a label */
+  --good: #22a06b;
+  --warn: #f5b400;
+  --serious: #f28c28;
+  --bad: #e53935;
+  --error: #e53935;
+  --font: 'Inter Variable', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+  flex: 1;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 17px/1.5 var(--font);
+  font-feature-settings: 'cv11';
+  -webkit-font-smoothing: antialiased;
+}
+
+.vic-landing h1,
+.vic-landing h2,
+.vic-landing h3,
+.vic-landing p {
+  margin: 0;
+}
+
+.vic-landing h1,
+.vic-landing h2,
+.vic-landing h3 {
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.vic-landing p {
+  text-wrap: pretty;
+}
+
+.vic-landing :focus-visible {
+  outline: 3px solid var(--petrol);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+.vic-wrap {
+  width: min(1120px, 100% - 32px);
+  margin-inline: auto;
+}
+
+/* Top bar */
+.vic-bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: rgba(255, 255, 255, 0.84);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 1px solid var(--line);
+}
+
+.vic-bar-in {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 60px;
+}
+
+.vic-brand {
+  display: inline-flex;
+  align-items: center;
+  margin-right: auto;
+}
+
+.vic-brand img {
+  display: block;
+  height: 14px;
+  width: auto;
+}
+
+.vic-lang {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--panel);
+}
+
+.vic-lang button {
+  min-width: 38px;
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.vic-lang button[aria-pressed='true'] {
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(17, 17, 17, 0.12);
+}
+
+/* Buttons and fields. AuthCard's forms use the console's .btn / .input / .label / .badge classes;
+   inside the landing they take the site's shapes. */
+.vic-btn,
+.vic-auth .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 26px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--petrol);
+  color: #fff;
+  font: 600 17px/1 var(--font);
+  cursor: pointer;
+  white-space: nowrap;
+  text-decoration: none;
+  box-shadow: none;
+  transition: opacity 0.2s ease, transform 0.1s ease;
+}
+
+.vic-btn:hover,
+.vic-auth .btn:hover {
+  opacity: 0.88;
+}
+
+.vic-btn:active,
+.vic-auth .btn:active {
+  transform: scale(0.98);
+}
+
+.vic-auth .btn[disabled] {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.vic-btn-sm {
+  min-height: 38px;
+  padding: 0 18px;
+  font-size: 15px;
+}
+
+.vic-auth .input {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 16px;
+  border: 1px solid rgba(17, 17, 17, 0.16);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--ink);
+  font: 400 17px/1.3 var(--font);
+}
+
+.vic-auth .input::placeholder {
+  color: var(--faint);
+}
+
+.vic-auth .input:focus,
+.vic-auth .input:focus-visible {
+  outline: none;
+  border-color: var(--petrol);
+  box-shadow: 0 0 0 4px rgba(14, 77, 107, 0.14);
+}
+
+.vic-auth .input[readonly] {
+  background: var(--panel);
+}
+
+.vic-auth .label {
+  display: block;
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.vic-auth .label .muted {
+  margin-left: 4px;
+  color: var(--faint);
+  font-weight: 400;
+}
+
+/* Hero */
+.vic-hero {
+  padding: clamp(48px, 9vw, 112px) 0 clamp(96px, 10vw, 128px);
+}
+
+.vic-hero-in {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: clamp(32px, 6vw, 72px);
+  align-items: center;
+}
+
+.vic-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.vic-pill::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--good);
+}
+
+.vic-hero h1 {
+  margin-top: 24px;
+  font-size: clamp(2.3rem, 5.2vw, 3.7rem);
+  line-height: 1.03;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  color: var(--ink);
+}
+
+.vic-hero h1 em {
+  font-style: normal;
+  color: var(--petrol);
+}
+
+.vic-motto {
+  margin-top: 18px !important;
+  font-size: clamp(1.25rem, 2.2vw, 1.55rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.vic-lead {
+  margin-top: 12px !important;
+  max-width: 34em;
+  font-size: clamp(1.1rem, 1.9vw, 1.3rem);
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.vic-lead + .vic-lead {
+  margin-top: 8px !important;
+  font-size: clamp(1rem, 1.6vw, 1.12rem);
+}
+
+.vic-motto b,
+.vic-lead b {
+  color: var(--petrol);
+  font-weight: 700;
+}
+
+.vic-tagline {
+  margin-top: 8px !important;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--petrol);
+}
+
+/* The form */
+.vic-auth {
+  margin-top: 28px;
+  max-width: 540px;
+}
+
+.vic-auth h2 {
+  margin-bottom: 4px;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.vic-auth p.muted {
+  margin-bottom: 16px;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.vic-auth .stack {
+  gap: 0;
+}
+
+.vic-auth .stack > .input {
+  margin-bottom: 14px;
+}
+
+.vic-submit-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 6px;
+  font-size: 15px;
+  color: var(--faint);
+}
+
+.vic-auth .stack > .btn {
+  align-self: flex-start;
+  margin-top: 6px;
+}
+
+.vic-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  color: var(--petrol);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.vic-auth .stack > .vic-link {
+  align-self: flex-start;
+  margin-top: 16px;
+}
+
+.vic-auth .badge {
+  align-self: flex-start;
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 0;
+  background: var(--panel);
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+/* A notice above a form (e.g. the invitation could not be loaded) */
+.vic-auth > .badge {
+  display: block;
+  margin: 0 0 16px;
+}
+
+.vic-auth .badge.negative {
+  background: rgba(229, 57, 53, 0.08);
+  color: var(--error);
+}
+
+.vic-invite {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px 16px;
+  margin-bottom: 18px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--panel);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.vic-invite .muted {
+  display: block;
+  font-size: 13px;
+  color: var(--faint);
+}
+
+/* The phone (styles generated from the site page) */
+.vic-phones {
+  display: flex;
+  justify-content: center;
+}
+
+.vic-phone {
+  color: var(--ink);
+  font: 400 17px/1.5 var(--font);
+}
+
+.vic-phone p,
+.vic-phone ol,
+.vic-phone ul {
+  margin: 0;
+}
+
+.vic-phone img {
+  display: block;
+}
+
+.vic-phone button {
+  font: inherit;
+  color: inherit;
+}
+
+.vic-phone-placeholder {
+  width: 330px;
+  height: 730px;
+}
+
+@media (max-width: 900px) {
+  .vic-hero-in {
+    grid-template-columns: 1fr;
+  }
+
+  .vic-phones {
+    margin-top: 16px;
+  }
+}
+
+@media (max-width: 560px) {
+  .vic-brand img {
+    height: 11px;
+  }
+
+  .vic-submit-row {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+    gap: 10px;
+  }
+
+  .vic-auth .stack > .btn {
+    align-self: stretch;
+  }
+
+  .vic-submit-row .vic-link {
+    text-align: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vic-landing * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

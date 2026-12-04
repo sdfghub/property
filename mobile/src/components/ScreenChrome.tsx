@@ -78,7 +78,7 @@ export function ScreenChrome({
           <View />
         </TouchableOpacity>
         <View style={styles.menuPanel}>
-          <Text style={styles.menuTitle}>Mă ocup eu</Text>
+          <Text style={styles.menuTitle}>VICUSIA</Text>
           {['Dashboard', 'Community Dashboard', 'My Dashboard', 'Notifications', 'Communications', 'Expenses', 'Funds', 'Events', 'Polls'].map((item) => {
             const isActive = currentSection === item
             return (

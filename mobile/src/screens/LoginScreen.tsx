@@ -22,7 +22,7 @@ export function LoginScreen() {
 
   return (
     <View style={styles.card}>
-      <Text style={styles.title}>Billing Entity Access</Text>
+      <Text style={styles.title}>VICUSIA</Text>
       <Text style={styles.muted}>Sign in to review allocations and expenses.</Text>
       {error ? <Text style={styles.error}>{error}</Text> : null}
       <TextInput

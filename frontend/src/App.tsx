@@ -10,6 +10,7 @@ import { CommunityAdminDashboard, type CommunityAdminTabKey } from './components
 import { BillingEntityResponsibleDashboard } from './components/BillingEntityResponsibleDashboard'
 import { MyMeterReadings } from './components/meters/MyMeterReadings'
 import { PushPrompt } from './components/PushPrompt'
+import { AuthLanding } from './components/landing/AuthLanding'
 import { API_BASE } from './api/client'
 import '@fontsource-variable/inter'
 import './styles/index.css'
@@ -292,6 +293,18 @@ function AppShell() {
     },
     [communityNames],
   )
+
+  // Signed out: the landing page (sign in / invitation / password reset) instead of the console shell.
+  if (!user && !devCommunity) {
+    const version = [uiVersion && `${t('app.versionUi')}: ${uiVersion}`, apiVersion && `${t('app.versionApi')}: ${apiVersion}`]
+      .filter(Boolean)
+      .join(' · ')
+    return (
+      <AuthLanding version={version}>
+        <AuthCard />
+      </AuthLanding>
+    )
+  }
 
   return (
     <div className="app-shell" data-role={roleKey}>
@@ -618,22 +631,10 @@ function AuthCard() {
     }
   }
 
-  const linkBtnStyle: React.CSSProperties = {
-    background: 'none',
-    border: 'none',
-    padding: 0,
-    color: 'var(--accent, #2563eb)',
-    cursor: 'pointer',
-    textDecoration: 'underline',
-    fontSize: 16,
-    textAlign: 'left',
-  }
-
   if (resetToken) {
     const done = Boolean(notice) && !formError
     return (
-      <div className="grid two">
-        <div className="card">
+      <>
           <h2>{t('reset.title', 'Resetare parolă')}</h2>
           <p className="muted">{t('reset.subtitle', 'Setează o parolă nouă pentru contul tău.')}</p>
           {done ? (
@@ -645,7 +646,7 @@ function AuthCard() {
             <form className="stack" onSubmit={handleReset}>
               <label className="label">
                 <span>{t('reset.newPassword', 'Parolă nouă')}</span>
-                <span className="muted">Minim 6 caractere.</span>
+                <span className="muted">{t('auth.passwordNote')}</span>
               </label>
               <input
                 className="input"
@@ -653,6 +654,7 @@ function AuthCard() {
                 value={password}
                 required
                 minLength={6}
+                autoComplete="new-password"
                 placeholder="••••••••"
                 onChange={(e) => setPassword(e.target.value)}
               />
@@ -662,21 +664,19 @@ function AuthCard() {
               {formError && <div className="badge negative">{formError}</div>}
             </form>
           )}
-        </div>
-        <div />
-      </div>
+      </>
     )
   }
 
   if (canRegister) {
     return (
-      <div className="card">
-        <h3>{t('auth.invite.title')}</h3>
+      <>
+        <h2>{t('auth.invite.title')}</h2>
         <p className="muted">{t('auth.invite.note')}</p>
         {inviteLoading && <div className="muted">{t('auth.invite.loading')}</div>}
         {inviteError && <div className="badge negative">{inviteError}</div>}
         {inviteSummary && (
-          <div className="stack" style={{ gap: 6 }}>
+          <div className="vic-invite">
             <div>
               <span className="muted">{t('auth.invite.email')}</span>
               <div>{inviteSummary.email || t('auth.invite.noEmail')}</div>
@@ -694,7 +694,7 @@ function AuthCard() {
             </div>
             </div>
           )}
-        <form className="stack" onSubmit={handleRegister} style={{ marginTop: 12 }}>
+        <form className="stack" onSubmit={handleRegister}>
           <label className="label">
             <span>{t('auth.emailLabel')}</span>
             <span className="muted">{t('auth.emailNote')}</span>
@@ -739,14 +739,13 @@ function AuthCard() {
             </div>
           )}
         </form>
-      </div>
+      </>
     )
   }
 
   if (mode === 'forgot') {
     return (
-      <div className="grid two">
-        <div className="card">
+      <>
           <h2>{t('reset.title', 'Resetare parolă')}</h2>
           <p className="muted">{t('reset.forgotSubtitle', 'Introdu emailul contului și îți trimitem un link de resetare.')}</p>
           <form className="stack" onSubmit={handleForgot}>
@@ -768,7 +767,7 @@ function AuthCard() {
             {formError && <div className="badge negative">{formError}</div>}
             <button
               type="button"
-              style={linkBtnStyle}
+              className="vic-link"
               onClick={() => {
                 setMode('login')
                 setNotice(null)
@@ -778,65 +777,61 @@ function AuthCard() {
               {t('reset.backToSignIn', '← Înapoi la autentificare')}
             </button>
           </form>
-        </div>
-        <div />
-      </div>
+      </>
     )
   }
 
   return (
-    <div className="grid two">
-      <div className="card">
-        <h2>{t('auth.title')}</h2>
-        <p className="muted">{t('auth.subtitle')}</p>
-        <form className="stack" onSubmit={handleSubmit}>
-          <label className="label">
-            <span>{t('auth.emailLabel')}</span>
-          </label>
-          <input
-            className="input"
-            type="email"
-            value={email}
-            required
-            readOnly={Boolean(inviteSummary?.email)}
-            placeholder={t('auth.emailPlaceholder')}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-          <label className="label">
-            <span>{t('auth.passwordLabel')}</span>
-            <span className="muted">{t('auth.passwordNote')}</span>
-          </label>
-          <input
-            className="input"
-            type="password"
-            value={password}
-            required
-            placeholder={t('auth.passwordPlaceholder')}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-          <button className="btn" type="submit" disabled={working || status === 'loading'}>
-            {working || status === 'loading' ? t('auth.working') : t('auth.loginCta')}
-          </button>
-          {(formError || error) && (
-            <div className="badge negative">
-              {t('common.error')}: {formError || error}
-            </div>
-          )}
-          <button
-            type="button"
-            style={linkBtnStyle}
-            onClick={() => {
-              setMode('forgot')
-              setFormError(null)
-              setPassword('')
-            }}
-          >
-            Ai uitat parola?
-          </button>
-        </form>
+    <form className="stack" onSubmit={handleSubmit}>
+      <label className="label" htmlFor="login-email">
+        {t('auth.emailLabel')}
+      </label>
+      <input
+        id="login-email"
+        className="input"
+        type="email"
+        value={email}
+        required
+        autoComplete="email"
+        readOnly={Boolean(inviteSummary?.email)}
+        placeholder={t('auth.emailPlaceholder')}
+        onChange={(e) => setEmail(e.target.value)}
+      />
+      <label className="label" htmlFor="login-password">
+        {t('auth.passwordLabel')}
+      </label>
+      <input
+        id="login-password"
+        className="input"
+        type="password"
+        value={password}
+        required
+        autoComplete="current-password"
+        placeholder={t('auth.passwordPlaceholder')}
+        onChange={(e) => setPassword(e.target.value)}
+      />
+      <div className="vic-submit-row">
+        <button className="btn" type="submit" disabled={working || status === 'loading'}>
+          {working || status === 'loading' ? t('auth.working') : t('auth.loginCta')}
+        </button>
+        <button
+          type="button"
+          className="vic-link"
+          onClick={() => {
+            setMode('forgot')
+            setFormError(null)
+            setPassword('')
+          }}
+        >
+          {t('auth.forgot')}
+        </button>
       </div>
-      <div />
-    </div>
+      {(formError || error) && (
+        <div className="badge negative" role="alert">
+          {t('common.error')}: {formError || error}
+        </div>
+      )}
+    </form>
   )
 }
 

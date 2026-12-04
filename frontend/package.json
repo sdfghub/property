@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "typecheck": "tsc -p . --noEmit",
     "check:i18n": "node scripts/check-i18n.cjs",
+    "sync:landing-phone": "node scripts/sync-landing-phone.mjs",
     "lint": "echo \"add a linter (eslint/stylelint) if you want checks\""
   },
   "dependencies": {
