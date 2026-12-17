@@ -22,7 +22,7 @@ const errorText = (err: unknown) => (err instanceof Error ? err.message : String
  * Stand-alone check that this phone can print on the thermal receipt printer.
  * It sends a sample receipt only: no payment is recorded and nothing is saved.
  */
-export function PrinterTestScreen() {
+export function PrinterTestScreen({ onClose }: { onClose?: () => void } = {}) {
   const [phase, setPhase] = React.useState<Phase>('idle')
   const [found, setFound] = React.useState<FoundPrinter[]>([])
   const [link, setLink] = React.useState<PrinterLink | null>(null)
@@ -131,8 +131,7 @@ export function PrinterTestScreen() {
           ? 'Scanning…'
           : 'Not connected'
 
-  return (
-    <ScreenChrome title="Printer test">
+  const body = (
       <ScrollView contentContainerStyle={styles.dashboardStack} keyboardShouldPersistTaps="handled">
         <View style={styles.dashboardCard}>
           <Text style={styles.cardTitle}>1. Printer</Text>
@@ -194,8 +193,23 @@ export function PrinterTestScreen() {
           ))}
         </View>
       </ScrollView>
-    </ScreenChrome>
   )
+
+  // Opened from the sign-in screen (development builds): no session, so no app chrome.
+  if (onClose) {
+    return (
+      <View style={styles.screen}>
+        <View style={styles.headerRow}>
+          <Text style={styles.title}>Printer test</Text>
+          <TouchableOpacity style={styles.buttonSecondarySmall} onPress={onClose}>
+            <Text style={styles.buttonSecondaryText}>Back to sign in</Text>
+          </TouchableOpacity>
+        </View>
+        {body}
+      </View>
+    )
+  }
+  return <ScreenChrome title="Printer test">{body}</ScreenChrome>
 }
 
 const mono = Platform.select({ ios: 'Menlo', default: 'monospace' })

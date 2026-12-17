@@ -3,12 +3,14 @@ import { Text, TextInput, TouchableOpacity, View } from 'react-native'
 import { useAuth } from '@shared/auth/useAuth'
 import { API_BASE } from '../config'
 import { styles } from '../styles/appStyles'
+import { PrinterTestScreen } from './PrinterTestScreen'
 
 export function LoginScreen() {
   const { loginWithPassword, status, error } = useAuth()
   const [email, setEmail] = React.useState('')
   const [password, setPassword] = React.useState('')
   const [working, setWorking] = React.useState(false)
+  const [printerTest, setPrinterTest] = React.useState(false)
 
   async function submit() {
     if (!email || !password || working) return
@@ -19,6 +21,9 @@ export function LoginScreen() {
       setWorking(false)
     }
   }
+
+  // Development builds only: the printer check needs no account.
+  if (__DEV__ && printerTest) return <PrinterTestScreen onClose={() => setPrinterTest(false)} />
 
   return (
     <View style={styles.card}>
@@ -44,6 +49,11 @@ export function LoginScreen() {
         <Text style={styles.buttonText}>{working || status === 'loading' ? 'Signing in…' : 'Sign in'}</Text>
       </TouchableOpacity>
       <Text style={styles.mutedSmall}>API: {API_BASE}</Text>
+      {__DEV__ ? (
+        <TouchableOpacity style={styles.buttonSecondarySmall} onPress={() => setPrinterTest(true)}>
+          <Text style={styles.buttonSecondaryText}>Printer test (no sign-in)</Text>
+        </TouchableOpacity>
+      ) : null}
     </View>
   )
 }
