@@ -26,15 +26,15 @@
         "backgroundColor": "#ffffff"
       },
       "edgeToEdgeEnabled": true,
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.BLUETOOTH",
+        "android.permission.BLUETOOTH_ADMIN",
+        "android.permission.BLUETOOTH_CONNECT"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    },
-    "extra": {
-      "eas": {
-        "projectId": "da05a8d7-b14e-4661-8dc2-8789a4e5c7aa"
-      }
     },
     "owner": "sdfgexpo",
     "plugins": [
@@ -45,6 +45,11 @@
           "bluetoothAlwaysPermission": "VICUSIA folosește Bluetooth pentru a tipări chitanțe pe imprimanta termică."
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "299c5eec-f60b-4dbf-8858-9a09e49d0ebe"
+      }
+    }
   }
 }
