@@ -36,6 +36,15 @@
         "projectId": "da05a8d7-b14e-4661-8dc2-8789a4e5c7aa"
       }
     },
-    "owner": "sdfgexpo"
+    "owner": "sdfgexpo",
+    "plugins": [
+      [
+        "react-native-ble-plx",
+        {
+          "isBackgroundEnabled": false,
+          "bluetoothAlwaysPermission": "VICUSIA folosește Bluetooth pentru a tipări chitanțe pe imprimanta termică."
+        }
+      ]
+    ]
   }
 }

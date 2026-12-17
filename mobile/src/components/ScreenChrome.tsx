@@ -36,6 +36,8 @@ export function ScreenChrome({
   const beRole =
     (activeRole?.scopeType === 'BILLING_ENTITY' ? activeRole : null) || roles.find((role) => role.scopeType === 'BILLING_ENTITY') || null
   const beRoles = roles.filter((role) => role.scopeType === 'BILLING_ENTITY' && role.scopeId)
+  // Receipt printing is an administrator task; development builds show it to everyone for testing.
+  const canTestPrinter = __DEV__ || roles.some((role) => role.role === 'COMMUNITY_ADMIN' || role.role === 'SYSTEM_ADMIN')
   const beId = beScope.selectedBeId || beRole?.scopeId || ''
 
   React.useEffect(() => {
@@ -99,6 +101,17 @@ export function ScreenChrome({
               </TouchableOpacity>
             )
           })}
+          {canTestPrinter ? (
+            <TouchableOpacity
+              style={[styles.menuItem, currentRoute === 'PrinterTest' && styles.menuItemActive]}
+              onPress={() => {
+                setMenuOpen(false)
+                if (currentRoute !== 'PrinterTest') navigation.navigate('PrinterTest')
+              }}
+            >
+              <Text style={[styles.menuItemText, currentRoute === 'PrinterTest' && styles.menuItemTextActive]}>Printer test</Text>
+            </TouchableOpacity>
+          ) : null}
           <TouchableOpacity
             style={[styles.menuItem, styles.menuItemDanger]}
             onPress={() => {

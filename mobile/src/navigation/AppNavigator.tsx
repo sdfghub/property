@@ -12,6 +12,7 @@ import { FundDetailScreen } from '../screens/FundDetailScreen'
 import { PollDetailScreen } from '../screens/PollDetailScreen'
 import { EventDetailScreen } from '../screens/EventDetailScreen'
 import { StatementDetailScreen } from '../screens/StatementDetailScreen'
+import { PrinterTestScreen } from '../screens/PrinterTestScreen'
 
 const Stack = createNativeStackNavigator()
 
@@ -91,6 +92,7 @@ export function AppNavigator() {
           <Stack.Screen name="PollDetail" component={PollDetailScreen} />
           <Stack.Screen name="EventDetail" component={EventDetailScreen} />
           <Stack.Screen name="StatementDetail" component={StatementDetailScreen} />
+          <Stack.Screen name="PrinterTest" component={PrinterTestScreen} />
         </Stack.Navigator>
       </NavigationContainer>
     </BeScopeProvider>
